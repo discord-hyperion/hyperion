@@ -92,7 +92,8 @@ If the package-manager wrapper is unavailable, use:
 
 ```sh
 ./node_modules/.bin/tsc --noEmit
-node --import tsx --test packages/core/tests/*.test.ts packages/jsx/tests/*.test.tsx apps/dev-bot/tests/*.test.ts
+node --import tsx --test packages/core/tests/*.test.ts packages/jsx/tests/*.test.tsx packages/sqlite/tests/*.test.ts apps/dev-bot/tests/*.test.ts
+node --test scripts/*.test.mjs
 ./node_modules/.bin/biome check .
 node scripts/check-docs.mjs
 node scripts/check-examples.mjs
