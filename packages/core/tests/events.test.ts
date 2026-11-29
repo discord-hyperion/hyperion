@@ -254,16 +254,20 @@ test("contains sync and async failures, continues execution and excludes raw pay
     client.emit(Events.Debug, "sensitive-event-payload");
     await client.waitForAllListenersToComplete();
     assert.deepEqual(calls, ["sync", "async", "after"]);
-    const failures = records.filter(record =>
-        record.includes('"event":"event.failed"'),
-    );
-    assert.equal(failures.length, 2);
-    assert.ok(
-        failures.every(
-            record =>
-                record.includes('"eventName":"debug"') &&
-                record.includes('"source":'),
-        ),
+    const failures = records
+        .map(record => JSON.parse(record) as Record<string, unknown>)
+        .filter(record => record.event === "event.failed");
+    // Failures are scoped to the event, the handler's source, and its priority.
+    assert.deepEqual(
+        failures.map(({ eventName, source, priority }) => ({
+            eventName,
+            file: path.basename(String(source)),
+            priority,
+        })),
+        [
+            { eventName: "debug", file: "10-sync.mjs", priority: 10 },
+            { eventName: "debug", file: "20-async.mjs", priority: 20 },
+        ],
     );
     assert.ok(!records.join("").includes("sensitive-event-payload"));
     client.emit(Events.Debug, "again");
