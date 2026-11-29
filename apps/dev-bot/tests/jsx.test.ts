@@ -1,43 +1,22 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
-import path from "node:path";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
 import { EmbedBuilder } from "@discordjs/builders";
-import { HyperionClient } from "@hyperion-js/core";
 import { Events } from "discord.js";
 import { createChatInputInteraction } from "../../../tests/fixtures/interactions.ts";
+import { createDevClient, createDevRoot } from "./support/dev-root.ts";
 
 test("discovers the TSX demo and sends a native JSX embed through interaction dispatch", async t => {
-    const root = await mkdtemp(
-        path.join(
-            fileURLToPath(new URL("../", import.meta.url)),
-            ".consumer-jsx-",
-        ),
+    const root = await createDevRoot(
+        t,
+        "jsx",
+        [
+            ["commands/[jsx]/index.ts", "commands/[jsx]/index.ts"],
+            ["commands/[jsx]/embed.tsx", "commands/[jsx]/embed.tsx"],
+        ],
+        { inPackage: true },
     );
 
-    t.after(() => rm(root, { recursive: true, force: true }));
-    const jsx = path.join(root, "src", "commands", "[jsx]");
-    await mkdir(jsx, { recursive: true });
-
-    await writeFile(
-        path.join(jsx, "index.ts"),
-        `export { default } from ${JSON.stringify(new URL("../src/commands/[jsx]/index.ts", import.meta.url).href)};`,
-    );
-
-    await writeFile(
-        path.join(jsx, "embed.tsx"),
-        `export { default } from ${JSON.stringify(new URL("../src/commands/[jsx]/embed.tsx", import.meta.url).href)};`,
-    );
-
-    const client = await HyperionClient.create({
-        name: "Test",
-        root,
-        discord: { intents: [] },
-        logging: false,
-    });
-
-    t.after(() => client.destroy());
+    const client = await createDevClient(t, root);
     await client.commands.load(root);
 
     const fixture = createChatInputInteraction({

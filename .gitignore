@@ -26,6 +26,9 @@ apps/dev-bot/*.db-*
 # Temporary modules from scripts/check-examples.mjs
 apps/dev-bot/.examples-*/
 
+# Temporary roots from dev-bot TSX tests
+apps/dev-bot/.consumer-*/
+
 # cf deploy build output
 apps/docs-site-fumadocs/.cloudflare/
 

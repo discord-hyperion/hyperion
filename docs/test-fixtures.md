@@ -71,6 +71,13 @@ Reuse them before writing a local setup:
 - `select-kinds.ts` and `component-kinds.ts`: tables describing the five select
   kinds and the button, modal, and select-menu registry kinds.
 
+Dev-bot tests in `apps/dev-bot/tests` load real example modules through
+`support/dev-root.ts`: `createDevRoot(t, prefix, modules, { inPackage? })` writes
+re-exports of `apps/dev-bot/src` modules into a temporary root, and
+`createDevClient(t, root, options?)` creates a silent client on it. Pass
+`inPackage: true` when re-exporting TSX handlers; they don't load from the OS
+temporary directory.
+
 When several handler kinds share a behaviour, add the case to the table-driven
 suite (`select-menu-kinds.test.ts` for dispatch, `component-registry.test.ts`
 for discovery) and keep kind-specific cases in the kind's own file. Extend a

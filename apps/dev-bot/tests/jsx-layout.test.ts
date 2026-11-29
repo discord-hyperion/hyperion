@@ -1,42 +1,22 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
-import path from "node:path";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
 import { ContainerBuilder } from "@discordjs/builders";
-import { HyperionClient, InteractionDispatcher } from "@hyperion-js/core";
+import { InteractionDispatcher } from "@hyperion-js/core";
 import { createChatInputInteraction } from "../../../tests/fixtures/interactions.ts";
+import { createDevClient, createDevRoot } from "./support/dev-root.ts";
 
 test("JSX layout command replies with a private layout message", async t => {
-    const root = await mkdtemp(
-        path.join(
-            fileURLToPath(new URL("../", import.meta.url)),
-            ".consumer-layout-",
-        ),
+    const root = await createDevRoot(
+        t,
+        "layout",
+        [
+            ["commands/[jsx]/index.ts", "commands/[jsx]/index.ts"],
+            ["commands/[jsx]/layout.tsx", "commands/[jsx]/layout.tsx"],
+        ],
+        { inPackage: true },
     );
 
-    t.after(() => rm(root, { recursive: true, force: true }));
-    const jsx = path.join(root, "src", "commands", "[jsx]");
-    await mkdir(jsx, { recursive: true });
-
-    await writeFile(
-        path.join(jsx, "index.ts"),
-        `export { default } from ${JSON.stringify(new URL("../src/commands/[jsx]/index.ts", import.meta.url).href)};`,
-    );
-
-    await writeFile(
-        path.join(jsx, "layout.tsx"),
-        `export { default } from ${JSON.stringify(new URL("../src/commands/[jsx]/layout.tsx", import.meta.url).href)};`,
-    );
-
-    const client = await HyperionClient.create({
-        root,
-        name: "Test",
-        discord: { intents: [] },
-        logging: false,
-    });
-
-    t.after(() => client.destroy());
+    const client = await createDevClient(t, root);
     await client.commands.load(root);
 
     const avatar = "https://cdn.example.com/avatar.png";
