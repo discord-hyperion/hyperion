@@ -173,6 +173,8 @@ export const inputOutputContracts = (
         schemaValue.id satisfies string;
         schemaValue.deadline satisfies Date;
         schemaValue.description satisfies string;
+        // @ts-expect-error Schema-only output fields are checked, not `any`.
+        schemaValue.missing;
     }
 
     const promisedInput = defineInput({ schema: promisedSchema });
@@ -180,6 +182,8 @@ export const inputOutputContracts = (
         value: CommandInputOutput<typeof promisedInput>,
     ) => {
         value satisfies Promise<Todo>;
+        // @ts-expect-error Schema output is preserved, not widened to `any`.
+        value satisfies string;
     };
 
     return promisedOutput;

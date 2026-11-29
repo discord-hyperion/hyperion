@@ -228,6 +228,27 @@ test("button failures use the correct response for every acknowledgment phase", 
     );
 });
 
+test("a failure after a public deferReply edits the reply and keeps it public", async t => {
+    const { client, dispatcher } = await setup(t);
+    client.buttons.set(
+        "refresh",
+        testButton(async ctx => {
+            await ctx.interaction.deferReply();
+            throw new Error("Private failure");
+        }),
+    );
+    const fixture = interaction();
+
+    await dispatcher.dispatch(fixture.interaction);
+
+    assert.equal(fixture.interaction.ephemeral, false);
+    assert.deepEqual(fixture.editReply.mock.calls[0]?.arguments, [
+        { content: "Something went wrong while running this button." },
+    ]);
+    assert.equal(fixture.followUp.mock.callCount(), 0);
+    assert.equal(fixture.reply.mock.callCount(), 0);
+});
+
 test("factory errors fail closed and failed error deliveries are contained", async t => {
     const { client, records } = await setup(t);
     const execute = mock.fn(async (_ctx: ButtonContext) => {});
