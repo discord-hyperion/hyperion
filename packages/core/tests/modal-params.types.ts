@@ -1,6 +1,7 @@
 import { ModalBuilder } from "@discordjs/builders";
 import type { StandardSchemaV1 } from "@standard-schema/spec";
 import * as v from "valibot";
+import { exactType } from "../../../tests/fixtures/type-assertions.ts";
 import {
     defineInput,
     defineModal,
@@ -40,7 +41,7 @@ export const RenameTicket = defineModal({
     guards: [
         paramOwner("owner"),
         ctx => {
-            ctx.params satisfies RenameContext["params"];
+            exactType<RenameContext["params"]>()(ctx.params);
             // @ts-expect-error Guards run before input processing.
             ctx.input;
 
@@ -51,17 +52,17 @@ export const RenameTicket = defineModal({
         const [paramIssues, params] = ctx.params;
 
         if (paramIssues) {
-            params satisfies undefined;
+            exactType<undefined>()(params);
 
             return;
         }
 
-        params.ticketId satisfies string;
+        exactType<string>()(params.ticketId);
         const [inputIssues, value] = ctx.input;
         if (inputIssues) return;
 
-        value.title satisfies string;
-        value.ticketId satisfies string | undefined;
+        exactType<string>()(value.title);
+        exactType<string | undefined>()(value.ticketId);
     },
 });
 

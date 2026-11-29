@@ -1,5 +1,6 @@
 import type { ComponentType } from "discord.js";
 import * as v from "valibot";
+import { exactType } from "../../../tests/fixtures/type-assertions.ts";
 import {
     type ButtonContext,
     type CommandContext,
@@ -25,7 +26,7 @@ export const guardContracts = (entries: Map<string, number>) => {
         name: "plain",
         description: "x",
         run: ctx => {
-            ctx satisfies CommandContext;
+            exactType<CommandContext>()(ctx);
 
             return true;
         },

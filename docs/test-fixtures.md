@@ -84,6 +84,16 @@ Reuse them before writing a local setup:
 - `select-kinds.ts` and `component-kinds.ts`: tables describing the five select
   kinds and the button, modal, and select-menu registry kinds.
 
+## Type tests
+
+`*.types.ts` and `*.types.tsx` files are checked by `tsc` and never run. Assert a
+type Hyperion infers with `exactType<Expected>()(value)` from
+[type-assertions.ts](../tests/fixtures/type-assertions.ts): it compiles only
+when `value` has exactly that type, so it fails when inference widens to `any`.
+Keep `satisfies` for assignability contracts (definition options, supertypes
+such as `AnyInteraction`, and discord.js types narrower than the assertion), and
+pair inference checks with `@ts-expect-error` negatives.
+
 Dev-bot tests in `apps/dev-bot/tests` load real example modules through
 `support/dev-root.ts`: `createDevRoot(t, prefix, modules, { inPackage? })` writes
 re-exports of `apps/dev-bot/src` modules into a temporary root, and

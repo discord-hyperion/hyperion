@@ -1,5 +1,6 @@
 import { PrimaryButtonBuilder } from "@discordjs/builders";
 import * as v from "valibot";
+import { exactType } from "../../../tests/fixtures/type-assertions.ts";
 import {
     type ButtonContext,
     type ButtonHandler,
@@ -18,7 +19,7 @@ const params = defineParams({
 });
 
 export const encoderContracts = () => {
-    params({ owner: "1", page: 2 }) satisfies string;
+    exactType<string>()(params({ owner: "1", page: 2 }));
     params({ owner: "1", page: true });
     // @ts-expect-error Every declared key is required.
     params({ owner: "1" });
@@ -35,13 +36,13 @@ const WithParams = defineButton({
         const [issues, value] = ctx.params;
 
         if (issues) {
-            value satisfies undefined;
+            exactType<undefined>()(value);
 
             return;
         }
 
-        value.owner satisfies string;
-        value.page satisfies number;
+        exactType<string>()(value.owner);
+        exactType<number>()(value.page);
         // @ts-expect-error Params come from schema output.
         value.missing;
     },

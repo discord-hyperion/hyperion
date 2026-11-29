@@ -1,6 +1,7 @@
 import { ChatInputCommandBuilder, ModalBuilder } from "@discordjs/builders";
 import type { StandardSchemaV1 } from "@standard-schema/spec";
 import type { ModalSubmitInteraction } from "discord.js";
+import { exactType } from "../../../tests/fixtures/type-assertions.ts";
 import {
     defineCommand,
     defineInput,
@@ -23,9 +24,9 @@ export const modalInputContracts = (
         schema,
         defer: true,
         resolve: async (values, ctx: ModalContext) => {
-            values.name satisfies string;
-            values.deadline satisfies Date;
-            ctx.interaction satisfies ModalSubmitInteraction;
+            exactType<string>()(values.name);
+            exactType<Date>()(values.deadline);
+            exactType<ModalSubmitInteraction>()(ctx.interaction);
             // @ts-expect-error Resolvers receive the original context.
             ctx.input;
             // @ts-expect-error Resolver values come from schema output.
@@ -43,7 +44,7 @@ export const modalInputContracts = (
         input,
         guards: [
             ctx => {
-                ctx.interaction satisfies ModalSubmitInteraction;
+                exactType<ModalSubmitInteraction>()(ctx.interaction);
                 // @ts-expect-error Guards run before input processing.
                 ctx.input;
                 throw new Error("Type-only fixture");
@@ -53,14 +54,14 @@ export const modalInputContracts = (
             const [issues, value] = ctx.input;
 
             if (issues) {
-                value satisfies undefined;
-                issues satisfies readonly StandardSchemaV1.Issue[];
+                exactType<undefined>()(value);
+                exactType<readonly StandardSchemaV1.Issue[]>()(issues);
 
                 return;
             }
 
-            value.todo.name satisfies string;
-            value.todo.owner satisfies string;
+            exactType<string>()(value.todo.name);
+            exactType<string>()(value.todo.owner);
             // @ts-expect-error Resolved output replaces schema output.
             value.deadline;
             // @ts-expect-error Result remains typed, not any.
@@ -77,8 +78,8 @@ export const modalInputContracts = (
     ) => {
         const [issues, value] = ctx.input;
         if (issues) return;
-        value.deadline satisfies Date;
-        value.name satisfies string;
+        exactType<Date>()(value.deadline);
+        exactType<string>()(value.name);
     };
     const missingInput = { builder: new ModalBuilder() };
     // @ts-expect-error Typed modals require input configuration.
@@ -127,7 +128,7 @@ export const contextFreeModalResolver = (
         run: async ctx => {
             const [issues, value] = ctx.input;
             if (issues) return;
-            value.todo.name satisfies string;
+            exactType<string>()(value.todo.name);
         },
     });
 

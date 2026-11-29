@@ -3,6 +3,7 @@ import type {
     AutocompleteFocusedOption,
     AutocompleteInteraction,
 } from "discord.js";
+import { exactType } from "../../../tests/fixtures/type-assertions.ts";
 import type {
     AnyInteraction,
     AutocompleteContext,
@@ -17,10 +18,12 @@ export const autocompleteContracts = (
     defaultCtx: InteractionContext,
     command: Command,
 ) => {
-    ctx.interaction satisfies AutocompleteInteraction;
+    exactType<AutocompleteInteraction>()(ctx.interaction);
     ctx.interaction satisfies AnyInteraction;
-    ctx.interaction.options.getFocused() satisfies AutocompleteFocusedOption;
-    ctx.interaction.options.getFocused().value satisfies string;
+    exactType<AutocompleteFocusedOption>()(
+        ctx.interaction.options.getFocused(),
+    );
+    exactType<string>()(ctx.interaction.options.getFocused().value);
     ctx.interaction.respond satisfies (
         choices: readonly ApplicationCommandOptionChoiceData[],
     ) => Promise<void>;

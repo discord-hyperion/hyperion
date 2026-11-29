@@ -1,6 +1,7 @@
 import { UserSelectMenuBuilder } from "@discordjs/builders";
 import { ComponentType, type UserSelectMenuInteraction } from "discord.js";
 import * as v from "valibot";
+import { exactType } from "../../../tests/fixtures/type-assertions.ts";
 import {
     defineButton,
     defineParams,
@@ -26,16 +27,16 @@ export const Assign = defineSelectMenu({
     params: assign,
     guards: [paramOwner("owner")],
     run: async ctx => {
-        ctx.interaction satisfies UserSelectMenuInteraction;
+        exactType<UserSelectMenuInteraction>()(ctx.interaction);
         const [issues, params] = ctx.params;
 
         if (issues) {
-            params satisfies undefined;
+            exactType<undefined>()(params);
 
             return;
         }
 
-        params.ticketId satisfies string;
+        exactType<string>()(params.ticketId);
         // @ts-expect-error Params come from schema output.
         params.missing;
     },

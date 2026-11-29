@@ -1,5 +1,6 @@
 import { ModalBuilder, TextInputBuilder } from "@discordjs/builders";
 import type { ModalSubmitInteraction } from "discord.js";
+import { exactType } from "../../../tests/fixtures/type-assertions.ts";
 import {
     type AnyInteraction,
     type ModalContext,
@@ -8,15 +9,17 @@ import {
 } from "../src/index.ts";
 
 export const modalContracts = (ctx: ModalContext) => {
-    ctx.interaction satisfies ModalSubmitInteraction;
+    exactType<ModalSubmitInteraction>()(ctx.interaction);
     ctx.interaction satisfies AnyInteraction;
-    ctx.interaction.components.getTextInputValue("message") satisfies string;
+    exactType<string>()(
+        ctx.interaction.components.getTextInputValue("message"),
+    );
     ctx.interaction.components.getStringSelectValues(
         "colour",
     ) satisfies readonly string[];
 
     if (ctx.interaction.isFromMessage()) {
-        ctx.interaction.message.id satisfies string;
+        exactType<string>()(ctx.interaction.message.id);
     }
 
     const options: ModalHandlerOptions = {

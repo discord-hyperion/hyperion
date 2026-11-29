@@ -5,6 +5,7 @@ import {
     UserContextCommandBuilder,
 } from "@discordjs/builders";
 import { ApplicationCommandType, Collection } from "discord.js";
+import { exactType } from "../../../tests/fixtures/type-assertions.ts";
 import {
     type CommandContext,
     type CommandRegistry,
@@ -62,7 +63,7 @@ export const subcommandGroupContracts = (
         ),
         guards: [
             ctx => {
-                ctx satisfies CommandContext;
+                exactType<CommandContext>()(ctx);
                 ctx.interaction.options.getString("query") satisfies
                     | string
                     | null;

@@ -17,6 +17,7 @@ import {
     type UserSelectMenuInteraction,
 } from "discord.js";
 import * as v from "valibot";
+import { exactType } from "../../../tests/fixtures/type-assertions.ts";
 import {
     type ButtonContext,
     type ButtonHandler,
@@ -50,7 +51,7 @@ export const buttons = [
 
             if (issues) return;
 
-            params.ticketId satisfies string;
+            exactType<string>()(params.ticketId);
         },
     }),
     // Without params, there's no ctx.params.
@@ -116,20 +117,20 @@ export const selectMenus = [
             schema: v.array(v.string()),
             defer: "update",
             resolve: (ids, ctx) => {
-                ids satisfies string[];
+                exactType<string[]>()(ids);
                 const [, params] = ctx.params;
 
                 return { first: ids[0], ticketId: params?.ticketId };
             },
         },
         run: ctx => {
-            ctx.interaction satisfies UserSelectMenuInteraction;
+            exactType<UserSelectMenuInteraction>()(ctx.interaction);
             const [issues, value] = ctx.input;
 
             if (issues) return;
 
-            value.first satisfies string | undefined;
-            value.ticketId satisfies string | undefined;
+            exactType<string | undefined>()(value.first);
+            exactType<string | undefined>()(value.ticketId);
         },
     }),
     // Shared input from defineInput(), without a resolver.
@@ -142,7 +143,7 @@ export const selectMenus = [
 
             if (issues) return;
 
-            colours satisfies string[];
+            exactType<string[]>()(colours);
         },
     }),
     // Without input, there's no ctx.input.
@@ -150,7 +151,7 @@ export const selectMenus = [
         componentType: 3 as ComponentType.StringSelect,
         customId: "plain",
         run: ctx => {
-            ctx.interaction.values satisfies string[];
+            exactType<string[]>()(ctx.interaction.values);
             // @ts-expect-error A handler without input has no ctx.input.
             void ctx.input;
         },
@@ -170,7 +171,7 @@ export const modals = [
 
             if (issues) return;
 
-            title satisfies string;
+            exactType<string>()(title);
             ctx.params satisfies unknown;
         },
     }),
@@ -185,12 +186,12 @@ export const commands = [
             defer: true,
         },
         run: ctx => {
-            ctx.interaction satisfies ChatInputCommandInteraction;
+            exactType<ChatInputCommandInteraction>()(ctx.interaction);
             const [issues, value] = ctx.input;
 
             if (issues) return;
 
-            value.text satisfies string;
+            exactType<string>()(value.text);
         },
         autocomplete: async ctx => {
             await ctx.interaction.respond([]);
@@ -200,13 +201,13 @@ export const commands = [
     defineCommand({
         builder: new UserContextCommandBuilder().setName("Inspect"),
         run: ctx => {
-            ctx.interaction.targetUser satisfies User;
+            exactType<User>()(ctx.interaction.targetUser);
         },
     }),
     defineCommand({
         builder: new MessageContextCommandBuilder().setName("Quote"),
         run: ctx => {
-            ctx.interaction.targetMessage satisfies Message;
+            exactType<Message>()(ctx.interaction.targetMessage);
         },
     }),
     defineCommand({
@@ -229,7 +230,7 @@ export const subcommands = [
 
             if (issues) return;
 
-            value.ticket satisfies string;
+            exactType<string>()(value.ticket);
         },
     }),
 ];
@@ -241,7 +242,7 @@ export const events = [
         run: ctx => {
             const [client] = ctx.args;
 
-            client.user.id satisfies string;
+            exactType<string>()(client.user.id);
         },
     }),
     defineEvent({

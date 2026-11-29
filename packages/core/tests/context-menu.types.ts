@@ -4,6 +4,7 @@ import {
     UserContextCommandBuilder,
 } from "@discordjs/builders";
 import { ApplicationCommandType } from "discord.js";
+import { exactType } from "../../../tests/fixtures/type-assertions.ts";
 import {
     type AnyInteraction,
     type Command,
@@ -23,10 +24,10 @@ export const contextMenuContracts = (
 ) => {
     userCtx.interaction satisfies AnyInteraction;
     messageCtx.interaction satisfies AnyInteraction;
-    userCtx.interaction.targetUser.username satisfies string;
+    exactType<string>()(userCtx.interaction.targetUser.username);
     userCtx.interaction.targetMember;
-    messageCtx.interaction.targetMessage.content satisfies string;
-    slashCtx.interaction.options.getString("query") satisfies string | null;
+    exactType<string>()(messageCtx.interaction.targetMessage.content);
+    exactType<string | null>()(slashCtx.interaction.options.getString("query"));
     registry.resolve("Inspect", ApplicationCommandType.User) satisfies
         | Command<ApplicationCommandType.User>
         | undefined;
@@ -62,7 +63,7 @@ export const contextMenuContracts = (
         builder: new UserContextCommandBuilder().setName("Inspect"),
         guards: [
             ctx => {
-                ctx.interaction.targetUser.id satisfies string;
+                exactType<string>()(ctx.interaction.targetUser.id);
 
                 return ownerOnly;
             },
@@ -72,7 +73,7 @@ export const contextMenuContracts = (
         builder: new MessageContextCommandBuilder().setName("Inspect"),
         guards: [
             ctx => {
-                ctx.interaction.targetMessage.id satisfies string;
+                exactType<string>()(ctx.interaction.targetMessage.id);
 
                 return ownerOnly;
             },
