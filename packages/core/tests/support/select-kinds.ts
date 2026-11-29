@@ -14,7 +14,7 @@ import {
     type SelectMenuType,
 } from "../../src/components/index.ts";
 import type { GuardProvider } from "../../src/guards/index.ts";
-import type { Phase } from "./acknowledgment.ts";
+import { type Phase, phaseState } from "./acknowledgment.ts";
 
 export type AnySelectContext = SelectMenuContext<{
     componentType: SelectMenuType;
@@ -49,9 +49,7 @@ const common = (
     id: `${kind}-selection`,
     values: ids,
     user: { id: "caller" },
-    deferred: phase.startsWith("defer"),
-    replied: phase === "replied",
-    ephemeral: phase === "defer-reply" ? true : null,
+    ...phaseState(phase),
 });
 
 const named = (id: string) => ({ id, name: `name-${id}` });

@@ -11,8 +11,9 @@ import {
     ownerOnly,
 } from "../src/guards/index.ts";
 import {
-    assertPrivateFailure,
+    assertFailureResponse,
     type Phase,
+    phaseState,
     phases,
 } from "./support/acknowledgment.ts";
 import { createTestClient } from "./support/test-client.ts";
@@ -27,9 +28,7 @@ const interaction = (phase: Phase = "new", userId = "owner") =>
             id: "test-message",
             interactionMetadata: { user: { id: "owner" } },
         },
-        deferred: phase.startsWith("defer"),
-        replied: phase === "replied",
-        ephemeral: phase === "defer-reply" ? true : null,
+        ...phaseState(phase),
     });
 
 const testButton = (
@@ -215,7 +214,7 @@ test("button failures use the correct response for every acknowledgment phase", 
         const fixture = interaction(phase);
         await dispatcher.dispatch(fixture.interaction);
 
-        assertPrivateFailure(
+        assertFailureResponse(
             fixture,
             phase,
             "Something went wrong while running this button.",

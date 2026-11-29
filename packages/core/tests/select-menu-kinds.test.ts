@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, mock, test } from "node:test";
 import { ComponentType, Events, MessageFlags } from "discord.js";
 import { defineGuard } from "../src/guards/index.ts";
-import { assertPrivateFailure, phases } from "./support/acknowledgment.ts";
+import { assertFailureResponse, phases } from "./support/acknowledgment.ts";
 import {
     type AnySelectContext,
     createMenu,
@@ -181,7 +181,7 @@ for (const kind of selectKinds) {
             assert.equal(later.mock.callCount(), 0);
         });
 
-        test("handler failures reply privately for every acknowledgment phase", async t => {
+        test("handler failures use the right response for every acknowledgment phase", async t => {
             const { client, dispatcher } = await createTestClient(t);
             client.selectMenus.set(
                 kind.customId,
@@ -194,7 +194,7 @@ for (const kind of selectKinds) {
                 const fixture = kind.interaction({ phase });
                 await dispatcher.dispatch(fixture.interaction);
 
-                assertPrivateFailure(
+                assertFailureResponse(
                     fixture,
                     phase,
                     "Something went wrong while running this select menu.",

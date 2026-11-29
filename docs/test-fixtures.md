@@ -77,8 +77,10 @@ Reuse them before writing a local setup:
   removed when the test ends. `writeHandler(directory, source, name?)` writes a
   handler module under a fresh filename; use it whenever a test changes a module
   between loads, because Node caches ES modules by path.
-- `acknowledgment.ts`: `phases` and `assertPrivateFailure` check the private
-  failure reply for each acknowledgment state.
+- `acknowledgment.ts`: `phases` lists the component acknowledgment states,
+  including private and public deferred replies; `phaseState(phase)` gives the
+  matching fixture flags; and `assertFailureResponse` checks the one failure
+  response each state receives.
 - `select-kinds.ts` and `component-kinds.ts`: tables describing the five select
   kinds and the button, modal, and select-menu registry kinds.
 
