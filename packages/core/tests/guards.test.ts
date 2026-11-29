@@ -57,6 +57,7 @@ const interaction = (
         user: { id: userId },
         deferred: phase === "deferred",
         replied: phase === "replied",
+        ephemeral: phase === "new" ? null : false,
     });
 
 test("shared guards and lazy async factories run in order with the handler's context", async t => {

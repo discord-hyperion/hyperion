@@ -8,6 +8,7 @@ import type {
     ApplicationCommandType,
     ChatInputCommandInteraction,
 } from "discord.js";
+import { exactType } from "../../../tests/fixtures/type-assertions.ts";
 import {
     type CommandContext,
     type CommandInputOptions,
@@ -37,10 +38,10 @@ export const inferredInputContracts = (
         schema,
         defer: true,
         resolve: async (values, resolverCtx) => {
-            values.id satisfies string;
-            values.deadline satisfies Date;
-            values.description satisfies string;
-            resolverCtx satisfies CommandContext;
+            exactType<string>()(values.id);
+            exactType<Date>()(values.deadline);
+            exactType<string>()(values.description);
+            exactType<CommandContext>()(resolverCtx);
             // @ts-expect-error Resolvers receive the original context.
             resolverCtx.input;
             // @ts-expect-error Schema output fields are checked.
@@ -67,7 +68,7 @@ export const inferredInputContracts = (
         input,
         guards: [
             ctx => {
-                ctx.interaction satisfies ChatInputCommandInteraction;
+                exactType<ChatInputCommandInteraction>()(ctx.interaction);
                 // @ts-expect-error Guards run before validation and resolution.
                 ctx.input;
                 throw new Error("Type-only fixture");
@@ -77,20 +78,20 @@ export const inferredInputContracts = (
             const [issues, value] = ctx.input;
 
             if (issues) {
-                value satisfies undefined;
-                issues satisfies readonly StandardSchemaV1.Issue[];
+                exactType<undefined>()(value);
+                exactType<readonly StandardSchemaV1.Issue[]>()(issues);
 
                 return;
             }
 
-            value.todo satisfies Todo | null;
-            value.message satisfies string;
-            value.overdue satisfies boolean;
+            exactType<Todo | null>()(value.todo);
+            exactType<string>()(value.message);
+            exactType<boolean>()(value.overdue);
             // @ts-expect-error Nullable todo results must be checked.
             value.todo.name;
 
             if (value.todo) {
-                value.todo.name satisfies string;
+                exactType<string>()(value.todo.name);
             }
 
             // @ts-expect-error Resolver output replaces raw schema fields.
@@ -108,8 +109,8 @@ export const inferredInputContracts = (
         run: async ctx => {
             const [issues, value] = ctx.input;
             if (issues) return;
-            value.todo satisfies Todo | null;
-            value.message satisfies string;
+            exactType<Todo | null>()(value.todo);
+            exactType<string>()(value.message);
         },
     });
 
@@ -162,24 +163,28 @@ export const inputOutputContracts = (
     const [issues, value] = resolved;
 
     if (!issues) {
-        value satisfies CommandInputOutput<Definitions["input"]>;
-        value.todo satisfies Todo | null;
-        value.message satisfies string;
+        exactType<CommandInputOutput<Definitions["input"]>>()(value);
+        exactType<Todo | null>()(value.todo);
+        exactType<string>()(value.message);
     }
 
     const [schemaIssues, schemaValue] = plain.input;
 
     if (!schemaIssues) {
-        schemaValue.id satisfies string;
-        schemaValue.deadline satisfies Date;
-        schemaValue.description satisfies string;
+        exactType<string>()(schemaValue.id);
+        exactType<Date>()(schemaValue.deadline);
+        exactType<string>()(schemaValue.description);
+        // @ts-expect-error Schema-only output fields are checked, not `any`.
+        schemaValue.missing;
     }
 
     const promisedInput = defineInput({ schema: promisedSchema });
     const promisedOutput = (
         value: CommandInputOutput<typeof promisedInput>,
     ) => {
-        value satisfies Promise<Todo>;
+        exactType<Promise<Todo>>()(value);
+        // @ts-expect-error Schema output is preserved, not widened to `any`.
+        exactType<string>()(value);
     };
 
     return promisedOutput;

@@ -4,6 +4,7 @@ import {
     BaseInteraction,
     Collection,
     ComponentType,
+    DiscordjsErrorCodes,
     MessageFlags,
     ModalSubmitInteraction,
 } from "discord.js";
@@ -192,6 +193,18 @@ test("guild and modal origin predicates use native data requirements", () => {
     );
 });
 
+// editReply() and followUp() need an acknowledged interaction; every other
+// response method needs a fresh one.
+const followsAcknowledgment = (method: (typeof responseNames)[number]) =>
+    method === "editReply" || method === "followUp";
+
+const ready = (
+    create:
+        | typeof createButtonInteraction
+        | typeof createAutocompleteInteraction,
+    method: (typeof responseNames)[number],
+) => create(followsAcknowledgment(method) ? { deferred: true } : {});
+
 test("response effects transition only after default or customized successful completion", async () => {
     // These two variants cover every transition in the shared fixture core.
     for (const create of [
@@ -201,7 +214,7 @@ test("response effects transition only after default or customized successful co
         for (const method of responseNames) {
             if (!(method in create().interaction)) continue;
             for (const custom of [false, true]) {
-                const fixture = create();
+                const fixture = ready(create, method);
                 const sentinel = { custom };
 
                 if (custom) {
@@ -232,7 +245,9 @@ test("response effects transition only after default or customized successful co
                 } else {
                     assert.equal(
                         fixture.interaction.deferred,
-                        method === "deferReply" || method === "deferUpdate",
+                        method === "deferReply" ||
+                            method === "deferUpdate" ||
+                            followsAcknowledgment(method),
                     );
                     assert.equal(
                         fixture.interaction.replied,
@@ -250,13 +265,15 @@ test("response effects transition only after default or customized successful co
     }
 });
 
+const failure = new Error("fixture response failed");
+
 test("rejected and in-flight custom effects preserve acknowledgment state", async () => {
     for (const create of [
         createButtonInteraction,
         createAutocompleteInteraction,
     ]) {
         for (const method of responseNames) {
-            const fixture = create();
+            const fixture = ready(create, method);
             if (!(method in fixture.interaction)) continue;
             const before = { ...fixture.interaction };
             let complete = () => {};
@@ -270,19 +287,6 @@ test("rejected and in-flight custom effects preserve acknowledgment state", asyn
             complete();
             await pending;
 
-            const acknowledged = { ...fixture.interaction };
-            const failure = new Error("fixture response failed");
-            fixture[method].mock.mockImplementation(async () => {
-                throw failure;
-            });
-
-            await assert.rejects(
-                Reflect.get(fixture.interaction, method)([]),
-                error => error === failure,
-            );
-
-            assert.deepEqual(fixture.interaction, acknowledged);
-
             for (const reject of [
                 async () => {
                     throw failure;
@@ -291,7 +295,7 @@ test("rejected and in-flight custom effects preserve acknowledgment state", asyn
                     throw failure;
                 },
             ]) {
-                const fresh = create();
+                const fresh = ready(create, method);
                 const initial = { ...fresh.interaction };
                 fresh[method].mock.mockImplementation(reject);
 
@@ -304,6 +308,81 @@ test("rejected and in-flight custom effects preserve acknowledgment state", asyn
             }
         }
     }
+});
+
+test("response methods reject the acknowledgment errors discord.js throws", async () => {
+    const alreadyReplied = {
+        code: DiscordjsErrorCodes.InteractionAlreadyReplied,
+    };
+    const notReplied = { code: DiscordjsErrorCodes.InteractionNotReplied };
+
+    for (const method of ["editReply", "followUp"] as const) {
+        const fresh = createButtonInteraction();
+
+        await assert.rejects(
+            Reflect.get(fresh.interaction, method)({}),
+            notReplied,
+        );
+
+        assert.equal(fresh[method].mock.callCount(), 0, method);
+        assert.equal(fresh.interaction.replied, false, method);
+    }
+
+    for (const method of [
+        "reply",
+        "deferReply",
+        "deferUpdate",
+        "update",
+        "showModal",
+    ] as const) {
+        for (const state of [{ deferred: true }, { replied: true }]) {
+            const acknowledged = createButtonInteraction(state);
+            const initial = { ...acknowledged.interaction };
+
+            // A string key widens the overload union to one callable shape.
+            const respond: (options: unknown) => Promise<unknown> = Reflect.get(
+                acknowledged.interaction,
+                method as string,
+            );
+
+            await assert.rejects(respond({}), alreadyReplied);
+
+            assert.equal(acknowledged[method].mock.callCount(), 0, method);
+            assert.deepEqual(acknowledged.interaction, initial, method);
+        }
+    }
+
+    const autocomplete = createAutocompleteInteraction();
+    await autocomplete.interaction.respond([]);
+    await assert.rejects(autocomplete.interaction.respond([]), alreadyReplied);
+    assert.equal(autocomplete.respond.mock.callCount(), 1);
+
+    await assert.rejects(
+        createAutocompleteInteraction({ responded: true }).interaction.respond(
+            [],
+        ),
+        alreadyReplied,
+    );
+});
+
+test("acknowledged command fixtures need a visibility discord.js could produce", () => {
+    for (const state of [{ deferred: true }, { replied: true }]) {
+        assert.throws(
+            () => createChatInputInteraction(state),
+            /needs ephemeral: true or false/,
+        );
+        assert.equal(
+            createChatInputInteraction({ ...state, ephemeral: false })
+                .interaction.ephemeral,
+            false,
+        );
+    }
+
+    // Component updates leave visibility unset, as deferUpdate() does.
+    assert.equal(
+        createButtonInteraction({ deferred: true }).interaction.ephemeral,
+        null,
+    );
 });
 
 test("reply flags resolve through MessageFlagsBitField and updates preserve ephemeral state", async () => {

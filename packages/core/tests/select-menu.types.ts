@@ -6,6 +6,7 @@ import {
     UserSelectMenuBuilder,
 } from "@discordjs/builders";
 import { ComponentType } from "discord.js";
+import { exactType } from "../../../tests/fixtures/type-assertions.ts";
 import type {
     SelectMenuContext,
     SelectMenuHandlerOptions,
@@ -42,9 +43,11 @@ export const selectMenuContracts = (
         componentType: ComponentType.ChannelSelect;
     }>,
 ) => {
-    stringCtx.interaction.values satisfies string[];
-    channelCtx.interaction.values satisfies string[];
-    channelCtx.interaction.channels.first()?.id satisfies string | undefined;
+    exactType<string[]>()(stringCtx.interaction.values);
+    exactType<string[]>()(channelCtx.interaction.values);
+    exactType<string | undefined>()(
+        channelCtx.interaction.channels.first()?.id,
+    );
     channelCtx.interaction.channels.first()?.type satisfies number | undefined;
 
     const channel = channelCtx.interaction.channels.first();
@@ -53,16 +56,20 @@ export const selectMenuContracts = (
         channel.name satisfies string | null | undefined;
     }
 
-    userCtx.interaction.users.first()?.username satisfies string | undefined;
-    userCtx.interaction.members.size satisfies number;
-    roleCtx.interaction.roles.first()?.name satisfies string | undefined;
-    roleCtx.interaction.values satisfies string[];
-    mentionableCtx.interaction.values satisfies string[];
+    exactType<string | undefined>()(
+        userCtx.interaction.users.first()?.username,
+    );
+    exactType<number>()(userCtx.interaction.members.size);
+    exactType<string | undefined>()(roleCtx.interaction.roles.first()?.name);
+    exactType<string[]>()(roleCtx.interaction.values);
+    exactType<string[]>()(mentionableCtx.interaction.values);
     mentionableCtx.interaction.users.first()?.username satisfies
         | string
         | undefined;
-    mentionableCtx.interaction.roles.first()?.name satisfies string | undefined;
-    mentionableCtx.interaction.members.size satisfies number;
+    exactType<string | undefined>()(
+        mentionableCtx.interaction.roles.first()?.name,
+    );
+    exactType<number>()(mentionableCtx.interaction.members.size);
 
     // @ts-expect-error Mentionable selects do not expose channels.
     mentionableCtx.interaction.channels;
@@ -80,7 +87,7 @@ export const selectMenuContracts = (
         builder: new UserSelectMenuBuilder().setCustomId("user"),
         guards: [
             ctx => {
-                ctx.interaction.users.size satisfies number;
+                exactType<number>()(ctx.interaction.users.size);
                 throw new Error("Type contract only");
             },
         ],
@@ -97,7 +104,7 @@ export const selectMenuContracts = (
         builder: new RoleSelectMenuBuilder().setCustomId("role"),
         guards: [
             ctx => {
-                ctx.interaction.roles.size satisfies number;
+                exactType<number>()(ctx.interaction.roles.size);
                 throw new Error("Type contract only");
             },
         ],
@@ -110,8 +117,8 @@ export const selectMenuContracts = (
         builder: new MentionableSelectMenuBuilder().setCustomId("mentionable"),
         guards: [
             ctx => {
-                ctx.interaction.users.size satisfies number;
-                ctx.interaction.roles.size satisfies number;
+                exactType<number>()(ctx.interaction.users.size);
+                exactType<number>()(ctx.interaction.roles.size);
                 throw new Error("Type contract only");
             },
         ],
@@ -132,7 +139,7 @@ export const selectMenuContracts = (
         builder: new ChannelSelectMenuBuilder().setCustomId("channel"),
         guards: [
             ctx => {
-                ctx.interaction.channels.size satisfies number;
+                exactType<number>()(ctx.interaction.channels.size);
                 throw new Error("Type contract only");
             },
         ],

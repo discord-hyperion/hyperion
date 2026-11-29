@@ -4,6 +4,7 @@ import {
     UserContextCommandBuilder,
 } from "@discordjs/builders";
 import { type ApplicationCommandType, Collection } from "discord.js";
+import { exactType } from "../../../tests/fixtures/type-assertions.ts";
 import {
     type AutocompleteContext,
     type Command,
@@ -65,7 +66,7 @@ export const subcommandContracts = (
         builder: new ChatInputCommandBuilder().setDescription("Tools"),
         guards: [
             ctx => {
-                ctx satisfies CommandContext;
+                exactType<CommandContext>()(ctx);
                 ctx.interaction.options.getString("query") satisfies
                     | string
                     | null;
@@ -83,7 +84,7 @@ export const subcommandContracts = (
             .setDescription("Search"),
         guards: [
             async ctx => {
-                ctx satisfies CommandContext;
+                exactType<CommandContext>()(ctx);
                 ctx.interaction.options.getString("query") satisfies
                     | string
                     | null;

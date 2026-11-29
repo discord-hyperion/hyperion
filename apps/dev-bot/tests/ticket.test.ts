@@ -1,10 +1,7 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
-import os from "node:os";
-import path from "node:path";
 import { type TestContext, test } from "node:test";
 import type { ModalBuilder } from "@discordjs/builders";
-import { HyperionClient, InteractionDispatcher } from "@hyperion-js/core";
+import { InteractionDispatcher } from "@hyperion-js/core";
 import { Collection, ComponentType, MessageFlags } from "discord.js";
 import {
     createButtonInteraction,
@@ -12,35 +9,18 @@ import {
     createModalInteraction,
     createSelectInteraction,
 } from "../../../tests/fixtures/interactions.ts";
+import { createDevClient, createDevRoot } from "./support/dev-root.ts";
 
 const setup = async (t: TestContext) => {
-    const root = await mkdtemp(path.join(os.tmpdir(), "hyperion-ticket-"));
-    t.after(() => rm(root, { recursive: true, force: true }));
-    for (const [folder, modulePath] of [
-        ["commands", "commands/(components)/ticket"],
-        ["buttons", "buttons/close-ticket"],
-        ["buttons", "buttons/rename-ticket"],
-        ["select-menus", "select-menus/assign-ticket"],
-        ["modals", "modals/rename-ticket"],
-    ] as const) {
-        const directory = path.join(root, "src", folder);
-        await mkdir(directory, { recursive: true });
-        const url = new URL(`../src/${modulePath}.ts`, import.meta.url);
+    const root = await createDevRoot(t, "ticket", [
+        ["commands/ticket.mjs", "commands/(components)/ticket.ts"],
+        ["buttons/close-ticket.mjs", "buttons/close-ticket.ts"],
+        ["buttons/rename-ticket.mjs", "buttons/rename-ticket.ts"],
+        ["select-menus/assign-ticket.mjs", "select-menus/assign-ticket.ts"],
+        ["modals/rename-ticket.mjs", "modals/rename-ticket.ts"],
+    ]);
 
-        await writeFile(
-            path.join(directory, `${path.basename(modulePath)}.mjs`),
-            `export { default } from ${JSON.stringify(url.href)};`,
-        );
-    }
-
-    const client = await HyperionClient.create({
-        name: "Test",
-        root,
-        discord: { intents: [] },
-        logging: false,
-    });
-
-    t.after(() => client.destroy());
+    const client = await createDevClient(t, root);
     await client.commands.load(root);
     await client.buttons.load(root);
     await client.selectMenus.load(root);

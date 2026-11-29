@@ -64,13 +64,19 @@ describe("defineParams", () => {
                 /todoId.*string, finite number, or boolean/,
             );
         }
+        // "todo.done:" + owner + ":1:a" is 14 characters plus the owner.
+        assert.equal(
+            todoDone({ owner: "x".repeat(86), page: 1, todoId: "a" }).length,
+            100,
+        );
         assert.throws(
-            () => todoDone({ owner: "x".repeat(100), page: 1, todoId: "a" }),
+            () => todoDone({ owner: "x".repeat(87), page: 1, todoId: "a" }),
             /exceeds 100 characters/,
         );
-        assert.equal(
-            todoDone({ owner: "x".repeat(60), page: 1, todoId: "a" }).length,
-            "todo.done:".length + 60 + ":1:a".length,
+        // The limit applies to the escaped custom ID: each ":" becomes "%3A".
+        assert.throws(
+            () => todoDone({ owner: ":".repeat(29), page: 1, todoId: "a" }),
+            /exceeds 100 characters/,
         );
     });
 

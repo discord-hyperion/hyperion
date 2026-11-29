@@ -1,39 +1,24 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
-import os from "node:os";
-import path from "node:path";
 import { type TestContext, test } from "node:test";
-import { HyperionClient, InteractionDispatcher } from "@hyperion-js/core";
+import { InteractionDispatcher } from "@hyperion-js/core";
 import { MessageFlags } from "discord.js";
 import { createChatInputInteraction } from "../../../tests/fixtures/interactions.ts";
+import { createDevClient, createDevRoot } from "./support/dev-root.ts";
 
 const setup = async (t: TestContext) => {
-    const root = await mkdtemp(path.join(os.tmpdir(), "hyperion-cooldown-"));
-    const directory = path.join(root, "src", "commands", "[cooldown]");
+    const root = await createDevRoot(
+        t,
+        "cooldown",
+        ["index", "guard", "sqlite"].map(
+            name =>
+                [
+                    `commands/[cooldown]/${name}.mjs`,
+                    `commands/[cooldown]/${name}.ts`,
+                ] as const,
+        ),
+    );
 
-    t.after(() => rm(root, { recursive: true, force: true }));
-    await mkdir(directory, { recursive: true });
-
-    for (const name of ["index", "guard", "sqlite"]) {
-        const url = new URL(
-            `../src/commands/[cooldown]/${name}.ts`,
-            import.meta.url,
-        );
-
-        await writeFile(
-            path.join(directory, `${name}.mjs`),
-            `export { default } from ${JSON.stringify(url.href)};`,
-        );
-    }
-
-    const client = await HyperionClient.create({
-        name: "Test",
-        root,
-        discord: { intents: [] },
-        logging: false,
-    });
-
-    t.after(() => client.destroy());
+    const client = await createDevClient(t, root);
     await client.commands.load(root);
     t.mock.timers.enable({ apis: ["Date"], now: 1_000_000 });
 

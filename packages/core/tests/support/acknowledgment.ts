@@ -1,32 +1,56 @@
 import assert from "node:assert/strict";
 import { MessageFlags } from "discord.js";
 
-export type Phase = "new" | "defer-update" | "defer-reply" | "replied";
+export type Phase =
+    | "new"
+    | "defer-update"
+    | "defer-reply"
+    | "defer-reply-public"
+    | "replied";
 
 export const phases: readonly Phase[] = [
     "new",
     "defer-update",
     "defer-reply",
+    "defer-reply-public",
     "replied",
 ];
 
+/**
+ * Fixture state for a component or modal interaction in each phase, matching
+ * what discord.js leaves after deferUpdate(), deferReply(), and update().
+ */
+export const phaseState = (phase: Phase) => ({
+    deferred: phase.startsWith("defer"),
+    replied: phase === "replied",
+    ephemeral:
+        phase === "defer-reply"
+            ? true
+            : phase === "defer-reply-public"
+              ? false
+              : null,
+});
+
 type Spy = { mock: { calls: { arguments: unknown[] }[]; callCount(): number } };
 type Fixture = { reply: Spy; editReply: Spy; followUp: Spy };
+
+const deferredReply = (phase: Phase) =>
+    phase === "defer-reply" || phase === "defer-reply-public";
 
 /** Failures reply to the interaction differently depending on how it was acknowledged. */
 export const failureResponse = (fixture: Fixture, phase: Phase) =>
     phase === "new"
         ? fixture.reply
-        : phase === "defer-reply"
+        : deferredReply(phase)
           ? fixture.editReply
           : fixture.followUp;
 
 /**
- * Asserts the one private failure reply for an acknowledgment phase: ephemeral
- * unless the deferred reply is already ephemeral, and never overwriting a
- * deferred update.
+ * Asserts the one failure response for an acknowledgment phase: an edit that
+ * keeps a deferred reply's visibility, otherwise an ephemeral message, and never
+ * an edit that would overwrite the source message after a deferred update.
  */
-export const assertPrivateFailure = (
+export const assertFailureResponse = (
     fixture: Fixture,
     phase: Phase,
     content: string,
@@ -38,14 +62,14 @@ export const assertPrivateFailure = (
         response.mock.calls[0]?.arguments[0],
         {
             content,
-            ...(phase === "defer-reply"
-                ? {}
-                : { flags: MessageFlags.Ephemeral }),
+            ...(deferredReply(phase) ? {} : { flags: MessageFlags.Ephemeral }),
         },
         phase,
     );
 
-    if (phase === "defer-update") {
-        assert.equal(fixture.editReply.mock.callCount(), 0, phase);
+    for (const other of [fixture.reply, fixture.editReply, fixture.followUp]) {
+        if (other !== response) {
+            assert.equal(other.mock.callCount(), 0, phase);
+        }
     }
 };

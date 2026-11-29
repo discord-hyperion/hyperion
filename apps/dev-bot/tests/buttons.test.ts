@@ -1,57 +1,33 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
-import os from "node:os";
-import path from "node:path";
 import { test } from "node:test";
-import { HyperionClient, InteractionDispatcher } from "@hyperion-js/core";
+import { InteractionDispatcher } from "@hyperion-js/core";
 import { MessageFlags, type User } from "discord.js";
 
 import {
     createButtonInteraction,
     createChatInputInteraction,
 } from "../../../tests/fixtures/interactions.ts";
+import { createDevClient, createDevRoot } from "./support/dev-root.ts";
 
-type Phase = "new" | "defer-update" | "defer-reply" | "replied";
-const interaction = (phase: Phase = "new", userId = "owner") =>
+const interaction = () =>
     createButtonInteraction({
-        id: `click-${userId}`,
+        id: "click-owner",
         customId: "refresh",
         guildId: "test-guild",
-        user: { id: userId },
+        user: { id: "owner" },
         message: {
             id: "test-message",
             interactionMetadata: { user: { id: "owner" } },
         },
-        deferred: phase.startsWith("defer"),
-        replied: phase === "replied",
-        ephemeral: phase === "defer-reply" ? true : null,
     });
 
 test("development profile command and button complete the async refresh flow", async t => {
-    const root = await mkdtemp(path.join(os.tmpdir(), "hyperion-profile-"));
-    t.after(() => rm(root, { recursive: true, force: true }));
-    for (const [folder, file, modulePath] of [
-        ["commands", "profile", "commands/(components)/profile"],
-        ["buttons", "refresh-profile", "buttons/refresh-profile"],
-    ] as const) {
-        const directory = path.join(root, "src", folder);
-        await mkdir(directory, { recursive: true });
-        const url = new URL(`../src/${modulePath}.ts`, import.meta.url);
+    const root = await createDevRoot(t, "profile", [
+        ["commands/profile.mjs", "commands/(components)/profile.ts"],
+        ["buttons/refresh-profile.mjs", "buttons/refresh-profile.ts"],
+    ]);
 
-        await writeFile(
-            path.join(directory, `${file}.mjs`),
-            `export { default } from ${JSON.stringify(url.href)};`,
-        );
-    }
-
-    const client = await HyperionClient.create({
-        name: "Test",
-        root,
-        discord: { intents: [] },
-        logging: false,
-    });
-
-    t.after(() => client.destroy());
+    const client = await createDevClient(t, root);
     t.mock.method(client, "getOwnerId", async () => "owner");
     await client.commands.load(root);
     const fetch = t.mock.method(

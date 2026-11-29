@@ -17,7 +17,10 @@ for (const [name, handler] of [
         });
 
         t.after(() => client.destroy());
-        const fixture = createChatInputInteraction({ deferred: true });
+        const fixture = createChatInputInteraction({
+            deferred: true,
+            ephemeral: true,
+        });
         const issues = [
             { message: "Name is required", path: ["name"] },
             { message: "Deadline must be a timestamp", path: ["deadline"] },

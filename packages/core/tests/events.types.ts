@@ -1,4 +1,5 @@
 import { Events, type PartialMessage } from "discord.js";
+import { exactType } from "../../../tests/fixtures/type-assertions.ts";
 import {
     defineEvent,
     type EventContext,
@@ -9,8 +10,8 @@ const Ready = defineEvent({
     event: Events.ClientReady,
     run: async ctx => {
         const [client] = ctx.args;
-        client.user.id satisfies string;
-        ctx.client.events.size satisfies number;
+        exactType<string>()(client.user.id);
+        exactType<number>()(ctx.client.events.size);
         // @ts-expect-error SDK readiness tuple has only one argument.
         ctx.args[1];
     },
@@ -20,10 +21,10 @@ const Update = defineEvent({
     event: Events.MessageUpdate,
     run: async ctx => {
         const [oldMessage, newMessage] = ctx.args;
-        oldMessage.id satisfies string;
-        newMessage.content satisfies string;
+        exactType<string>()(oldMessage.id);
+        exactType<string>()(newMessage.content);
         // @ts-expect-error The old message may be partial.
-        oldMessage.content satisfies string;
+        exactType<string>()(oldMessage.content);
         const partial: PartialMessage | typeof oldMessage = oldMessage;
         void partial;
     },
@@ -32,7 +33,7 @@ const Update = defineEvent({
 const Empty = defineEvent({
     event: Events.Invalidated,
     run: async ctx => {
-        ctx.args satisfies readonly [];
+        exactType<readonly []>()(ctx.args);
         // @ts-expect-error This event carries no arguments.
         ctx.args[0];
         // @ts-expect-error Event contexts are not interaction contexts.

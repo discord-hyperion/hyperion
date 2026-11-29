@@ -1,50 +1,27 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
-import path from "node:path";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
 import { ActionRowBuilder, StringSelectMenuBuilder } from "@discordjs/builders";
-import { HyperionClient, InteractionDispatcher } from "@hyperion-js/core";
+import { InteractionDispatcher } from "@hyperion-js/core";
 import { ComponentType } from "discord.js";
 import {
     createChatInputInteraction,
     createSelectInteraction,
 } from "../../../tests/fixtures/interactions.ts";
+import { createDevClient, createDevRoot } from "./support/dev-root.ts";
 
 test("JSX string selects preserve builder identity, personalized defaults, and exact-ID/type dispatch", async t => {
-    const root = await mkdtemp(
-        path.join(
-            fileURLToPath(new URL("../", import.meta.url)),
-            ".consumer-select-",
-        ),
+    const root = await createDevRoot(
+        t,
+        "select",
+        [
+            ["commands/[jsx]/index.ts", "commands/[jsx]/index.ts"],
+            ["commands/[jsx]/select.tsx", "commands/[jsx]/select.tsx"],
+            ["select-menus/priority.tsx", "select-menus/jsx-priority.tsx"],
+        ],
+        { inPackage: true },
     );
 
-    t.after(() => rm(root, { recursive: true, force: true }));
-    for (const [folder, file, relative] of [
-        ["commands/[jsx]", "index.ts", "../src/commands/[jsx]/index.ts"],
-        ["commands/[jsx]", "select.tsx", "../src/commands/[jsx]/select.tsx"],
-        [
-            "select-menus",
-            "priority.tsx",
-            "../src/select-menus/jsx-priority.tsx",
-        ],
-    ] as const) {
-        await mkdir(path.join(root, "src", folder), { recursive: true });
-
-        await writeFile(
-            path.join(root, "src", folder, file),
-            `export { default } from ${JSON.stringify(new URL(relative, import.meta.url).href)};`,
-        );
-    }
-
-    const client = await HyperionClient.create({
-        root,
-        name: "Test",
-        discord: { intents: [] },
-        logging: false,
-    });
-
-    t.after(() => client.destroy());
+    const client = await createDevClient(t, root);
     await client.commands.load(root);
     const handler = client.selectMenus.get("jsx.priority");
     assert.ok(handler?.builder instanceof StringSelectMenuBuilder);

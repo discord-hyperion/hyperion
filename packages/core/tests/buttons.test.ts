@@ -11,8 +11,9 @@ import {
     ownerOnly,
 } from "../src/guards/index.ts";
 import {
-    assertPrivateFailure,
+    assertFailureResponse,
     type Phase,
+    phaseState,
     phases,
 } from "./support/acknowledgment.ts";
 import { createTestClient } from "./support/test-client.ts";
@@ -27,9 +28,7 @@ const interaction = (phase: Phase = "new", userId = "owner") =>
             id: "test-message",
             interactionMetadata: { user: { id: "owner" } },
         },
-        deferred: phase.startsWith("defer"),
-        replied: phase === "replied",
-        ephemeral: phase === "defer-reply" ? true : null,
+        ...phaseState(phase),
     });
 
 const testButton = (
@@ -215,7 +214,7 @@ test("button failures use the correct response for every acknowledgment phase", 
         const fixture = interaction(phase);
         await dispatcher.dispatch(fixture.interaction);
 
-        assertPrivateFailure(
+        assertFailureResponse(
             fixture,
             phase,
             "Something went wrong while running this button.",
@@ -226,6 +225,27 @@ test("button failures use the correct response for every acknowledgment phase", 
         records.find(record => record.event === "button.failed")?.stage,
         "handler",
     );
+});
+
+test("a failure after a public deferReply edits the reply and keeps it public", async t => {
+    const { client, dispatcher } = await setup(t);
+    client.buttons.set(
+        "refresh",
+        testButton(async ctx => {
+            await ctx.interaction.deferReply();
+            throw new Error("Private failure");
+        }),
+    );
+    const fixture = interaction();
+
+    await dispatcher.dispatch(fixture.interaction);
+
+    assert.equal(fixture.interaction.ephemeral, false);
+    assert.deepEqual(fixture.editReply.mock.calls[0]?.arguments, [
+        { content: "Something went wrong while running this button." },
+    ]);
+    assert.equal(fixture.followUp.mock.callCount(), 0);
+    assert.equal(fixture.reply.mock.callCount(), 0);
 });
 
 test("factory errors fail closed and failed error deliveries are contained", async t => {

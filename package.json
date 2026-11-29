@@ -12,7 +12,7 @@
         "check:fix": "node scripts/fix-changed.mjs",
         "check:fix:all": "node scripts/check-layout.mjs --fix && biome check --write .",
         "lint": "biome lint .",
-        "test": "turbo run test --cache=local:rw",
+        "test": "turbo run test --cache=local:rw && node --test scripts/*.test.mjs",
         "typecheck": "turbo run typecheck --cache=local:rw",
         "build": "turbo run build --cache=local:rw",
         "verify:package": "node scripts/verify-package.mjs",

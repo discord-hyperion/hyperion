@@ -24,7 +24,10 @@ test("todo get replies with the stored todo, or says none matches", async t => {
         ["ab12", "Ship SQLite, due 2026-11-30T00:00:00.000Z"],
         ["zz99", "No todo has that ID."],
     ] as const) {
-        const fixture = createChatInputInteraction({ deferred: true });
+        const fixture = createChatInputInteraction({
+            deferred: true,
+            ephemeral: true,
+        });
 
         await GetTodo.run({
             client,

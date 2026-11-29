@@ -21,7 +21,12 @@ import {
     type ModalContext,
     ownerOnly,
 } from "../src/index.ts";
-import { assertPrivateFailure, phases } from "./support/acknowledgment.ts";
+import {
+    assertFailureResponse,
+    type Phase,
+    phaseState,
+    phases,
+} from "./support/acknowledgment.ts";
 import { createTestClient } from "./support/test-client.ts";
 
 const testModal = (
@@ -45,7 +50,10 @@ const testModal = (
         run: execute,
     });
 
-const interaction = (phase = "new", message = "Private submitted text") => {
+const interaction = (
+    phase: Phase = "new",
+    message = "Private submitted text",
+) => {
     const getTextInputValue = mock.fn((_customId: string) => message);
 
     return {
@@ -55,9 +63,7 @@ const interaction = (phase = "new", message = "Private submitted text") => {
             components: { getTextInputValue },
             user: { id: "caller" },
             guildId: "guild",
-            deferred: phase.startsWith("defer"),
-            replied: phase === "replied",
-            ephemeral: phase === "defer-reply" ? true : null,
+            ...phaseState(phase),
             ...(phase === "defer-update"
                 ? { message: { id: "source-message" } }
                 : {}),
@@ -239,7 +245,7 @@ for (const stage of ["handler", "guards"] as const) {
             const fixture = interaction(phase);
             await dispatcher.dispatch(fixture.interaction);
 
-            assertPrivateFailure(
+            assertFailureResponse(
                 fixture,
                 phase,
                 "Something went wrong while running this modal.",

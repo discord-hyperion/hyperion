@@ -9,6 +9,7 @@ import type {
     UserSelectMenuInteraction,
 } from "discord.js";
 import * as v from "valibot";
+import { exactType } from "../../../tests/fixtures/type-assertions.ts";
 import {
     type ButtonContext,
     defineCommand,
@@ -41,7 +42,7 @@ const assignee = defineInput({
             params: typeof ticket;
         }>,
     ) => {
-        ctx.interaction satisfies UserSelectMenuInteraction;
+        exactType<UserSelectMenuInteraction>()(ctx.interaction);
         ctx.params satisfies unknown;
         // @ts-expect-error Resolvers run before the handler sees input.
         ctx.input;
@@ -58,7 +59,7 @@ export const PriorityMenu = defineSelectMenu({
     input: priority,
     guards: [
         ctx => {
-            ctx.interaction satisfies StringSelectMenuInteraction;
+            exactType<StringSelectMenuInteraction>()(ctx.interaction);
             // @ts-expect-error Guards run before input.
             ctx.input;
             throw new Error("Type-only fixture");
@@ -68,12 +69,12 @@ export const PriorityMenu = defineSelectMenu({
         const [issues, value] = ctx.input;
 
         if (issues) {
-            issues satisfies readonly StandardSchemaV1.Issue[];
+            exactType<readonly StandardSchemaV1.Issue[]>()(issues);
 
             return;
         }
 
-        value satisfies ("low" | "high")[];
+        exactType<("low" | "high")[]>()(value);
         // @ts-expect-error Input is readonly.
         ctx.input = [null, value];
     },
@@ -87,13 +88,13 @@ export const AssignMenu = defineSelectMenu({
         const [, params] = ctx.params;
         const [issues, user] = ctx.input;
         if (issues || !params) return;
-        params.ticketId satisfies string;
-        user?.username satisfies string | undefined;
+        exactType<string>()(params.ticketId);
+        exactType<string | undefined>()(user?.username);
     },
 });
 
 export const specContracts = (plain: SelectMenuContext) => {
-    plain.interaction satisfies StringSelectMenuInteraction;
+    exactType<StringSelectMenuInteraction>()(plain.interaction);
     // @ts-expect-error Plain select contexts have no input.
     plain.input;
     // @ts-expect-error A misspelled key is rejected, not ignored.
