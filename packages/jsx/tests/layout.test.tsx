@@ -223,6 +223,20 @@ test("sections and galleries enforce their child counts", () => {
         /exactly one accessory/,
     );
     rejects(
+        <Section
+            accessory={
+                <>
+                    {thumbnail}
+                    {thumbnail}
+                </>
+            }
+        >
+            {text()}
+        </Section>,
+        "components[0].Section.accessory",
+        /exactly one accessory/,
+    );
+    rejects(
         <Section accessory={text()}>{text()}</Section>,
         "components[0].Section.accessory.TextDisplay",
         /Thumbnail or a Button/,
