@@ -20,7 +20,11 @@ const testCommand = (execute: (ctx: CommandContext) => void | Promise<void>) =>
     });
 
 const createInteraction = (
-    state: { deferred?: boolean; replied?: boolean } = {},
+    state: {
+        deferred?: boolean;
+        replied?: boolean;
+        ephemeral?: boolean | null;
+    } = {},
 ) =>
     createChatInputInteraction({
         id: "test-interaction",
@@ -90,6 +94,7 @@ for (const phase of ["new", "deferred", "replied"] as const) {
         const fixture = createInteraction({
             deferred: phase !== "new",
             replied: phase === "replied",
+            ephemeral: phase === "new" ? null : false,
         });
 
         await dispatcher.dispatch(fixture.interaction);
@@ -136,7 +141,7 @@ test("falls back to a private follow-up when a deferred reply cannot take conten
             throw new Error("Failed after editing into a layout message");
         }),
     );
-    const fixture = createInteraction({ deferred: true });
+    const fixture = createInteraction({ deferred: true, ephemeral: false });
     // Discord rejects content on a reply already edited into a layout message.
     fixture.editReply.mock.mockImplementation(async () => {
         throw new Error("Cannot send content with IS_COMPONENTS_V2");

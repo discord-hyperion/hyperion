@@ -59,7 +59,7 @@ const interaction = (type: ContextType, phase = "new", caller = "caller") => {
         user: { id: caller },
         deferred: phase === "deferred",
         replied: phase === "replied",
-        ephemeral: phase === "deferred" ? false : null,
+        ephemeral: phase === "new" ? null : false,
     };
 
     return type === ApplicationCommandType.User

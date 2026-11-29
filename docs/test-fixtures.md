@@ -41,11 +41,22 @@ assert.equal(fixture.interaction.replied, false);
 
 Successful custom implementations still update acknowledgment state. Deferred
 message updates retain `ephemeral === null`; deferred replies derive visibility
-from their flags. Autocomplete tracks `responded` independently. These helpers do
-not reproduce SDK acknowledgment errors or validate response payloads.
+from their flags. Autocomplete tracks `responded` independently.
+
+Response methods enforce the acknowledgment order discord.js does, throwing its
+`DiscordjsError` before the mock handle runs, so a rejected call is not recorded:
+- `reply()`, `deferReply()`, `deferUpdate()`, `update()`, and `showModal()` throw
+  `InteractionAlreadyReplied` once the interaction is deferred or replied.
+- `editReply()` and `followUp()` throw `InteractionNotReplied` before it is.
+- `respond()` throws `InteractionAlreadyReplied` once autocomplete has responded.
+
+The helpers do not validate response payloads.
 
 Initial state can be supplied with `deferred`, `replied`, `ephemeral`, or
-`responded` where appropriate. Use a fresh fixture for each independent interaction.
+`responded` where appropriate. It must be a state discord.js can reach: an
+acknowledged command fixture needs `ephemeral: true` or `false`, because every
+command acknowledgment sets visibility. Only component and modal updates leave
+`ephemeral` as `null`. Use a fresh fixture for each independent interaction.
 Unsupported interaction methods remain absent; negative-call mock handles may
 still be exposed so tests can assert that they were not used.
 

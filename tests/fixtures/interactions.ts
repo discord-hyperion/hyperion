@@ -10,6 +10,8 @@ import {
     type CommandInteractionOption,
     type CommandInteractionOptionResolver,
     ComponentType,
+    DiscordjsError,
+    DiscordjsErrorCodes,
     type Guild,
     type GuildMember,
     InteractionType,
@@ -131,6 +133,18 @@ const createFixture = <T>(
     fields: object,
     kind: "command" | "component" | "modal" | "autocomplete",
 ) => {
+    // Every command acknowledgment sets visibility; only component and modal
+    // updates (deferUpdate/update) leave ephemeral null.
+    if (
+        kind === "command" &&
+        (data.deferred || data.replied) &&
+        typeof data.ephemeral !== "boolean"
+    ) {
+        throw new TypeError(
+            "An acknowledged command fixture needs ephemeral: true or false.",
+        );
+    }
+
     const interaction = {
         ...predicates,
         id: data.id ?? "test-interaction",
@@ -173,12 +187,31 @@ const createFixture = <T>(
             flags as ConstructorParameters<typeof MessageFlagsBitField>[0],
         ).has(MessageFlags.Ephemeral);
     };
+    // The SDK declares this constructor private; fixtures throw the same
+    // errors its response methods do.
+    const sdkError = (code: DiscordjsErrorCodes): Error =>
+        new (DiscordjsError as unknown as new (code: string) => Error)(code);
+    const state = interaction as { deferred?: boolean; replied?: boolean };
+    // Preconditions mirror discord.js InteractionResponses and
+    // AutocompleteInteraction#respond: they reject before any request.
+    const unacknowledged = () => {
+        if (state.deferred || state.replied) {
+            throw sdkError(DiscordjsErrorCodes.InteractionAlreadyReplied);
+        }
+    };
+    const acknowledged = () => {
+        if (!state.deferred && !state.replied) {
+            throw sdkError(DiscordjsErrorCodes.InteractionNotReplied);
+        }
+    };
     const attach = (
         name: keyof typeof handles,
+        precondition: () => void,
         transition: (args: unknown[]) => void,
     ) => {
         Object.assign(interaction, {
             [name]: async (...args: unknown[]) => {
+                precondition();
                 const result = await (
                     handles[name] as (...args: unknown[]) => Promise<unknown>
                 )(...args);
@@ -190,37 +223,47 @@ const createFixture = <T>(
     };
 
     if (kind === "autocomplete") {
-        attach("respond", () =>
-            Object.assign(interaction, { responded: true }),
+        attach(
+            "respond",
+            () => {
+                if ((interaction as { responded?: boolean }).responded) {
+                    throw sdkError(
+                        DiscordjsErrorCodes.InteractionAlreadyReplied,
+                    );
+                }
+            },
+            () => Object.assign(interaction, { responded: true }),
         );
     } else {
-        attach("reply", args =>
+        attach("reply", unacknowledged, args =>
             Object.assign(interaction, {
                 replied: true,
                 ephemeral: ephemeral(args[0]),
             }),
         );
-        attach("deferReply", args =>
+        attach("deferReply", unacknowledged, args =>
             Object.assign(interaction, {
                 deferred: true,
                 ephemeral: ephemeral(args[0]),
             }),
         );
         for (const name of ["editReply", "followUp"] as const) {
-            attach(name, () => Object.assign(interaction, { replied: true }));
+            attach(name, acknowledged, () =>
+                Object.assign(interaction, { replied: true }),
+            );
         }
 
         if (kind === "component" || kind === "modal") {
-            attach("deferUpdate", () =>
+            attach("deferUpdate", unacknowledged, () =>
                 Object.assign(interaction, { deferred: true }),
             );
-            attach("update", () =>
+            attach("update", unacknowledged, () =>
                 Object.assign(interaction, { replied: true }),
             );
         }
 
         if (kind !== "modal") {
-            attach("showModal", () =>
+            attach("showModal", unacknowledged, () =>
                 Object.assign(interaction, { replied: true }),
             );
         }
