@@ -37,6 +37,8 @@ Select-menu handlers accept these options:
 | `builder`       | Optional menu template. Its custom ID becomes the handler's custom ID.                                      |
 | `customId`      | Fixed custom ID to match when you do not provide a template.                                                |
 | `params`        | Typed parameter definition for dynamic custom IDs. See [Data in custom IDs](custom-ids.md).                 |
+| `defer`         | Optional automatic `deferReply()` (`true`) or `deferUpdate()` (`"update"`) after guards.                    |
+| `ephemeral`     | Default visibility for `ctx.reply()` and reply deferrals (`true` by default).                               |
 | `input`         | Optional schema to validate selected values. See [Validating selected values](#validating-selected-values). |
 | `guards`        | Checks that run before `run()`. See [Guards](guards.md).                                                    |
 | `run`           | Function executed when a user makes a selection.                                                            |
@@ -102,10 +104,7 @@ export default defineSelectMenu({
         const [issues, colours] = ctx.input;
 
         if (issues) {
-            await ctx.interaction.reply({
-                content: "That colour is not on the list.",
-                flags: MessageFlags.Ephemeral,
-            });
+            await ctx.reply("That colour is not on the list.");
 
             return;
         }
@@ -115,7 +114,7 @@ export default defineSelectMenu({
 });
 ```
 
-When a menu allows empty selections (`minValues` of `0`), clearing the menu passes `[]` to the schema. Set `defer: "update"` on `input` to call `deferUpdate()` automatically before validation (see [Responding and automatic deferring](how-hyperion-works.md#responding-and-automatic-deferring)). To map selected entity IDs into resolved discord.js objects without extra fetches, read `ctx.interaction.users`, `ctx.interaction.roles`, or `ctx.interaction.channels` inside [`input.resolve`](input.md#resolving-values).
+When a menu allows empty selections (`minValues` of `0`), clearing the menu passes `[]` to the schema. Set `defer: "update"` on the handler to call `deferUpdate()` automatically before validation (see [Responding and automatic deferring](how-hyperion-works.md#responding-and-automatic-deferring)). To map selected entity IDs into resolved discord.js objects without extra fetches, read `ctx.interaction.users`, `ctx.interaction.roles`, or `ctx.interaction.channels` inside [`input.resolve`](input.md#resolving-values).
 
 ## Carrying data in the custom ID
 

@@ -142,20 +142,18 @@ export const threadsOnly = defineGuard<InteractionContext>({
     description: "Use this in a thread.",
     run: ctx => ctx.interaction.channel?.isThread() ?? false,
     onFail: async ctx => {
-        if (!ctx.interaction.isRepliable()) return;
-
-        await ctx.interaction.reply({
+        await ctx.reply({
             content: "Open a thread first, then run this command there.",
-            flags: MessageFlags.Ephemeral,
+            ephemeral: true,
         });
     },
 });
 ```
 
-If `onFail()` throws an error, Hyperion logs the failure (`stage: "guards"`) and sends the generic error reply.
+`onFail()` takes precedence over any client-level `errorResponse` hook. If `onFail()` throws an error, Hyperion logs the failure (`stage: "guards"`) and runs the error response.
 
 > [!WARNING]
-> When `onFail()` is defined, Hyperion does not send a fallback reply for the rejection. Always respond inside `onFail()`, and check `replied` or `deferred` if an earlier guard may have acknowledged the interaction.
+> When `onFail()` is defined, Hyperion does not send a fallback reply for the rejection. Always respond inside `onFail()` with `ctx.reply()`, which handles already-acknowledged interactions automatically.
 
 ## Built-in guards
 
