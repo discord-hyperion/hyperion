@@ -9,6 +9,23 @@ implemented item links a guide page.
 
 ## Planned
 
+- [ ] Response API ([ADR 0009](adr/0009-handlers-own-deferral-and-default-to-ephemeral.md)).
+  - `ctx.reply()` on every repliable context and guard: the first call is the
+    initial response, later calls follow up, calls run in order, and each
+    returns the sent message.
+  - Handler-level `defer` and `ephemeral`, removed from input; ephemeral by
+    default.
+  - Layout messages detected from the payload instead of flagged.
+  - A client-level error-response hook for unavailable, rejected, and failed
+    invocations.
+- [ ] Data declarations ([ADR 0010](adr/0010-declarations-are-discordjs-data-not-builders.md)).
+  - `command` and `template` take discord.js data instead of builders.
+  - Typed `ctx.options`, `ctx.values`, and autocomplete focus inferred from the
+    declaration.
+  - Params templates omit their custom ID; `componentType` only without a
+    template.
+  - JSX renders Discord API data, and `renderMessage()` drops `ephemeral`.
+
 - [ ] More JSX components.
   - Premium buttons.
   - Radio groups, checkbox groups, and checkboxes for modals (blocked: the pinned
