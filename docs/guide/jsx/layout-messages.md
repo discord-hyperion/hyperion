@@ -34,11 +34,10 @@ const message = renderMessage(
             </Button>
         </ActionRow>
     </Container>,
-    { ephemeral: true },
 );
 ```
 
-Send the result directly with `await interaction.reply(message)`. `renderMessage()` returns `{ components, flags }`, where `flags` is the discord.js flag-name array `["IsComponentsV2"]`—or `["IsComponentsV2", "Ephemeral"]` when you pass `{ ephemeral: true }`—rather than a `MessageFlags` bitfield. To combine extra flags or file attachments, spread `message` into your reply options (such as `{ ...message, flags: [...message.flags, "SuppressNotifications"] }` or `{ ...message, files: [attachment] }`).
+Send the result directly with `await ctx.reply(message)` in a Hyperion handler (or `await interaction.reply(message)` in standalone discord.js). `renderMessage()` returns `{ components, flags }`, where `flags` is `["IsComponentsV2"]`; visibility belongs to the handler or reply call rather than the rendered message. In Hyperion handlers, `ctx.reply()` applies the handler's `ephemeral` default (or a per-call `{ ...message, ephemeral: false }`); in standalone discord.js, combine extra flags or file attachments by spreading `message` (such as `{ ...message, flags: [...message.flags, "Ephemeral"] }` or `{ ...message, files: [attachment] }`).
 
 ## Components
 
@@ -78,7 +77,7 @@ await interaction.reply({ ...message, files: [attachment] });
 
 ## Updating a layout message
 
-Once a message is sent as a layout message, it stays a layout message on every subsequent edit—you cannot convert an existing plain or embed message into a layout message or remove the layout flag once sent. Render the updated view with `renderMessage()` without `{ ephemeral: true }` (TypeScript rejects passing an ephemeral layout message to `update()` or `editReply()`), and never pass `content` or `embeds`.
+Once a message is sent as a layout message, it stays a layout message on every subsequent edit—you cannot convert an existing plain or embed message into a layout message or remove the layout flag once sent. Render the updated view with `renderMessage()`, pass it to `update()` or `editReply()`, and never pass `content` or `embeds`.
 
 A layout message can contain at most 40 components total, including nested children (`MediaGallery.Item` entries do not count toward this limit). Interactive `customId`s must be unique across the message, just like standard [buttons and menus](message-components.md).
 

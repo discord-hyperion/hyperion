@@ -5,11 +5,14 @@ import type {
     CommandInputOptions,
     CommandInputResolver,
     CommandInputSchema,
-    InputDefer,
 } from "../commands/command-input.ts";
 import type { InteractionContext } from "../contexts/index.ts";
 import { freezeGuards } from "../guards/guard.ts";
 import type { GuardProvider } from "../guards/index.ts";
+import {
+    type HandlerDefer,
+    validateResponseOptions,
+} from "../util/handler-response.ts";
 import { validateInput } from "../util/validate-input.ts";
 import { type ParamsDefinition, validateParams } from "./custom-id-params.ts";
 import { handlerCustomId } from "./handler-options.ts";
@@ -37,15 +40,14 @@ type ModalParamsContext<
 
 export type ModalInputDefinition<
     Params extends ParamsDefinition | undefined = undefined,
-> = CommandInputDefinition<ModalParamsContext<Params>, InputDefer>;
+> = CommandInputDefinition<ModalParamsContext<Params>>;
 export type ModalInputOptions<
     Schema extends CommandInputSchema = CommandInputSchema,
     Result = unknown,
 > = CommandInputOptions<
     Schema,
     Result,
-    InteractionContext<ModalSubmitInteraction>,
-    InputDefer
+    InteractionContext<ModalSubmitInteraction>
 >;
 export type ModalInputResolver<
     Value = unknown,
@@ -78,6 +80,10 @@ export type ModalContext<Spec extends ValidModalSpec<Spec> = EmptySpec> =
 type ModalRun<Spec> = (ctx: ModalContextOf<Spec>) => HandlerResult;
 
 export type ModalHandlerOptions<Spec extends ModalSpec = EmptySpec> = {
+    /** Defer a reply (`true`) or source-message update (`"update"`) after guards. */
+    defer?: HandlerDefer;
+    /** Default visibility for responses and reply deferrals; defaults to `true`. */
+    ephemeral?: boolean;
     /** Guards run before input, so they see params but never `ctx.input`. */
     guards?: readonly GuardProvider<ModalParamsContext<SpecParams<Spec>>>[];
 } & InputOptions<SpecInput<Spec>, ModalInputDefinition<SpecParams<Spec>>> &
@@ -92,6 +98,8 @@ export class ModalHandler<Spec extends ModalSpec = EmptySpec> {
     readonly params: ParamsDefinition | undefined;
     /** The exact custom ID, or the route for a params handler. */
     readonly customId: string;
+    readonly defer: HandlerDefer;
+    readonly ephemeral: boolean;
     readonly guards: readonly GuardProvider<
         ModalParamsContext<SpecParams<Spec>>
     >[];
@@ -110,9 +118,17 @@ export class ModalHandler<Spec extends ModalSpec = EmptySpec> {
             options.builder,
         );
         this.builder = options.builder;
+
+        const response = validateResponseOptions<HandlerDefer>(
+            "Modal handlers",
+            options,
+            { update: true },
+        );
+        this.defer = response.defer;
+        this.ephemeral = response.ephemeral;
+
         this.input = validateInput(
             options.input as ModalInputDefinition | undefined,
-            { update: true },
         );
         this.guards = freezeGuards("Modal", options.guards);
 
@@ -128,14 +144,12 @@ type DefinedModalSpec<
     Params,
     Schema extends CommandInputSchema | undefined,
     Result,
-    Defer extends InputDefer,
 > = InferredSpec<{
     params: Params;
     input: InferredInput<
         Schema,
         Result,
-        ModalParamsContext<Params & (ParamsDefinition | undefined)>,
-        Defer
+        ModalParamsContext<Params & (ParamsDefinition | undefined)>
     >;
 }>;
 
@@ -144,24 +158,25 @@ export const defineModal = <
     Params extends ParamsDefinition | undefined = undefined,
     Schema extends CommandInputSchema | undefined = undefined,
     Result = NoResolve,
-    Defer extends InputDefer = false,
 >(
     options: {
         params?: Params;
-        input?: HandlerInput<Schema, Result, ModalParamsContext<Params>, Defer>;
+        defer?: HandlerDefer;
+        ephemeral?: boolean;
+        input?: HandlerInput<Schema, Result, ModalParamsContext<Params>>;
         guards?: readonly GuardProvider<ModalParamsContext<Params>>[];
-        run: ModalRun<DefinedModalSpec<Params, Schema, Result, Defer>>;
+        run: ModalRun<DefinedModalSpec<Params, Schema, Result>>;
     } & RouteOptions<NoInfer<Params>, ModalBuilder>,
-): ModalHandler<DefinedModalSpec<Params, Schema, Result, Defer>> => {
+): ModalHandler<DefinedModalSpec<Params, Schema, Result>> => {
     if (typeof options?.run !== "function") {
         throw new TypeError("Modal handlers must provide a run() function.");
     }
 
     // The options match the inferred spec; TypeScript can't relate the two
     // forms while the type parameters are still generic.
-    const handler = new ModalHandler<
-        DefinedModalSpec<Params, Schema, Result, Defer>
-    >(options as never);
+    const handler = new ModalHandler<DefinedModalSpec<Params, Schema, Result>>(
+        options as never,
+    );
 
     Object.freeze(handler);
 

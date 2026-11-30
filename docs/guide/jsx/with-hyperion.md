@@ -56,7 +56,6 @@ When a handler uses [custom-ID params](../custom-ids.md), set the JSX template's
 // src/buttons/close-ticket.tsx
 import { defineButton, defineParams } from "@hyperion-js/core";
 import { Button, renderButton } from "@hyperion-js/jsx";
-import { MessageFlags } from "discord.js";
 import * as v from "valibot";
 
 export const closeTicketId = defineParams({
@@ -76,10 +75,7 @@ export default defineButton({
         const [issues, params] = ctx.params;
 
         if (issues) {
-            await ctx.interaction.reply({
-                content: "This button is out of date.",
-                flags: MessageFlags.Ephemeral,
-            });
+            await ctx.reply("This button is out of date.");
 
             return;
         }
@@ -150,9 +146,11 @@ const message = renderMessage(
         </ActionRow>
     </Container>,
 );
+
+await ctx.reply(message);
 ```
 
-If a handler defers, edits its reply into a layout message, and then throws an error, Hyperion cannot edit plain error text into `content` because Discord layout messages forbid `content`. Hyperion sends the error message as an ephemeral follow-up instead; see [Handling errors](../how-hyperion-works.md#handling-errors).
+Pass the rendered payload directly to `ctx.reply()` (using `{ ...message, ephemeral: false }` when you want a public reply). If a handler defers, edits its reply into a layout message, and then throws an error, Hyperion cannot edit plain error text into `content` because Discord layout messages forbid `content`. The built-in error response sends an ephemeral follow-up instead; see [Handling errors](../how-hyperion-works.md#handling-errors).
 
 ## Next steps
 

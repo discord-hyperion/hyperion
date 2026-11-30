@@ -4,7 +4,6 @@ import {
     Events,
     type Interaction,
     type MessageContextMenuCommandInteraction,
-    MessageFlags,
     type UserContextMenuCommandInteraction,
 } from "discord.js";
 import type { Logger } from "pino";
@@ -17,17 +16,39 @@ import {
     SelectMenuHandler,
     type SelectMenuType,
 } from "../components/select-menu.ts";
-import type { AnyInteraction, InteractionContext } from "../contexts/index.ts";
+import type {
+    AnyInteraction,
+    InteractionContext,
+    RepliableInteraction,
+} from "../contexts/index.ts";
 import type { GuardProvider } from "../guards/index.ts";
+import type { HandlerDefer } from "../util/handler-response.ts";
 import { resolveCommandInput } from "./resolve-command-input.ts";
 import { resolveModalInput } from "./resolve-modal-input.ts";
 import { resolveParams } from "./resolve-params.ts";
 import { resolveSelectMenuInput } from "./resolve-select-menu-input.ts";
+import {
+    createResponder,
+    deferInteraction,
+    type ErrorFailure,
+    type ExecutionStage,
+    type HandlerKind,
+    type Responder,
+} from "./responder.ts";
 import { runGuards } from "./run-guards.ts";
 
-type HandlerKind = "command" | "button" | "select-menu" | "modal";
-
 export type { AnyInteraction } from "../contexts/index.ts";
+
+const builtInErrorText = (kind: HandlerKind, failure: ErrorFailure) => {
+    switch (failure.kind) {
+        case "unavailable":
+            return "This command is no longer available. Please try again later.";
+        case "rejected":
+            return failure.guard.description;
+        case "failed":
+            return `Something went wrong while running this ${kind === "select-menu" ? "select menu" : kind}.`;
+    }
+};
 
 export class InteractionDispatcher {
     private listener: ((interaction: Interaction) => Promise<void>) | undefined;
@@ -64,13 +85,7 @@ export class InteractionDispatcher {
                 button: button.customId,
             });
 
-            await this.execute(
-                button,
-                { client: this.client, interaction, logger },
-                "button",
-                [],
-                raw,
-            );
+            await this.execute(button, interaction, logger, "button", [], raw);
         } else if (interaction.isSelectMenu()) {
             const match = this.client.selectMenus.resolve(
                 interaction.customId,
@@ -89,7 +104,8 @@ export class InteractionDispatcher {
                 selectMenu as SelectMenuHandler<{
                     componentType: SelectMenuType;
                 }>,
-                { client: this.client, interaction, logger },
+                interaction,
+                logger,
                 "select-menu",
                 [],
                 raw,
@@ -105,13 +121,7 @@ export class InteractionDispatcher {
                 modal: modal.customId,
             });
 
-            await this.execute(
-                modal,
-                { client: this.client, interaction, logger },
-                "modal",
-                [],
-                raw,
-            );
+            await this.execute(modal, interaction, logger, "modal", [], raw);
         } else if (interaction.isAutocomplete()) {
             await this.dispatchAutocomplete(interaction);
         } else if (interaction.isContextMenuCommand()) {
@@ -163,20 +173,15 @@ export class InteractionDispatcher {
                 return;
             }
 
-            await this.execute(
-                command,
-                { client: this.client, interaction, logger },
-                "command",
-                [
-                    ...parent.guards,
-                    ...(group
-                        ? (this.client.commands.resolveGroup(
-                              interaction.commandName,
-                              group,
-                          )?.guards ?? [])
-                        : []),
-                ],
-            );
+            await this.execute(command, interaction, logger, "command", [
+                ...parent.guards,
+                ...(group
+                    ? (this.client.commands.resolveGroup(
+                          interaction.commandName,
+                          group,
+                      )?.guards ?? [])
+                    : []),
+            ]);
 
             return;
         }
@@ -192,11 +197,7 @@ export class InteractionDispatcher {
             return;
         }
 
-        await this.execute(
-            command,
-            { client: this.client, interaction, logger },
-            "command",
-        );
+        await this.execute(command, interaction, logger, "command");
     }
 
     private async unavailableCommand(
@@ -211,12 +212,11 @@ export class InteractionDispatcher {
             "No handler found for command",
         );
 
-        await this.respondWithError(
-            interaction,
-            "This command is no longer available. Please try again later.",
-            logger,
-            "command",
-        );
+        const responder = createResponder(interaction, true);
+
+        await this.respondWithError(responder, interaction, logger, "command", {
+            kind: "unavailable",
+        });
     }
 
     private subcommandName(
@@ -337,36 +337,51 @@ export class InteractionDispatcher {
         });
     }
 
-    private async execute<Context extends InteractionContext>(
+    private async execute<InteractionType extends RepliableInteraction>(
         handler: {
-            readonly guards: readonly GuardProvider<Context>[];
+            readonly defer: HandlerDefer;
+            readonly ephemeral: boolean;
+            readonly guards: readonly GuardProvider<
+                InteractionContext<InteractionType>
+            >[];
             readonly params?: ParamsDefinition | undefined;
-            run: (ctx: Context) => void | Promise<void>;
+            run: (
+                ctx: InteractionContext<InteractionType>,
+            ) => void | Promise<void>;
         },
-        ctx: Context,
+        interaction: InteractionType,
+        logger: Logger,
         kind: HandlerKind,
-        parentGuards: readonly GuardProvider<Context>[] = [],
+        parentGuards: readonly GuardProvider<
+            InteractionContext<InteractionType>
+        >[] = [],
         rawParams?: Readonly<Record<string, string>>,
     ) {
-        const { interaction, logger } = ctx;
+        const responder = createResponder(interaction, handler.ephemeral);
+        const ctx: InteractionContext<InteractionType> = {
+            client: this.client,
+            interaction,
+            logger,
+            reply: responder.reply,
+        };
         const started = performance.now();
 
         logger.debug({ event: `${kind}.started` }, `Running ${kind}`);
 
-        let stage: "params" | "guards" | "input" | "handler" = "guards";
+        let stage: ExecutionStage = "guards";
 
         try {
             // Params are decoded and schema-validated before guards so guards
             // can read them. The schema is application code and is awaited here,
-            // before any input deferral.
-            let current = ctx;
+            // before deferral.
+            let current: InteractionContext<InteractionType> = ctx;
 
             if (rawParams !== undefined && handler.params) {
                 stage = "params";
                 current = {
                     ...ctx,
                     params: await resolveParams(handler.params, rawParams),
-                };
+                } as InteractionContext<InteractionType>;
                 stage = "guards";
             }
 
@@ -389,17 +404,28 @@ export class InteractionDispatcher {
                     await result.guard.onFail(current);
                 } else {
                     await this.respondWithError(
+                        responder,
                         interaction,
-                        result.guard.description,
                         logger,
                         kind,
+                        { kind: "rejected", guard: result.guard },
                     );
                 }
 
                 return;
             }
 
-            let handlerContext = current;
+            if (handler.defer) {
+                stage = "defer";
+
+                await deferInteraction(
+                    interaction,
+                    handler.defer,
+                    handler.ephemeral,
+                );
+            }
+
+            let handlerContext: InteractionContext<InteractionType> = current;
 
             if (
                 (handler instanceof Command || handler instanceof Subcommand) &&
@@ -413,7 +439,10 @@ export class InteractionDispatcher {
                     interaction,
                 });
 
-                handlerContext = { ...current, input };
+                handlerContext = {
+                    ...current,
+                    input,
+                } as InteractionContext<InteractionType>;
             } else if (
                 handler instanceof ModalHandler &&
                 interaction.isModalSubmit() &&
@@ -427,7 +456,10 @@ export class InteractionDispatcher {
                     interaction,
                 });
 
-                handlerContext = { ...current, input };
+                handlerContext = {
+                    ...current,
+                    input,
+                } as InteractionContext<InteractionType>;
             } else if (
                 handler instanceof SelectMenuHandler &&
                 interaction.isSelectMenu() &&
@@ -440,7 +472,10 @@ export class InteractionDispatcher {
                     interaction,
                 });
 
-                handlerContext = { ...current, input };
+                handlerContext = {
+                    ...current,
+                    input,
+                } as InteractionContext<InteractionType>;
             }
 
             stage = "handler";
@@ -464,61 +499,48 @@ export class InteractionDispatcher {
                 `${kind} execution failed`,
             );
 
-            await this.respondWithError(
-                interaction,
-                `Something went wrong while running this ${kind === "select-menu" ? "select menu" : kind}.`,
-                logger,
-                kind,
-            );
+            await this.respondWithError(responder, interaction, logger, kind, {
+                kind: "failed",
+                stage,
+                error: err,
+            });
         }
     }
 
     private async respondWithError(
-        interaction: InteractionContext["interaction"],
-        content: string,
+        responder: Responder,
+        interaction: RepliableInteraction,
         logger: Logger,
         kind: HandlerKind,
+        failure: ErrorFailure,
     ) {
-        try {
-            // deferUpdate() leaves ephemeral null: editing its reply would replace
-            // the source message. Send a private follow-up in that state instead.
-            const deferredUpdate =
-                kind !== "command" &&
-                interaction.deferred &&
-                interaction.ephemeral === null;
+        const hook = this.client.errorResponse;
 
-            if (interaction.replied || deferredUpdate) {
-                await interaction.followUp({
-                    content,
-                    flags: MessageFlags.Ephemeral,
-                });
-            } else if (interaction.deferred) {
-                try {
-                    await interaction.editReply({ content });
-                } catch (err) {
-                    // A deferred reply already edited into a layout message
-                    // cannot take content, so fall back to a private follow-up.
-                    logger.debug(
-                        { event: `${kind}.error-response.fallback`, err },
-                        `Editing the ${kind} reply failed; sending a follow-up`,
-                    );
+        if (hook) {
+            try {
+                await hook(
+                    {
+                        client: this.client,
+                        interaction,
+                        logger,
+                        reply: responder.replyWithDefault(true),
+                    },
+                    failure,
+                );
 
-                    await interaction.followUp({
-                        content,
-                        flags: MessageFlags.Ephemeral,
-                    });
-                }
-            } else {
-                await interaction.reply({
-                    content,
-                    flags: MessageFlags.Ephemeral,
-                });
+                return;
+            } catch (err) {
+                logger.error(
+                    { event: `${kind}.error-response.hook-failed`, err },
+                    `Failed to run ${kind} error response hook`,
+                );
             }
-        } catch (err) {
-            logger.error(
-                { event: `${kind}.error-response.failed`, err },
-                `Failed to send ${kind} error response`,
-            );
         }
+
+        await responder.sendBuiltInError(
+            builtInErrorText(kind, failure),
+            logger,
+            kind,
+        );
     }
 }

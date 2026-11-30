@@ -9,6 +9,14 @@ implemented item links a guide page.
 
 ## Planned
 
+- [ ] Data declarations ([ADR 0010](adr/0010-declarations-are-discordjs-data-not-builders.md)).
+  - `command` and `template` take discord.js data instead of builders.
+  - Typed `ctx.options`, `ctx.values`, and autocomplete focus inferred from the
+    declaration.
+  - Params templates omit their custom ID; `componentType` only without a
+    template.
+  - JSX renders Discord API data.
+
 - [ ] More JSX components.
   - Premium buttons.
   - Radio groups, checkbox groups, and checkboxes for modals (blocked: the pinned
@@ -51,6 +59,9 @@ implemented item links a guide page.
   cooldown, and param-owner guards. See [guards](guide/guards.md).
 - Typed input for commands, every modal control, and select menus, with async
   resolvers. See [typed input](guide/input.md).
+- Serialized `ctx.reply()`, handler-level `defer` and `ephemeral` (ephemeral by
+  default), automatic layout-message detection, and the client `errorResponse`
+  hook. See [responding and deferring](guide/how-hyperion-works.md#responding-and-automatic-deferring).
 - Filesystem event handlers. See [events](guide/events.md).
 - Logging. See [logging](guide/logging.md).
 - `@hyperion-js/jsx`: embeds, text, buttons, all five select menus, modals with

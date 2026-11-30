@@ -50,9 +50,11 @@ const inputCommand = (
             option.setName("todo").setDescription("Todo"),
         ),
     guards: readonly GuardProvider[] = [],
+    defer = false,
 ) =>
     defineCommand({
         builder,
+        defer,
         guards,
         // An erased definition stands in for whatever input a case tests.
         input: options as never,
@@ -109,7 +111,6 @@ test("guards precede private deferral, async schema, whole-input resolution, and
         );
     const definition = inputCommand(
         {
-            defer: true,
             schema: schema(async input => {
                 order.push("schema");
                 assert.deepEqual(input, {
@@ -158,6 +159,7 @@ test("guards precede private deferral, async schema, whole-input resolution, and
                 return true;
             }),
         ],
+        true,
     );
     client.commands.set("test", definition);
     await dispatcher.dispatch(fixture.interaction);
@@ -219,11 +221,11 @@ test("a guard rejection skips deferral, resolvers, schema, and handler", async t
             {
                 schema: schema(never),
                 resolve: never,
-                defer: true,
             },
             async () => never(),
             undefined,
             [check(() => false)],
+            true,
         ),
     );
     const fixture = interaction([todoOption("a")]);
@@ -298,7 +300,6 @@ for (const phase of ["deferred", "replied"] as const) {
             inputCommand(
                 {
                     schema: schema(() => ({ value: undefined })),
-                    defer: true,
                 },
                 run,
                 undefined,
@@ -313,6 +314,7 @@ for (const phase of ["deferred", "replied"] as const) {
                         return true;
                     }),
                 ],
+                true,
             ),
         );
         const fixture = interaction();
@@ -331,7 +333,7 @@ test("failed automatic deferral stops input processing", async t => {
     const run = mock.fn(async () => {});
     client.commands.set(
         "test",
-        inputCommand({ schema: schema(validate), defer: true }, run),
+        inputCommand({ schema: schema(validate) }, run, undefined, [], true),
     );
     const fixture = interaction();
     fixture.deferReply.mock.mockImplementation(async () => {
@@ -560,9 +562,11 @@ test("autocomplete skips configured input processing and deferral", async t => {
             {
                 schema: schema(never),
                 resolve: never,
-                defer: true,
             },
             async () => never(),
+            undefined,
+            [],
+            true,
         ),
     );
     const fixture = createAutocompleteInteraction({ commandName: "test" });
@@ -588,7 +592,6 @@ test("an async resolver rejection stops the handler after validation", async t =
         inputCommand(
             {
                 schema: schema(validate),
-                defer: true,
                 resolve: async () => {
                     await Promise.resolve();
                     throw new Error("Unavailable");
@@ -596,6 +599,8 @@ test("an async resolver rejection stops the handler after validation", async t =
             },
             async () => assert.fail("Handler must not run"),
             builder,
+            [],
+            true,
         ),
     );
     const fixture = interaction([
@@ -738,7 +743,7 @@ test("defineInput infers a concrete handler's output without running callbacks d
             message: `Loaded ${id}`,
         }),
     );
-    const input = defineInput({ schema: typedSchema, defer: true, resolve });
+    const input = defineInput({ schema: typedSchema, resolve });
 
     const DefinedCommand = defineCommand({
         builder: new ChatInputCommandBuilder()
@@ -747,6 +752,7 @@ test("defineInput infers a concrete handler's output without running callbacks d
             .addStringOptions(option =>
                 option.setName("todo").setDescription("Todo"),
             ),
+        defer: true,
         input,
         run: async ctx => {
             const [issues, value] = ctx.input;

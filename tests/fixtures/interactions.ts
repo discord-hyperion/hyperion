@@ -163,12 +163,36 @@ const createFixture = <T>(
               }),
         ...fields,
     };
-    const effect = <Args extends unknown[] = [options?: unknown]>() =>
-        mock.fn(async (..._args: Args): Promise<unknown> => undefined);
+    let sentMessages = 0;
+    const nextMessage = (options: unknown) => {
+        sentMessages += 1;
+        const content =
+            typeof options === "string"
+                ? options
+                : options &&
+                    typeof options === "object" &&
+                    "content" in options &&
+                    typeof options.content === "string"
+                  ? options.content
+                  : "";
+
+        return { id: `test-message-${sentMessages}`, content };
+    };
+    const effect = <Args extends unknown[] = [options?: unknown]>(
+        implementation: (...args: Args) => Promise<unknown> = async () =>
+            undefined,
+    ) => mock.fn(implementation);
     const handles = {
-        reply: effect(),
-        editReply: effect(),
-        followUp: effect(),
+        reply: effect(async options =>
+            options &&
+            typeof options === "object" &&
+            "withResponse" in options &&
+            options.withResponse === true
+                ? { resource: { message: nextMessage(options) } }
+                : undefined,
+        ),
+        editReply: effect(async options => nextMessage(options)),
+        followUp: effect(async options => nextMessage(options)),
         deferReply: effect(),
         deferUpdate: effect(),
         update: effect(),

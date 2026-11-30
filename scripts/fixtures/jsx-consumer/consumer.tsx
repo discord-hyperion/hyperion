@@ -5,6 +5,7 @@ import {
     Button,
     ChannelSelect,
     type Component,
+    Container,
     Embed,
     MentionableSelect,
     Modal,
@@ -14,11 +15,13 @@ import {
     renderComponents,
     renderEmbed,
     renderMentionableSelect,
+    renderMessage,
     renderModal,
     renderRoleSelect,
     renderStringSelect,
     renderUserSelect,
     StringSelect,
+    TextDisplay,
     UserSelect,
 } from "@hyperion-js/jsx";
 
@@ -154,6 +157,16 @@ if (
     throw new Error("Unexpected entity select output.");
 }
 
+const layout = renderMessage(
+    <Container>
+        <TextDisplay>Standalone layout</TextDisplay>
+    </Container>,
+);
+
+if (layout.flags[0] !== "IsComponentsV2") {
+    throw new Error("Unexpected layout output.");
+}
+
 const invalidSelectTypes = () => {
     const missingId = { children: [] };
     // @ts-expect-error Select IDs remain required in published declarations.
@@ -165,5 +178,7 @@ const invalidSelectTypes = () => {
     ({ customId: "assignee", defaultUsers: [1] }) satisfies Parameters<
         typeof UserSelect
     >[0];
+    // @ts-expect-error renderMessage() no longer accepts an ephemeral option.
+    renderMessage(<TextDisplay>No</TextDisplay>, { ephemeral: true });
 };
 void invalidSelectTypes;

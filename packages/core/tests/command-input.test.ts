@@ -63,22 +63,16 @@ for (const [name, define] of handlers) {
         const input = {
             schema,
             resolve: resolver,
-            defer: true,
         };
         const handler = define(input);
         assert.notEqual(handler.input, input);
         assert.equal(Object.isFrozen(handler.input), true);
         assert.equal(handler.input?.schema, schema);
-        assert.equal(handler.input?.defer, true);
         assert.equal(handler.input?.resolve, resolver);
-        input.defer = false;
         input.resolve = () => {
             throw new Error("Replacement must not be used");
         };
-        assert.equal(handler.input?.defer, true);
         assert.equal(handler.input?.resolve, resolver);
-        assert.equal(define({ schema }).input?.defer, false);
-        assert.equal(define({ schema, defer: false }).input?.defer, false);
     });
 
     test(`${name} rejects invalid and legacy resolver configuration`, () => {
@@ -100,36 +94,27 @@ for (const [name, define] of handlers) {
                 }),
             /Use input.resolve/,
         );
+        assert.throws(
+            () =>
+                define({
+                    schema,
+                    // @ts-expect-error Deferral moved from input to the handler.
+                    defer: true,
+                }),
+            /Configure defer on the handler/,
+        );
     });
 
     test(`${name} rejects incomplete input configuration`, () => {
         assert.throws(
             // @ts-expect-error Exercise runtime rejection for JavaScript callers.
-            () => define({ defer: false }),
+            () => define({}),
             /Standard Schema v1/,
         );
         assert.throws(
             // @ts-expect-error Exercise runtime rejection for JavaScript callers.
             () => define({ resolve: () => null }),
             /Standard Schema v1/,
-        );
-        assert.throws(
-            () =>
-                define({
-                    schema,
-                    // @ts-expect-error Exercise runtime rejection for JavaScript callers.
-                    defer: "private",
-                }),
-            /must be a boolean/,
-        );
-        assert.throws(
-            () =>
-                define({
-                    schema,
-                    // @ts-expect-error Exercise runtime rejection for JavaScript callers.
-                    defer: "update",
-                }),
-            /no message to update/,
         );
         assert.throws(
             () =>

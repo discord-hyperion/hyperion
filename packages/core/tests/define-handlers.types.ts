@@ -112,10 +112,10 @@ export const selectMenus = [
         componentType: 5 as ComponentType.UserSelect,
         params: assign,
         builder: new UserSelectMenuBuilder().setCustomId("ticket.assign"),
+        defer: "update",
         guards: [guildOnly],
         input: {
             schema: v.array(v.string()),
-            defer: "update",
             resolve: (ids, ctx) => {
                 exactType<string[]>()(ids);
                 const [, params] = ctx.params;
@@ -181,9 +181,9 @@ export const commands = [
     // A chat-input command with inline input.
     defineCommand({
         builder: new ChatInputCommandBuilder().setName("echo"),
+        defer: true,
         input: {
             schema: v.object({ text: v.string() }),
-            defer: true,
         },
         run: ctx => {
             exactType<ChatInputCommandInteraction>()(ctx.interaction);

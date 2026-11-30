@@ -46,7 +46,6 @@ export {
     renderUserSelect,
 } from "./render-entity-select.ts";
 export {
-    type EphemeralLayoutMessage,
     type LayoutComponent,
     type LayoutMessage,
     renderMessage,

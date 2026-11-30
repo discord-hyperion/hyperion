@@ -255,8 +255,8 @@ A reusable function that describes part of a JSX view from supplied properties.
 _Avoid_: Component handler, interactive control
 
 **Rendering**:
-Evaluating a JSX view to produce the Discord builder or message payload supplied
-to discord.js.
+Evaluating a JSX view to produce Discord API data supplied to discord.js or any
+other library.
 _Avoid_: Sending, handler execution
 
 ### Execution
@@ -283,6 +283,41 @@ _Avoid_: Handler
 A request for suggestions for a focused chat-input command option. It does not
 execute the command or validate the user's final selection.
 _Avoid_: Command invocation, input validation
+
+### Responses
+
+**Response**:
+A message an invocation sends back to its interaction, either as the initial
+response or as a follow-up.
+_Avoid_: Answer
+
+**Initial response**:
+The first response to an interaction, sent directly or by filling a deferral. An
+interaction has at most one.
+_Avoid_: First reply
+
+**Follow-up**:
+A response sent after the initial response, independent of it.
+_Avoid_: Second reply
+
+**Deferral**:
+Acknowledging an interaction before its response is ready, either with a
+placeholder the initial response later fills or by promising an update to the
+source message.
+_Avoid_: Loading state, thinking
+
+**Source message**:
+The message containing the component an interaction came from.
+_Avoid_: Original message, parent message
+
+**Ephemeral response**:
+A response only the invoking user can see.
+_Avoid_: Private response, hidden response, secret response
+
+**Error response**:
+The response the interaction dispatcher sends when an invocation is unavailable,
+rejected by a guard without its own handling, or fails.
+_Avoid_: Error message, failure reply
 
 ### Storage
 

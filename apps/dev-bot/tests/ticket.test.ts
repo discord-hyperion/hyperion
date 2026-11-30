@@ -215,6 +215,7 @@ test("development ticket Rename opens a modal that carries the ticket and checks
         content: "The title must not be blank.",
         flags: MessageFlags.Ephemeral,
         allowedMentions: { parse: [] },
+        withResponse: true,
     });
 
     const renamed = submitRename(formId, "author", "  Printer fixed  ");
@@ -239,6 +240,7 @@ test("development ticket command rejects use outside a server with its own reply
     assert.deepEqual(reply.mock.calls[0]?.arguments[0], {
         content: "Tickets belong to a server. Run this there instead.",
         flags: MessageFlags.Ephemeral,
+        withResponse: true,
     });
     assert.equal(reply.mock.callCount(), 1);
 });

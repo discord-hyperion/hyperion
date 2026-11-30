@@ -5,7 +5,7 @@ import {
     requireBotPermissions,
     requirePermissions,
 } from "@hyperion-js/core";
-import { InteractionContextType, MessageFlags } from "discord.js";
+import { InteractionContextType } from "discord.js";
 
 export default defineCommand({
     // No setDefaultMemberPermissions() here, so members without the
@@ -22,6 +22,7 @@ export default defineCommand({
                 .setMinValue(1)
                 .setMaxValue(100),
         ),
+    defer: true,
     guards: [
         guildOnly,
         requirePermissions("ManageMessages"),
@@ -32,20 +33,15 @@ export default defineCommand({
         const channel = ctx.interaction.channel;
 
         if (!channel || !("bulkDelete" in channel)) {
-            await ctx.interaction.reply({
-                content: "I can't delete messages in this channel.",
-                flags: MessageFlags.Ephemeral,
-            });
+            await ctx.reply("I can't delete messages in this channel.");
 
             return;
         }
 
-        await ctx.interaction.deferReply({ flags: MessageFlags.Ephemeral });
-
         // Discord can't bulk-delete messages older than two weeks; skip them.
         const deleted = await channel.bulkDelete(count, true);
 
-        await ctx.interaction.editReply(
+        await ctx.reply(
             `Deleted ${deleted.length} message${deleted.length === 1 ? "" : "s"}.`,
         );
     },

@@ -39,10 +39,12 @@ const inputMenu = (
     guards: readonly GuardProvider<SelectMenuContext>[] = [],
     componentType = ComponentType.StringSelect,
     customId = "todo.priority",
+    defer: boolean | "update" = false,
 ): AnySelectMenuHandler =>
     defineSelectMenu({
         componentType: componentType as ComponentType.StringSelect,
         customId,
+        defer,
         // An erased definition stands in for whatever input a case tests.
         input: input as never,
         guards,
@@ -71,7 +73,6 @@ test("select guards precede deferral, schema, resolver, and handler", async t =>
     const order: string[] = [];
     const fixture = selection(["high", "private-value"]);
     const input = {
-        defer: true,
         schema: schema(async values => {
             order.push("schema");
             assert.equal(fixture.interaction.deferred, true);
@@ -105,6 +106,9 @@ test("select guards precede deferral, schema, resolver, and handler", async t =>
                     return true;
                 }),
             ],
+            undefined,
+            undefined,
+            true,
         ) as unknown as AnySelectMenuHandler,
     );
 
@@ -197,9 +201,14 @@ test("guard rejection skips deferral, schema, and resolver", async t => {
     const run = mock.fn<Run>(async () => {});
     client.selectMenus.set(
         "todo.priority",
-        inputMenu({ defer: "update", schema: schema(validate), resolve }, run, [
-            check(() => false),
-        ]) as unknown as AnySelectMenuHandler,
+        inputMenu(
+            { schema: schema(validate), resolve },
+            run,
+            [check(() => false)],
+            undefined,
+            undefined,
+            "update",
+        ) as unknown as AnySelectMenuHandler,
     );
     const fixture = selection();
 
@@ -246,7 +255,6 @@ test('defer: "update" acknowledges with deferUpdate() before the schema', async 
         "todo.priority",
         inputMenu(
             {
-                defer: "update",
                 schema: schema(values => {
                     assert.equal(fixture.interaction.deferred, true);
 
@@ -254,6 +262,10 @@ test('defer: "update" acknowledges with deferUpdate() before the schema', async 
                 }),
             },
             run,
+            [],
+            undefined,
+            undefined,
+            "update",
         ) as unknown as AnySelectMenuHandler,
     );
 
@@ -271,7 +283,7 @@ test("deferral leaves an interaction a guard already acknowledged alone", async 
     client.selectMenus.set(
         "todo.priority",
         inputMenu(
-            { defer: "update", schema: schema(values => ({ value: values })) },
+            { schema: schema(values => ({ value: values })) },
             run,
             [
                 check(async ctx => {
@@ -280,6 +292,9 @@ test("deferral leaves an interaction a guard already acknowledged alone", async 
                     return true;
                 }),
             ],
+            undefined,
+            undefined,
+            "update",
         ) as unknown as AnySelectMenuHandler,
     );
 
@@ -346,7 +361,7 @@ test("defineSelectMenu rejects invalid input configuration", () => {
     const cases: [unknown, RegExp][] = [
         [null, /schema configuration/],
         [{}, /Standard Schema/],
-        [{ schema: valid, defer: "later" }, /boolean or "update"/],
+        [{ schema: valid, defer: "later" }, /Configure defer on the handler/],
         [{ schema: valid, resolve: 42 }, /function/],
     ];
     for (const [input, expected] of cases) {
@@ -360,8 +375,8 @@ test("defineSelectMenu rejects invalid input configuration", () => {
 const updateModal = (execute: () => Promise<void>) =>
     defineModal({
         customId: "todo.rename",
+        defer: "update",
         input: {
-            defer: "update",
             schema: schema(values => ({ value: values })),
         },
         run: () => execute(),
@@ -383,7 +398,7 @@ test('modals opened from a message can defer: "update"', async t => {
     assert.equal(run.mock.callCount(), 1);
 });
 
-test('modals not opened from a message fail defer: "update" at the input stage', async t => {
+test('modals not opened from a message fail defer: "update" at the defer stage', async t => {
     const { client, dispatcher, records } = await createTestClient(t);
     const run = mock.fn(async () => {});
     client.modals.set("todo.rename", updateModal(run));
@@ -398,6 +413,6 @@ test('modals not opened from a message fail defer: "update" at the input stage',
     assert.equal(run.mock.callCount(), 0);
     assert.equal(
         records.find(record => record.event === "modal.failed")?.stage,
-        "input",
+        "defer",
     );
 });

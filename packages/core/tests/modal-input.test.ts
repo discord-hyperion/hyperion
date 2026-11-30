@@ -53,9 +53,11 @@ const inputModal = (
     input: ModalInputOptions,
     execute: (ctx: ModalContext<{ input: ModalInputOptions }>) => Promise<void>,
     guards: readonly GuardProvider<ModalContext>[] = [],
+    defer: boolean | "update" = false,
 ) =>
     defineModal({
         builder: builder(),
+        defer,
         // An erased definition stands in for whatever input a case tests.
         input: input as never,
         guards,
@@ -82,7 +84,6 @@ test("modal guards precede private deferral, async schema, resolver, and handler
     const fixture = submission();
     const originalContexts: ModalContext[] = [];
     const input = {
-        defer: true,
         schema: schema(async values => {
             order.push("schema");
             assert.equal(fixture.interaction.deferred, true);
@@ -123,6 +124,7 @@ test("modal guards precede private deferral, async schema, resolver, and handler
                     return true;
                 }),
             ],
+            true,
         ),
     );
 
@@ -425,7 +427,6 @@ for (const phase of ["schema", "resolve"] as const) {
             "todo.create",
             inputModal(
                 {
-                    defer: true,
                     schema: schema(async values => {
                         if (phase === "schema") {
                             throw failure;
@@ -438,6 +439,8 @@ for (const phase of ["schema", "resolve"] as const) {
                     },
                 },
                 run,
+                [],
+                true,
             ),
         );
         const fixture = submission();
@@ -511,9 +514,12 @@ test("guard rejection skips extraction, deferral, schemas, and resolvers", async
     const run = mock.fn(async () => {});
     client.modals.set(
         "todo.create",
-        inputModal({ defer: true, schema: schema(validate), resolve }, run, [
-            check(() => false),
-        ]),
+        inputModal(
+            { schema: schema(validate), resolve },
+            run,
+            [check(() => false)],
+            true,
+        ),
     );
     const fixture = submission([text("same"), text("same")]);
 
@@ -530,26 +536,30 @@ for (const acknowledgment of ["reply", "deferReply", "deferUpdate"] as const) {
         const { client, dispatcher } = await createTestClient(t);
         client.modals.set(
             "todo.create",
-            inputModal({
-                defer: true,
-                schema: schema(() => {
-                    throw new Error("Failure");
-                }),
-            }, async () => {}, [
-                check(async ctx => {
-                    if (acknowledgment === "reply") {
-                        await ctx.interaction.reply("Acknowledged");
-                    } else if (acknowledgment === "deferReply") {
-                        await ctx.interaction.deferReply({
-                            flags: MessageFlags.Ephemeral,
-                        });
-                    } else {
-                        await ctx.interaction.deferUpdate();
-                    }
+            inputModal(
+                {
+                    schema: schema(() => {
+                        throw new Error("Failure");
+                    }),
+                },
+                async () => {},
+                [
+                    check(async ctx => {
+                        if (acknowledgment === "reply") {
+                            await ctx.interaction.reply("Acknowledged");
+                        } else if (acknowledgment === "deferReply") {
+                            await ctx.interaction.deferReply({
+                                flags: MessageFlags.Ephemeral,
+                            });
+                        } else {
+                            await ctx.interaction.deferUpdate();
+                        }
 
-                    return true;
-                }),
-            ]),
+                        return true;
+                    }),
+                ],
+                true,
+            ),
         );
         const fixture = submission();
 
@@ -574,11 +584,14 @@ test("configuration is snapshotted while schemas remain shared and invocation in
     const { client, dispatcher } = await createTestClient(t);
     const contexts: ModalContext<{ input: ModalInputOptions }>[] = [];
     const originalSchema = schema(values => ({ value: values }));
-    const options = { schema: originalSchema, defer: false };
+    const resolver = (values: unknown) => values;
+    const options = { schema: originalSchema, resolve: resolver };
     const modal = inputModal(options, async ctx => {
         contexts.push(ctx);
     });
-    options.defer = true;
+    options.resolve = () => {
+        throw new Error("Replacement must not run");
+    };
     assert.equal(Object.isFrozen(modal.input), true);
     assert.equal(Object.isFrozen(originalSchema), false);
     assert.equal(modal.input?.schema, originalSchema);
@@ -594,7 +607,7 @@ test("configuration is snapshotted while schemas remain shared and invocation in
         contexts.map(ctx => ctx.input[1]),
         [{ name: "first" }, { name: "second" }],
     );
-    assert.equal(modal.input?.defer, false);
+    assert.equal(modal.input?.resolve, resolver);
 });
 
 test("modal discovery does not execute schemas or resolvers and failed reload preserves definitions", async t => {
@@ -655,7 +668,7 @@ test("failed modal deferral skips extraction, schema, resolver, and handler", as
     const run = mock.fn(async () => {});
     client.modals.set(
         "todo.create",
-        inputModal({ defer: true, schema: schema(validate), resolve }, run),
+        inputModal({ schema: schema(validate), resolve }, run, [], true),
     );
     const fixture = submission([text("same"), text("same")]);
     fixture.deferReply.mock.mockImplementation(async () => {
@@ -669,7 +682,7 @@ test("failed modal deferral skips extraction, schema, resolver, and handler", as
     assert.equal(run.mock.callCount(), 0);
     assert.equal(
         records.find(record => record.event === "modal.failed")?.stage,
-        "input",
+        "defer",
     );
 });
 
@@ -680,7 +693,7 @@ test("modal constructors reject invalid input configuration without executing ap
     const cases: [unknown, RegExp][] = [
         [null, /schema configuration/],
         [{}, /Standard Schema/],
-        [{ schema: valid, defer: "yes" }, /boolean/],
+        [{ schema: valid, defer: true }, /Configure defer on the handler/],
         [{ schema: valid, resolve: 42 }, /function/],
         [{ schema: valid, resolvers: {} }, /input.resolve/],
     ];

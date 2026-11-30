@@ -6,7 +6,6 @@ import { createTodoSchema } from "./index.ts";
 
 const input = defineInput({
     schema: createTodoSchema,
-    defer: true,
     resolve: ({ title, deadline, description }) =>
         todos.set({
             id: randomUUID().slice(0, 8),
@@ -37,19 +36,18 @@ export default defineSubcommand({
                     .setDescription("The description of the todo.")
                     .setRequired(false),
         ),
+    defer: true,
     input,
     run: async ctx => {
         const [issues, value] = ctx.input;
 
         if (issues) {
-            await ctx.interaction.editReply({
-                content: issues.map(issue => issue.message).join("\n"),
-            });
+            await ctx.reply(issues.map(issue => issue.message).join("\n"));
 
             return;
         }
 
-        await ctx.interaction.editReply({
+        await ctx.reply({
             content: `Created todo ${value.id}: ${value.title}`,
             allowedMentions: { parse: [] },
         });

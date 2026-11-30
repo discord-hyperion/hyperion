@@ -4,7 +4,6 @@ import {
     defineParams,
     paramOwner,
 } from "@hyperion-js/core";
-import { MessageFlags } from "discord.js";
 import * as v from "valibot";
 
 /** The values every ticket control carries in its custom ID. */
@@ -32,10 +31,7 @@ export default defineButton({
         const [issues, params] = ctx.params;
 
         if (issues) {
-            await ctx.interaction.reply({
-                content: "This ticket button is out of date.",
-                flags: MessageFlags.Ephemeral,
-            });
+            await ctx.reply("This ticket button is out of date.");
 
             return;
         }

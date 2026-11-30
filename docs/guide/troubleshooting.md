@@ -85,9 +85,9 @@ A JavaScript number passed to SQLite exceeded `Number.MAX_SAFE_INTEGER`, almost 
 
 ## Runtime
 
-### Input defer: "update" needs an interaction from a message, such as a component or a modal it opened.
+### Handler defer: "update" needs an interaction from a message, such as a component or a modal it opened.
 
-A modal handler configured with `input: { defer: "update" }` was opened from a slash command instead of a button or select menu, so there is no source message to update. Switch to `defer: true`, or omit `defer` and branch on `ctx.interaction.isFromMessage()` in `run()`. See [Modals](modals.md#showing-the-modal) and [Deferring before validation](input.md#deferring-before-validation).
+A modal handler configured with `defer: "update"` was opened from a slash command instead of a button or select menu, so there is no source message to update. Switch to `defer: true`, or omit `defer` and branch on `ctx.interaction.isFromMessage()` in `run()`. See [Modals](modals.md#showing-the-modal) and [Responding and automatic deferring](how-hyperion-works.md#responding-and-automatic-deferring).
 
 ### "This interaction failed" in Discord
 

@@ -14,7 +14,7 @@ import {
     TextInputBuilder,
 } from "@discordjs/builders";
 import { defineModal } from "@hyperion-js/core";
-import { MessageFlags, TextInputStyle } from "discord.js";
+import { TextInputStyle } from "discord.js";
 
 export default defineModal({
     builder: new ModalBuilder()
@@ -33,24 +33,25 @@ export default defineModal({
         const message =
             ctx.interaction.components.getTextInputValue("feedback.message");
 
-        await ctx.interaction.reply({
-            content: `Thanks! You submitted ${message.length} characters of feedback.`,
-            flags: MessageFlags.Ephemeral,
-        });
+        await ctx.reply(
+            `Thanks! You submitted ${message.length} characters of feedback.`,
+        );
     },
 });
 ```
 
 Modal handlers accept these options:
 
-| Option     | Purpose                                                                                                       |
-| ---------- | ------------------------------------------------------------------------------------------------------------- |
-| `builder`  | Optional form template. Its custom ID becomes the handler's custom ID.                                        |
-| `customId` | Fixed custom ID to match when you do not provide a template.                                                  |
-| `params`   | Typed parameter definition for dynamic custom IDs. See [Passing data with params](#passing-data-with-params). |
-| `input`    | Optional schema for submitted modal controls. See [Validating modal controls](#validating-modal-controls).    |
-| `guards`   | Checks that run before `run()`. See [Guards](guards.md).                                                      |
-| `run`      | Function executed on each submission.                                                                         |
+| Option      | Purpose                                                                                                       |
+| ----------- | ------------------------------------------------------------------------------------------------------------- |
+| `builder`   | Optional form template. Its custom ID becomes the handler's custom ID.                                        |
+| `customId`  | Fixed custom ID to match when you do not provide a template.                                                  |
+| `params`    | Typed parameter definition for dynamic custom IDs. See [Passing data with params](#passing-data-with-params). |
+| `defer`     | Optional automatic `deferReply()` (`true`) or `deferUpdate()` (`"update"`) after guards.                      |
+| `ephemeral` | Default visibility for `ctx.reply()` and reply deferrals (`true` by default).                                 |
+| `input`     | Optional schema for submitted modal controls. See [Validating modal controls](#validating-modal-controls).    |
+| `guards`    | Checks that run before `run()`. See [Guards](guards.md).                                                      |
+| `run`       | Function executed on each submission.                                                                         |
 
 `builder` is optional even when using `input`—Hyperion reads modal controls directly from the submitted interaction—but keeping a template next to the schema keeps modal-control custom IDs and validation rules in one file.
 
@@ -65,9 +66,9 @@ await ctx.interaction.showModal(ctx.client.modals.build("feedback.submit"));
 Because `build()` returns an independent copy, you can pre-fill modal controls for one user without affecting other users.
 
 > [!WARNING]
-> `showModal()` acknowledges the opening interaction. Never reply, defer, or enable `input.defer` on the command or component handler that opens the modal. Setting `input.defer` on the modal handler itself applies to the later submission, not opening the form.
+> `showModal()` acknowledges the opening interaction. Never reply or set `defer` on the command or component handler that opens the modal. Setting `defer` on the modal handler itself applies to the later submission, not opening the form.
 
-When a modal is opened from a button or select menu rather than a slash command, `ctx.interaction.isFromMessage()` returns `true` and lets you update the source message directly (or set `input: { schema, defer: "update" }`). Using `defer: "update"` on a modal opened from a slash command fails at the `input` stage.
+When a modal is opened from a button or select menu rather than a slash command, `ctx.interaction.isFromMessage()` returns `true` and lets you update the source message directly (or set `defer: "update"` on the modal handler). Using `defer: "update"` on a modal opened from a slash command fails at the `defer` stage.
 
 ## Validating modal controls
 

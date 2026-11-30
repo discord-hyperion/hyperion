@@ -23,13 +23,15 @@ export default defineButton({
 
 The `builder` acts as the handler's template. Commands copy this template when sending the button, and Hyperion routes clicks matching its custom ID to this handler.
 
-| Option     | Purpose                                                                                     |
-| ---------- | ------------------------------------------------------------------------------------------- |
-| `builder`  | Optional button template. Its custom ID becomes the handler's custom ID.                    |
-| `customId` | Fixed custom ID to match when you do not provide a template.                                |
-| `params`   | Typed parameter definition for dynamic custom IDs. See [Data in custom IDs](custom-ids.md). |
-| `guards`   | Checks that run before `run()`. See [Guards](guards.md).                                    |
-| `run`      | Function executed on each click.                                                            |
+| Option      | Purpose                                                                                     |
+| ----------- | ------------------------------------------------------------------------------------------- |
+| `builder`   | Optional button template. Its custom ID becomes the handler's custom ID.                    |
+| `customId`  | Fixed custom ID to match when you do not provide a template.                                |
+| `params`    | Typed parameter definition for dynamic custom IDs. See [Data in custom IDs](custom-ids.md). |
+| `defer`     | Optional automatic `deferReply()` (`true`) or `deferUpdate()` (`"update"`) after guards.    |
+| `ephemeral` | Default visibility for `ctx.reply()` and reply deferrals (`true` by default).               |
+| `guards`    | Checks that run before `run()`. See [Guards](guards.md).                                    |
+| `run`       | Function executed on each click.                                                            |
 
 Use `builder` when the button's appearance is reusable so callers get consistent copies from `build()`. Use `customId` when callers construct the button inline (for example with [JSX](jsx/with-hyperion.md) or per-message layouts) and only need routing.
 

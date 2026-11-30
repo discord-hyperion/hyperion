@@ -4,7 +4,7 @@ import {
     paramOwner,
     type SelectMenuContext,
 } from "@hyperion-js/core";
-import { ComponentType, MessageFlags } from "discord.js";
+import { ComponentType } from "discord.js";
 import { ticketSchema } from "../buttons/close-ticket.ts";
 
 /** Builds the Assign menu's custom ID; the chosen user arrives with the click. */
@@ -31,10 +31,7 @@ export default defineSelectMenu({
         const assignee = ctx.interaction.users.first();
 
         if (issues || !assignee) {
-            await ctx.interaction.reply({
-                content: "This ticket menu is out of date.",
-                flags: MessageFlags.Ephemeral,
-            });
+            await ctx.reply("This ticket menu is out of date.");
 
             return;
         }

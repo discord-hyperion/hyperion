@@ -1,18 +1,23 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { HyperionClient } from "@hyperion-js/core";
+import { HyperionClient, InteractionDispatcher } from "@hyperion-js/core";
+import { ApplicationCommandOptionType } from "discord.js";
 import { createChatInputInteraction } from "../../../tests/fixtures/interactions.ts";
-import GetTodo from "../src/commands/[todo]/get.ts";
 import { todos } from "../src/database.ts";
 
 test("todo get replies with the stored todo, or says none matches", async t => {
+    const root = new URL("../", import.meta.url);
+
     const client = await HyperionClient.create({
         name: "TodoTest",
+        root,
         discord: { intents: [] },
         logging: { level: "silent", progress: false },
     });
 
     t.after(() => client.destroy());
+    await client.commands.load(root);
+    const dispatcher = new InteractionDispatcher(client);
     todos.set({
         id: "ab12",
         title: "Ship SQLite",
@@ -25,17 +30,24 @@ test("todo get replies with the stored todo, or says none matches", async t => {
         ["zz99", "No todo has that ID."],
     ] as const) {
         const fixture = createChatInputInteraction({
-            deferred: true,
-            ephemeral: true,
+            commandName: "todo",
+            options: {
+                getSubcommand: () => "get",
+                getSubcommandGroup: () => null,
+                get: name =>
+                    name === "id"
+                        ? {
+                              name: "id",
+                              type: ApplicationCommandOptionType.String,
+                              value: id,
+                          }
+                        : null,
+            },
         });
 
-        await GetTodo.run({
-            client,
-            logger: client.logger,
-            interaction: fixture.interaction,
-            input: [null, { todo: todos.get({ id }) }],
-        });
+        await dispatcher.dispatch(fixture.interaction);
 
+        assert.equal(fixture.deferReply.mock.callCount(), 1);
         assert.deepEqual(fixture.editReply.mock.calls[0]?.arguments[0], {
             content,
             allowedMentions: { parse: [] },

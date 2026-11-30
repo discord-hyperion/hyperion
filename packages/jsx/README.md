@@ -69,7 +69,6 @@ await interaction.reply(
                 <Subtext>Check back later for new tasks.</Subtext>
             </TextDisplay>
         </Container>,
-        { ephemeral: true },
     ),
 );
 ```

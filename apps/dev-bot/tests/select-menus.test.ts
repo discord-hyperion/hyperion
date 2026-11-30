@@ -91,5 +91,6 @@ test("the colour menu validates its selection before the handler runs", async t 
     assert.deepEqual(fixture.reply.mock.calls[0]?.arguments[0], {
         content: "That colour isn't on the list.",
         flags: MessageFlags.Ephemeral,
+        withResponse: true,
     });
 });

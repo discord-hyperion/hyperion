@@ -8,6 +8,10 @@ import type {
 } from "../components/handler-spec.ts";
 import { freezeGuards } from "../guards/guard.ts";
 import type { GuardProvider } from "../guards/index.ts";
+import {
+    type CommandDefer,
+    validateResponseOptions,
+} from "../util/handler-response.ts";
 import type { AutocompleteContext, CommandContext } from "./command.ts";
 import type {
     CommandInputDefinition,
@@ -19,6 +23,10 @@ export type SubcommandOptions<
     Input extends CommandInputDefinition | undefined = undefined,
 > = {
     builder: ChatInputCommandSubcommandBuilder;
+    /** Defer the initial response after guards and before input and `run()`. */
+    defer?: CommandDefer;
+    /** Default visibility for responses and reply deferrals; defaults to `true`. */
+    ephemeral?: boolean;
     guards?: readonly GuardProvider<CommandContext>[];
 } & (Input extends CommandInputDefinition
     ? { input: Input }
@@ -37,6 +45,8 @@ export class Subcommand<
         | undefined,
 > {
     readonly builder: ChatInputCommandSubcommandBuilder;
+    readonly defer: CommandDefer;
+    readonly ephemeral: boolean;
     readonly guards: readonly GuardProvider<CommandContext>[];
     readonly input: CommandInputDefinition | undefined;
     // Stored loosely so subcommands with different input stay assignable to each
@@ -56,6 +66,13 @@ export class Subcommand<
         }
 
         this.builder = options.builder;
+
+        const response = validateResponseOptions<CommandDefer>(
+            "Subcommands",
+            options,
+        );
+        this.defer = response.defer;
+        this.ephemeral = response.ephemeral;
 
         this.input = validateCommandInput(options.input);
         this.guards = freezeGuards("Command", options.guards);
@@ -77,18 +94,17 @@ export class Subcommand<
 export const defineSubcommand = <
     Schema extends CommandInputSchema | undefined = undefined,
     Result = NoResolve,
-    Defer extends boolean = false,
 >(options: {
     builder: ChatInputCommandSubcommandBuilder;
-    input?: HandlerInput<Schema, Result, CommandContext, Defer>;
+    defer?: CommandDefer;
+    ephemeral?: boolean;
+    input?: HandlerInput<Schema, Result, CommandContext>;
     guards?: readonly GuardProvider<CommandContext>[];
     run: (
-        ctx: SubcommandContext<
-            InferredInput<Schema, Result, CommandContext, Defer>
-        >,
+        ctx: SubcommandContext<InferredInput<Schema, Result, CommandContext>>,
     ) => HandlerResult;
     autocomplete?: (ctx: AutocompleteContext) => HandlerResult;
-}): Subcommand<InferredInput<Schema, Result, CommandContext, Defer>> => {
+}): Subcommand<InferredInput<Schema, Result, CommandContext>> => {
     if (typeof options?.run !== "function") {
         throw new TypeError("Subcommands must provide a run() function.");
     }
@@ -103,7 +119,7 @@ export const defineSubcommand = <
     // The options match the inferred input; TypeScript can't relate the two
     // forms while the type parameters are still generic.
     const subcommand = new Subcommand<
-        InferredInput<Schema, Result, CommandContext, Defer>
+        InferredInput<Schema, Result, CommandContext>
     >(options as never);
 
     Object.freeze(subcommand);
