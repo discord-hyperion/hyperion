@@ -26,7 +26,7 @@ export default defineSubcommand({
         const avatar = user.displayAvatarURL();
 
         // Layout messages have no `content`; every visible piece is a component.
-        await ctx.interaction.reply(
+        await ctx.reply(
             renderMessage(
                 <Container accent={0x5865f2}>
                     <Section accessory={<Thumbnail url={avatar} />}>
@@ -49,7 +49,6 @@ export default defineSubcommand({
                         </Button>
                     </ActionRow>
                 </Container>,
-                { ephemeral: true },
             ),
         );
     },

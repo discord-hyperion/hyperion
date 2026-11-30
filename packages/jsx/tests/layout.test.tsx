@@ -133,16 +133,6 @@ test("top-level components and fragments render in order", () => {
     );
 });
 
-test("ephemeral adds the Ephemeral flag alongside the V2 flag", () => {
-    assert.deepEqual(renderMessage(text(), { ephemeral: true }).flags, [
-        "IsComponentsV2",
-        "Ephemeral",
-    ]);
-    assert.deepEqual(renderMessage(text(), { ephemeral: false }).flags, [
-        "IsComponentsV2",
-    ]);
-});
-
 test("each render returns independent builders", () => {
     const View = () => text("Fresh");
     const first = renderMessage(<View />);

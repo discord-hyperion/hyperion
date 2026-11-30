@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ContainerBuilder } from "@discordjs/builders";
 import { InteractionDispatcher } from "@hyperion-js/core";
+import { MessageFlags } from "discord.js";
 import { createChatInputInteraction } from "../../../tests/fixtures/interactions.ts";
 import { createDevClient, createDevRoot } from "./support/dev-root.ts";
 
@@ -35,11 +36,14 @@ test("JSX layout command replies with a private layout message", async t => {
     await new InteractionDispatcher(client).dispatch(fixture.interaction);
 
     const payload = fixture.reply.mock.calls[0]?.arguments[0] as {
-        flags: readonly string[];
+        flags: number;
         components: ContainerBuilder[];
         content?: string;
     };
-    assert.deepEqual(payload.flags, ["IsComponentsV2", "Ephemeral"]);
+    assert.equal(
+        payload.flags,
+        MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral,
+    );
     assert.equal(payload.content, undefined);
     assert.equal(payload.components.length, 1);
     assert.ok(payload.components[0] instanceof ContainerBuilder);

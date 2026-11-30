@@ -29,10 +29,8 @@ message satisfies InteractionReplyOptions;
 message satisfies InteractionUpdateOptions;
 message satisfies InteractionEditReplyOptions;
 
-const ephemeral = renderMessage(view, { ephemeral: true });
-ephemeral satisfies InteractionReplyOptions;
-// @ts-expect-error A sent message's visibility cannot change on update.
-ephemeral satisfies InteractionUpdateOptions;
+// @ts-expect-error renderMessage() does not accept a visibility option.
+renderMessage(view, { ephemeral: true });
 
 // @ts-expect-error Separator spacing is "small" or "large".
 <Separator spacing="medium" />;

@@ -3,16 +3,23 @@ import {
     StringSelectMenuBuilder,
     UserSelectMenuBuilder,
 } from "@discordjs/builders";
-import { HyperionClient, InteractionDispatcher } from "@hyperion-js/core";
+import {
+    HyperionClient,
+    InteractionDispatcher,
+    type ReplyPayload,
+} from "@hyperion-js/core";
 import {
     ActionRow,
     Button,
+    Container,
     Embed,
     Modal,
     renderComponents,
     renderEmbed,
+    renderMessage,
     renderModal,
     StringSelect,
+    TextDisplay,
 } from "@hyperion-js/jsx";
 import {
     BaseInteraction,
@@ -65,6 +72,13 @@ const selectComponents = renderComponents(
 );
 ({ components: selectComponents }) satisfies InteractionReplyOptions;
 ({ components: selectComponents }) satisfies InteractionUpdateOptions;
+const layoutMessage = renderMessage(
+    <Container>
+        <TextDisplay>Rendered layout</TextDisplay>
+    </Container>,
+);
+layoutMessage satisfies ReplyPayload;
+({ ...layoutMessage, ephemeral: false }) satisfies ReplyPayload;
 
 void modalResponse;
 void response;

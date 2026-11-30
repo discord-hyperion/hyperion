@@ -37,21 +37,10 @@ export type LayoutComponent =
     | SeparatorBuilder
     | ActionRowBuilder;
 
-/** A layout message, usable with reply(), update(), and editReply(). */
+/** A layout message, usable with `ctx.reply()`, `interaction.reply()`, `update()`, and `editReply()`. */
 export type LayoutMessage = {
     components: LayoutComponent[];
     flags: readonly ["IsComponentsV2"];
-};
-
-/** A private layout message, usable only when sending (reply or follow-up). */
-export type EphemeralLayoutMessage = {
-    components: LayoutComponent[];
-    flags: readonly ["IsComponentsV2", "Ephemeral"];
-};
-
-type RenderMessage = {
-    (view: Child, options?: { ephemeral?: false }): LayoutMessage;
-    (view: Child, options: { ephemeral: true }): EphemeralLayoutMessage;
 };
 
 type State = { ids: DeclaredIds; count: number };
@@ -358,13 +347,10 @@ const container = (node: Node, state: State) => {
 
 /**
  * Render a layout message (Discord's Components V2). The result carries the
- * flag that enables layout components; spread it into reply(), update(), or
- * editReply(). Pass `{ ephemeral: true }` for a private reply.
+ * flag that enables layout components; pass it to `ctx.reply()`, or spread it
+ * into raw `interaction.reply()`, `update()`, or `editReply()`.
  */
-export const renderMessage: RenderMessage = ((
-    view: Child,
-    options: { ephemeral?: boolean } = {},
-) => {
+export const renderMessage = (view: Child): LayoutMessage => {
     const state: State = { ids: [], count: 0 };
     const components: LayoutComponent[] = [];
     const roots = expand(view, "root");
@@ -400,8 +386,6 @@ export const renderMessage: RenderMessage = ((
 
     return {
         components,
-        flags: options.ephemeral
-            ? (["IsComponentsV2", "Ephemeral"] as const)
-            : (["IsComponentsV2"] as const),
+        flags: ["IsComponentsV2"] as const,
     };
-}) as RenderMessage;
+};
