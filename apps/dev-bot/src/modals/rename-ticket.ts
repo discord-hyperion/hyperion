@@ -10,7 +10,7 @@ import {
     type ModalContext,
     paramOwner,
 } from "@hyperion-js/core";
-import { MessageFlags, TextInputStyle } from "discord.js";
+import { TextInputStyle } from "discord.js";
 import * as v from "valibot";
 import { ticketSchema } from "../buttons/close-ticket.ts";
 
@@ -63,18 +63,14 @@ export default defineModal({
         const [inputIssues, value] = ctx.input;
 
         if (paramIssues || !ctx.interaction.isFromMessage()) {
-            await ctx.interaction.reply({
-                content: "This ticket form is out of date.",
-                flags: MessageFlags.Ephemeral,
-            });
+            await ctx.reply("This ticket form is out of date.");
 
             return;
         }
 
         if (inputIssues) {
-            await ctx.interaction.reply({
+            await ctx.reply({
                 content: inputIssues.map(issue => issue.message).join("\n"),
-                flags: MessageFlags.Ephemeral,
                 allowedMentions: { parse: [] },
             });
 

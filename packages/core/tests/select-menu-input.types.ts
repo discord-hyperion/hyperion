@@ -24,7 +24,6 @@ import {
 
 const priority = defineInput({
     schema: v.pipe(v.array(v.picklist(["low", "high"])), v.length(1)),
-    defer: "update",
 });
 
 const ticket = defineParams({
@@ -132,15 +131,10 @@ export const specContracts = (plain: SelectMenuContext) => {
     return [MissingInput, UpdateModal];
 };
 
-const updateCommand = defineInput({
-    schema: v.object({ name: v.string() }),
-    defer: "update",
-});
-
 export const commandContracts = () =>
     defineCommand({
         builder: new ChatInputCommandBuilder(),
         // @ts-expect-error Commands have no message to update.
-        input: updateCommand,
+        defer: "update",
         run: () => {},
     });

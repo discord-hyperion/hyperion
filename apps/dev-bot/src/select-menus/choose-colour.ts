@@ -1,6 +1,6 @@
 import { StringSelectMenuBuilder } from "@discordjs/builders";
 import { defineInput, defineSelectMenu } from "@hyperion-js/core";
-import { ComponentType, MessageFlags } from "discord.js";
+import { ComponentType } from "discord.js";
 import * as v from "valibot";
 
 // The values come from the client, so a stale or forged pick is checked here.
@@ -23,10 +23,7 @@ export default defineSelectMenu({
         const [issues, colours] = ctx.input;
 
         if (issues) {
-            await ctx.interaction.reply({
-                content: "That colour isn't on the list.",
-                flags: MessageFlags.Ephemeral,
-            });
+            await ctx.reply("That colour isn't on the list.");
 
             return;
         }

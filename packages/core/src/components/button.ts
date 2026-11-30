@@ -3,6 +3,10 @@ import type { ButtonInteraction } from "discord.js";
 import type { InteractionContext } from "../contexts/index.ts";
 import { freezeGuards } from "../guards/guard.ts";
 import type { GuardProvider } from "../guards/index.ts";
+import {
+    type HandlerDefer,
+    validateResponseOptions,
+} from "../util/handler-response.ts";
 import { type ParamsDefinition, validateParams } from "./custom-id-params.ts";
 import { handlerCustomId } from "./handler-options.ts";
 import type {
@@ -30,6 +34,10 @@ export type ButtonContext<Spec extends ValidButtonSpec<Spec> = EmptySpec> =
 type ButtonRun<Spec> = (ctx: ButtonContextOf<Spec>) => HandlerResult;
 
 export type ButtonHandlerOptions<Spec extends ButtonSpec = EmptySpec> = {
+    /** Defer a reply (`true`) or source-message update (`"update"`) after guards. */
+    defer?: HandlerDefer;
+    /** Default visibility for responses and reply deferrals; defaults to `true`. */
+    ephemeral?: boolean;
     guards?: readonly GuardProvider<ButtonContextOf<Spec>>[];
 } & RouteOptions<SpecParams<Spec>, CustomIdButtonBuilder>;
 
@@ -38,6 +46,8 @@ export class ButtonHandler<Spec extends ButtonSpec = EmptySpec> {
     readonly params: ParamsDefinition | undefined;
     /** The exact custom ID, or the route for a params handler. */
     readonly customId: string;
+    readonly defer: HandlerDefer;
+    readonly ephemeral: boolean;
     readonly guards: readonly GuardProvider<ButtonContextOf<Spec>>[];
     // Stored loosely so handlers of different specs stay assignable to each
     // other; run() restores the type.
@@ -54,6 +64,15 @@ export class ButtonHandler<Spec extends ButtonSpec = EmptySpec> {
             options.builder,
         );
         this.builder = options.builder;
+
+        const response = validateResponseOptions<HandlerDefer>(
+            "Button handlers",
+            options,
+            { update: true },
+        );
+        this.defer = response.defer;
+        this.ephemeral = response.ephemeral;
+
         this.guards = freezeGuards("Button", options.guards);
 
         this.#run = options.run;
@@ -74,6 +93,8 @@ export const defineButton = <
 >(
     options: {
         params?: Params;
+        defer?: HandlerDefer;
+        ephemeral?: boolean;
         guards?: readonly GuardProvider<ButtonContextOf<ParamsSpec<Params>>>[];
         run: ButtonRun<ParamsSpec<Params>>;
     } & RouteOptions<NoInfer<Params>, CustomIdButtonBuilder>,

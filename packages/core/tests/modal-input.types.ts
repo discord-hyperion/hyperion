@@ -22,7 +22,6 @@ export const modalInputContracts = (
 ) => {
     const input = defineInput({
         schema,
-        defer: true,
         resolve: async (values, ctx: ModalContext) => {
             exactType<string>()(values.name);
             exactType<Date>()(values.deadline);

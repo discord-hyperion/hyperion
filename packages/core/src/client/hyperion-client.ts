@@ -1,6 +1,9 @@
 import { Client, Events, Team } from "discord.js";
 import type { Logger } from "pino";
-import { InteractionDispatcher } from "../execution/index.ts";
+import {
+    type ErrorResponseHandler,
+    InteractionDispatcher,
+} from "../execution/index.ts";
 import { LogManager } from "../logging/index.ts";
 import { validateEventOptions } from "../registries/event-registry.ts";
 import {
@@ -21,6 +24,7 @@ export class HyperionClient extends Client {
     readonly modals: ModalRegistry;
     readonly events: EventRegistry;
     readonly logger: Logger;
+    readonly errorResponse: ErrorResponseHandler | undefined;
     private readonly logging: LogManager;
     private readonly dispatcher: InteractionDispatcher;
     private destruction: Promise<void> | undefined;
@@ -31,6 +35,7 @@ export class HyperionClient extends Client {
 
         this.name = options.name;
         this.description = options.description ?? "";
+        this.errorResponse = options.errorResponse;
 
         this.logging = new LogManager(this.name, options.logging);
         this.logger = this.logging.logger;
@@ -63,6 +68,13 @@ export class HyperionClient extends Client {
     }
 
     static async create(options: HyperionClientOptions) {
+        if (
+            options.errorResponse !== undefined &&
+            typeof options.errorResponse !== "function"
+        ) {
+            throw new TypeError("Client errorResponse must be a function.");
+        }
+
         validateEventOptions(options.events);
         const client = new HyperionClient(options);
 

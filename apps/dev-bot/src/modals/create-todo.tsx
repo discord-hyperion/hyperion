@@ -12,17 +12,17 @@ const input = defineInput({
         ),
         description: v.optional(v.string(), ""),
     }),
-    defer: true,
 });
 
 export default defineModal({
     builder: renderModal(<TodoForm />),
+    defer: true,
     input,
     run: async ctx => {
         const [issues, value] = ctx.input;
 
         if (issues) {
-            await ctx.interaction.editReply({
+            await ctx.reply({
                 content: issues.map(issue => issue.message).join("\n"),
                 allowedMentions: { parse: [] },
             });
@@ -32,7 +32,7 @@ export default defineModal({
 
         const { name, description } = value;
 
-        await ctx.interaction.editReply({
+        await ctx.reply({
             content: `Received a todo name of ${name.length} characters and description of ${description.length} characters. This demo does not store submissions.`,
             allowedMentions: { parse: [] },
         });

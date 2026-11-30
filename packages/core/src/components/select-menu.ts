@@ -9,11 +9,14 @@ import { ComponentType, type MappedInteractionTypes } from "discord.js";
 import type {
     CommandInputDefinition,
     CommandInputSchema,
-    InputDefer,
 } from "../commands/command-input.ts";
 import type { InteractionContext } from "../contexts/index.ts";
 import { freezeGuards } from "../guards/guard.ts";
 import type { GuardProvider } from "../guards/index.ts";
+import {
+    type HandlerDefer,
+    validateResponseOptions,
+} from "../util/handler-response.ts";
 import { validateInput } from "../util/validate-input.ts";
 import { type ParamsDefinition, validateParams } from "./custom-id-params.ts";
 import { handlerCustomId } from "./handler-options.ts";
@@ -79,7 +82,7 @@ type SelectMenuParamsContext<
 export type SelectMenuInputDefinition<
     Type extends SelectMenuType = ComponentType.StringSelect,
     Params extends ParamsDefinition | undefined = undefined,
-> = CommandInputDefinition<SelectMenuParamsContext<Type, Params>, InputDefer>;
+> = CommandInputDefinition<SelectMenuParamsContext<Type, Params>>;
 
 /** A select-menu type argument: known keys, and input whose resolver accepts the context. */
 export type ValidSelectMenuSpec<Spec> = SelectMenuSpec &
@@ -103,6 +106,10 @@ type SelectMenuRun<Spec> = (ctx: SelectMenuContextOf<Spec>) => HandlerResult;
 export type SelectMenuHandlerOptions<Spec extends SelectMenuSpec = EmptySpec> =
     {
         componentType: SpecType<Spec>;
+        /** Defer a reply (`true`) or source-message update (`"update"`) after guards. */
+        defer?: HandlerDefer;
+        /** Default visibility for responses and reply deferrals; defaults to `true`. */
+        ephemeral?: boolean;
         /** Guards run before input, so they see params but never `ctx.input`. */
         guards?: readonly GuardProvider<
             SelectMenuParamsContext<SpecType<Spec>, SpecParams<Spec>>
@@ -119,6 +126,8 @@ export class SelectMenuHandler<Spec extends SelectMenuSpec = EmptySpec> {
     readonly params: ParamsDefinition | undefined;
     /** The exact custom ID, or the route for a params handler. */
     readonly customId: string;
+    readonly defer: HandlerDefer;
+    readonly ephemeral: boolean;
     readonly guards: readonly GuardProvider<
         SelectMenuParamsContext<SpecType<Spec>, SpecParams<Spec>>
     >[];
@@ -148,9 +157,17 @@ export class SelectMenuHandler<Spec extends SelectMenuSpec = EmptySpec> {
         );
         this.componentType = options.componentType;
         this.builder = options.builder;
+
+        const response = validateResponseOptions<HandlerDefer>(
+            "Select menu handlers",
+            options,
+            { update: true },
+        );
+        this.defer = response.defer;
+        this.ephemeral = response.ephemeral;
+
         this.input = validateInput(
             options.input as SelectMenuInputDefinition | undefined,
-            { update: true },
         );
 
         this.guards = freezeGuards("Select menu", options.guards);
@@ -168,15 +185,13 @@ type DefinedSelectMenuSpec<
     Params,
     Schema extends CommandInputSchema | undefined,
     Result,
-    Defer extends InputDefer,
 > = InferredSpec<{
     componentType: Type;
     params: Params;
     input: InferredInput<
         Schema,
         Result,
-        SelectMenuParamsContext<Type, Params & (ParamsDefinition | undefined)>,
-        Defer
+        SelectMenuParamsContext<Type, Params & (ParamsDefinition | undefined)>
     >;
 }>;
 
@@ -189,27 +204,23 @@ export const defineSelectMenu = <
     Params extends ParamsDefinition | undefined = undefined,
     Schema extends CommandInputSchema | undefined = undefined,
     Result = NoResolve,
-    Defer extends InputDefer = false,
 >(
     options: {
         componentType: Type;
         params?: Params;
+        defer?: HandlerDefer;
+        ephemeral?: boolean;
         input?: HandlerInput<
             Schema,
             Result,
-            SelectMenuParamsContext<Type, Params>,
-            Defer
+            SelectMenuParamsContext<Type, Params>
         >;
         guards?: readonly GuardProvider<
             SelectMenuParamsContext<Type, Params>
         >[];
-        run: SelectMenuRun<
-            DefinedSelectMenuSpec<Type, Params, Schema, Result, Defer>
-        >;
+        run: SelectMenuRun<DefinedSelectMenuSpec<Type, Params, Schema, Result>>;
     } & RouteOptions<NoInfer<Params>, SelectMenuBuilders[Type]>,
-): SelectMenuHandler<
-    DefinedSelectMenuSpec<Type, Params, Schema, Result, Defer>
-> => {
+): SelectMenuHandler<DefinedSelectMenuSpec<Type, Params, Schema, Result>> => {
     if (typeof options?.run !== "function") {
         throw new TypeError(
             "Select menu handlers must provide a run() function.",
@@ -219,7 +230,7 @@ export const defineSelectMenu = <
     // The options match the inferred spec; TypeScript can't relate the two
     // forms while the type parameters are still generic.
     const handler = new SelectMenuHandler<
-        DefinedSelectMenuSpec<Type, Params, Schema, Result, Defer>
+        DefinedSelectMenuSpec<Type, Params, Schema, Result>
     >(options as never);
 
     Object.freeze(handler);

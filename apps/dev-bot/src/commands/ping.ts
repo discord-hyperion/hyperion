@@ -5,8 +5,9 @@ export default defineCommand({
     builder: new ChatInputCommandBuilder()
         .setName("ping")
         .setDescription("Check whether the bot is responding."),
+    ephemeral: false,
     guards: [ownerOnly],
     run: async ctx => {
-        await ctx.interaction.reply("Pong!");
+        await ctx.reply("Pong!");
     },
 });

@@ -9,10 +9,9 @@ const refreshProfile = defineButton({
     builder: new PrimaryButtonBuilder()
         .setCustomId("profile.refresh")
         .setLabel("Refresh profile"),
+    defer: "update",
     guards: [ownerOnly],
     run: async ctx => {
-        await ctx.interaction.deferUpdate();
-
         const user = await ctx.client.users.fetch(ctx.interaction.user.id, {
             force: true,
         });

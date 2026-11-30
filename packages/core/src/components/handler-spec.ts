@@ -4,12 +4,11 @@ import type {
     CommandInputResolver,
     CommandInputResult,
     CommandInputSchema,
-    InputDefer,
 } from "../commands/command-input.ts";
 import type { ParamsDefinition, ParamsResult } from "./custom-id-params.ts";
 
 /** An input definition with its resolver context erased. */
-export type AnyInputDefinition = CommandInputDefinition<never, InputDefer>;
+export type AnyInputDefinition = CommandInputDefinition<never>;
 
 /** A type argument with no keys: no params, no input. */
 export type EmptySpec = Record<never, never>;
@@ -72,7 +71,6 @@ export type HandlerInput<
     Schema extends CommandInputSchema | undefined,
     Result,
     Context,
-    Defer extends InputDefer,
 > = {
     readonly schema: Schema;
     readonly resolve?: CommandInputResolver<
@@ -80,7 +78,6 @@ export type HandlerInput<
         Result,
         Context
     >;
-    readonly defer?: Defer;
 };
 
 /** The input definition a handler's context is typed from, or `undefined`. */
@@ -88,13 +85,11 @@ export type InferredInput<
     Schema extends CommandInputSchema | undefined,
     Result,
     Context,
-    Defer extends InputDefer,
 > = Schema extends CommandInputSchema
     ? [Result] extends [NoResolve]
         ? {
               readonly schema: Schema;
               readonly resolve?: never;
-              readonly defer?: Defer;
           }
         : {
               readonly schema: Schema;
@@ -103,7 +98,6 @@ export type InferredInput<
                   Result,
                   Context
               >;
-              readonly defer?: Defer;
           }
     : undefined;
 

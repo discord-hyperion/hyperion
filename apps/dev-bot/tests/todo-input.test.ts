@@ -26,16 +26,22 @@ for (const [name, handler] of [
             { message: "Deadline must be a timestamp", path: ["deadline"] },
         ];
 
+        const replies: unknown[] = [];
+
         await handler.run({
             client,
             logger: client.logger,
             interaction: fixture.interaction,
+            reply: async payload => {
+                replies.push(payload);
+
+                return { id: "msg-1" } as never;
+            },
             input: [issues, undefined],
         });
 
-        assert.equal(fixture.editReply.mock.callCount(), 1);
-        assert.deepEqual(fixture.editReply.mock.calls[0]?.arguments[0], {
-            content: "Name is required\nDeadline must be a timestamp",
-        });
+        assert.deepEqual(replies, [
+            "Name is required\nDeadline must be a timestamp",
+        ]);
     });
 }

@@ -40,7 +40,10 @@ test("filesystem-loaded ping runs through the client's interaction listener", as
     await client.waitForAllListenersToComplete();
 
     assert.equal(fixture.reply.mock.callCount(), 1);
-    assert.equal(fixture.reply.mock.calls[0]?.arguments[0], "Pong!");
+    assert.deepEqual(fixture.reply.mock.calls[0]?.arguments[0], {
+        content: "Pong!",
+        withResponse: true,
+    });
     assert.equal(fixture.deferReply.mock.callCount(), 0);
     assert.equal(client.isReady(), false);
 });

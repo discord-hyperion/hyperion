@@ -46,6 +46,9 @@ const context = (client: HyperionClient, userId: string) => ({
     logger: client.logger,
     interaction: createChatInputInteraction({ user: { id: userId } })
         .interaction,
+    reply: async () => {
+        throw new Error("Unexpected reply in ownerOnly.run()");
+    },
 });
 
 test("creating a client does not fetch ownership and pre-login lookup fails closed", async t => {

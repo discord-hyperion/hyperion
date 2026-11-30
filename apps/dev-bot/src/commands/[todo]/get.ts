@@ -5,11 +5,11 @@ import { getTodoSchema } from "./index.ts";
 
 const input = defineInput({
     schema: getTodoSchema,
-    defer: true,
     resolve: ({ id }) => ({ todo: todos.get({ id }) }),
 });
 
 export default defineSubcommand({
+    defer: true,
     input,
     builder: new ChatInputCommandSubcommandBuilder()
         .setName("get")
@@ -21,16 +21,14 @@ export default defineSubcommand({
         const [issues, input] = ctx.input;
 
         if (issues) {
-            await ctx.interaction.editReply({
-                content: issues.map(issue => issue.message).join("\n"),
-            });
+            await ctx.reply(issues.map(issue => issue.message).join("\n"));
 
             return;
         }
 
         const { todo } = input;
 
-        await ctx.interaction.editReply({
+        await ctx.reply({
             content: todo
                 ? `${todo.title}, due ${todo.deadline}`
                 : "No todo has that ID.",

@@ -233,7 +233,17 @@ test("response effects transition only after default or customized successful co
                     method,
                 )(argument);
 
-                assert.equal(result, custom ? sentinel : undefined);
+                if (custom) {
+                    assert.equal(result, sentinel);
+                } else if (followsAcknowledgment(method)) {
+                    assert.deepEqual(result, {
+                        id: "test-message-1",
+                        content: "",
+                    });
+                } else {
+                    assert.equal(result, undefined);
+                }
+
                 assert.equal(fixture[method].mock.callCount(), 1);
                 assert.equal(
                     fixture[method].mock.calls[0]?.arguments[0],

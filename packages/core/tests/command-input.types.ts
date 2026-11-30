@@ -36,7 +36,6 @@ export const inferredInputContracts = (
 ) => {
     const input = defineInput({
         schema,
-        defer: true,
         resolve: async (values, resolverCtx) => {
             exactType<string>()(values.id);
             exactType<Date>()(values.deadline);
@@ -192,13 +191,13 @@ export const inputOutputContracts = (
 
 export const invalidInputContracts = (schema: RawSchema) => {
     // @ts-expect-error An input configuration requires a schema.
-    defineInput({ defer: true });
+    defineInput({});
     // @ts-expect-error A resolver's argument comes from the schema output.
     defineInput({ schema, resolve: (id: string) => id });
     // @ts-expect-error Resolver configuration must be callable.
     defineInput({ schema, resolve: 42 });
     // @ts-expect-error Per-option resolvers have been replaced.
     defineInput({ schema, resolvers: {} });
-    // @ts-expect-error Deferral remains a boolean.
-    defineInput({ schema, defer: "private" });
+    // @ts-expect-error Deferral lives on the handler, not input.
+    defineInput({ schema, defer: true });
 };

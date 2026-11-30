@@ -6,7 +6,6 @@ import type {
 } from "@discordjs/builders";
 import {
     ApplicationCommandType,
-    type AutocompleteInteraction,
     type ChatInputCommandInteraction,
     type MessageContextMenuCommandInteraction,
     type UserContextMenuCommandInteraction,
@@ -17,9 +16,16 @@ import type {
     InferredInput,
     NoResolve,
 } from "../components/handler-spec.ts";
-import type { InteractionContext } from "../contexts/index.ts";
+import type {
+    AutocompleteContext,
+    InteractionContext,
+} from "../contexts/index.ts";
 import { freezeGuards } from "../guards/guard.ts";
 import type { GuardProvider } from "../guards/index.ts";
+import {
+    type CommandDefer,
+    validateResponseOptions,
+} from "../util/handler-response.ts";
 import type {
     CommandInputDefinition,
     CommandInputResult,
@@ -72,6 +78,10 @@ type DefinitionCommandType<Definition> = Definition extends CommandType
 
 export type CommandOptions<Definition = ApplicationCommandType.ChatInput> = {
     builder: CommandBuilders[DefinitionCommandType<Definition>];
+    /** Defer the initial response after guards and before input and `run()`. */
+    defer?: CommandDefer;
+    /** Default visibility for responses and reply deferrals; defaults to `true`. */
+    ephemeral?: boolean;
     guards?: readonly GuardProvider<
         CommandContextOf<DefinitionCommandType<Definition>>
     >[];
@@ -91,7 +101,7 @@ export type CommandContext<
     Definition extends CommandDefinition = ApplicationCommandType.ChatInput,
 > = CommandContextOf<Definition>;
 
-export type AutocompleteContext = InteractionContext<AutocompleteInteraction>;
+export type { AutocompleteContext };
 
 type CommandRun<Definition> = (
     ctx: CommandContextOf<Definition>,
@@ -101,6 +111,8 @@ type AutocompleteRun = (ctx: AutocompleteContext) => HandlerResult;
 export class Command<Definition = ApplicationCommandType.ChatInput> {
     readonly builder: CommandBuilders[DefinitionCommandType<Definition>];
     readonly commandType: DefinitionCommandType<Definition>;
+    readonly defer: CommandDefer;
+    readonly ephemeral: boolean;
     readonly guards: readonly GuardProvider<
         CommandContextOf<DefinitionCommandType<Definition>>
     >[];
@@ -130,6 +142,13 @@ export class Command<Definition = ApplicationCommandType.ChatInput> {
         }
 
         this.commandType = type as DefinitionCommandType<Definition>;
+
+        const response = validateResponseOptions<CommandDefer>(
+            "Commands",
+            options,
+        );
+        this.defer = response.defer;
+        this.ephemeral = response.ephemeral;
 
         this.input = validateCommandInput(
             options.input,
@@ -165,13 +184,11 @@ type DefinedCommand<
     Builder,
     Schema extends CommandInputSchema | undefined,
     Result,
-    Defer extends boolean,
 > = Schema extends CommandInputSchema
     ? InferredInput<
           Schema,
           Result,
-          CommandContextOf<ApplicationCommandType.ChatInput>,
-          Defer
+          CommandContextOf<ApplicationCommandType.ChatInput>
       >
     : BuilderCommandType<Builder>;
 
@@ -183,25 +200,25 @@ export const defineCommand = <
     Builder extends CommandBuilder,
     Schema extends CommandInputSchema | undefined = undefined,
     Result = NoResolve,
-    Defer extends boolean = false,
 >(
     options: {
         builder: Builder;
+        defer?: CommandDefer;
+        ephemeral?: boolean;
         input?: HandlerInput<
             Schema,
             Result,
-            CommandContextOf<ApplicationCommandType.ChatInput>,
-            Defer
+            CommandContextOf<ApplicationCommandType.ChatInput>
         >;
         guards?: readonly GuardProvider<
             CommandContextOf<BuilderCommandType<Builder>>
         >[];
-        run: CommandRun<DefinedCommand<Builder, Schema, Result, Defer>>;
+        run: CommandRun<DefinedCommand<Builder, Schema, Result>>;
         autocomplete?: AutocompleteRun;
     } & (BuilderCommandType<Builder> extends ApplicationCommandType.ChatInput
         ? unknown
         : { input?: never; autocomplete?: never }),
-): Command<DefinedCommand<Builder, Schema, Result, Defer>> => {
+): Command<DefinedCommand<Builder, Schema, Result>> => {
     if (typeof options?.run !== "function") {
         throw new TypeError("Commands must provide a run() function.");
     }
@@ -215,7 +232,7 @@ export const defineCommand = <
 
     // The options match the inferred definition; TypeScript can't relate the
     // two forms while the type parameters are still generic.
-    const command = new Command<DefinedCommand<Builder, Schema, Result, Defer>>(
+    const command = new Command<DefinedCommand<Builder, Schema, Result>>(
         options as never,
     );
 

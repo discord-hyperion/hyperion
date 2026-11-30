@@ -1,12 +1,23 @@
-import { ChatInputCommandBuilder } from "@discordjs/builders";
+import {
+    ChatInputCommandBuilder,
+    TextDisplayBuilder,
+} from "@discordjs/builders";
 import {
     defineCommand,
     defineEvent,
     defineInput,
     defineSelectMenu,
+    type ErrorResponseHandler,
     type SelectMenuContext,
 } from "@hyperion-js/core";
-import { type Collection, ComponentType, Events, type User } from "discord.js";
+import {
+    type Collection,
+    ComponentType,
+    Events,
+    type Message,
+    MessageFlags,
+    type User,
+} from "discord.js";
 import * as v from "valibot";
 
 const input = defineInput({
@@ -44,18 +55,60 @@ void ReadyHandler;
 
 const priority = defineInput({
     schema: v.array(v.picklist(["low", "high"])),
-    defer: "update",
 });
 export const PriorityMenu = defineSelectMenu({
     customId: "priority",
     componentType: ComponentType.StringSelect,
+    defer: "update",
+    ephemeral: false,
     input: priority,
     run: async ctx => {
         const [issues, value] = ctx.input;
         if (issues) return;
         value satisfies ("low" | "high")[];
+        const message: Message = await ctx.reply("Updated");
+        void message;
+        await ctx.reply({
+            components: [new TextDisplayBuilder().setContent("Layout")],
+        });
+
+        await ctx.reply({
+            content: "No",
+            // @ts-expect-error Pass ephemeral on the payload instead of flags.
+            flags: MessageFlags.Ephemeral,
+        });
+
+        const badLayout = {
+            content: "No",
+            components: [new TextDisplayBuilder().setContent("Layout")],
+        };
+        // @ts-expect-error Layout components cannot be combined with content.
+        await ctx.reply(badLayout);
     },
 });
+
+export const onError: ErrorResponseHandler = async (ctx, failure) => {
+    if (failure.kind === "failed") {
+        await ctx.reply(`Failed at ${failure.stage}`);
+    }
+};
+
+const invalidResponseTypes = () => {
+    defineCommand({
+        builder: new ChatInputCommandBuilder()
+            .setName("bad")
+            .setDescription("Bad"),
+        // @ts-expect-error Commands cannot defer with "update".
+        defer: "update",
+        run: () => {},
+    });
+    defineInput({
+        schema: v.object({ id: v.string() }),
+        // @ts-expect-error Deferral lives on the handler, not input.
+        defer: true,
+    });
+};
+void invalidResponseTypes;
 
 export const InlineInput = defineSelectMenu({
     customId: "inline",
