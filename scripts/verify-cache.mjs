@@ -129,7 +129,7 @@ try {
     const baseline = dry();
     cached(baseline, checks, "MISS");
     for (const item of baseline) {
-        if (item.data === "<NONEXISTENT>") continue;
+        if (item.command === "<NONEXISTENT>") continue;
         assert.ok(
             !item.dependencies.some(id => id.endsWith("#build")),
             item.taskId,
