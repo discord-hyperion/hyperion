@@ -30,14 +30,14 @@ const discord = import.meta.resolve("discord.js");
 const imports = `import { defineCommand, defineParentCommand, defineSubcommand, defineSubcommandGroup, defineGuard } from ${JSON.stringify(library)};
 import { ApplicationCommandOptionType, ApplicationCommandType } from ${JSON.stringify(discord)};`;
 const parentSource = (guards = "") => `${imports}
-export default defineParentCommand({ command: { description: "Tickets" }, ${guards} });`;
+export default defineParentCommand({ data: { description: "Tickets" }, ${guards} });`;
 const groupSource = (extra = "", guards = "", tail = "") => `${imports}
-const group = defineSubcommandGroup({ command: { description: "Settings"${extra ? `, ${extra}` : ""} }, ${guards} });
+const group = defineSubcommandGroup({ data: { description: "Settings"${extra ? `, ${extra}` : ""} }, ${guards} });
 ${tail}
 export default group;`;
 const leafSource = (name = "view", guards = "", methods = "") => `${imports}
 export default defineSubcommand({
-    command: { name: ${JSON.stringify(name)}, description: "Action" }, ${guards}
+    data: { name: ${JSON.stringify(name)}, description: "Action" }, ${guards}
     async run(ctx) { ctx.interaction.events?.push("handler"); await ctx.interaction.reply("done"); },
     ${methods}
 });`;
@@ -71,12 +71,12 @@ const fixture = async (t: TestContext) => {
 
 const createGroup = (
     command: SubcommandGroupData = { description: "Settings" },
-) => defineSubcommandGroup({ command });
+) => defineSubcommandGroup({ data: command });
 
 test("group definitions retain plain declarations without an executable handler", () => {
     const command: SubcommandGroupData = { description: "Settings" };
     const group = createGroup(command);
-    assert.equal(group.command, command);
+    assert.equal(group.data, command);
     assert.equal("run" in group, false);
     assert.deepEqual(group.guards, []);
     assert.ok(Object.isFrozen(group.guards));
@@ -117,7 +117,7 @@ test("compose preserves metadata and localizations in a fresh option payload eac
     const group = createGroup(command);
     const createLeaf = (name: string) =>
         defineSubcommand({
-            command: { name, description: "Action" },
+            data: { name, description: "Action" },
             run: async () => {},
         });
     const view = createLeaf("view");
@@ -361,7 +361,7 @@ for (const scenario of [
             case "context-menu":
                 await add(
                     "[ticket]/{settings}/inspect.mjs",
-                    `${imports} export default defineCommand({ command: { type: ApplicationCommandType.User, name: "Inspect" }, async run() {} });`,
+                    `${imports} export default defineCommand({ data: { type: ApplicationCommandType.User, name: "Inspect" }, async run() {} });`,
                 );
 
                 break;
@@ -486,11 +486,11 @@ test("registration composes fresh groups with metadata and never accumulates chi
         true,
     );
     for (const definition of registry.groups.values()) {
-        assert.equal("options" in definition.command, false);
+        assert.equal("options" in definition.data, false);
     }
     const ticketParent = registry.parents.get("ticket");
     assert.ok(ticketParent);
-    assert.equal("options" in ticketParent.command, false);
+    assert.equal("options" in ticketParent.data, false);
 });
 
 test("eager discovery validation rejects an oversized group before REST", async t => {
@@ -537,15 +537,15 @@ for (const scenario of [
         assert.ok(group && parent && leaf);
 
         if (scenario === "invalid-group") {
-            (group.command as { description: string }).description = "";
+            (group.data as { description: string }).description = "";
         }
 
         if (scenario === "invalid-leaf") {
-            (leaf.command as { description: string }).description = "";
+            (leaf.data as { description: string }).description = "";
         }
 
         if (scenario === "mutated-group") {
-            (group.command as Record<string, unknown>).options = [
+            (group.data as Record<string, unknown>).options = [
                 {
                     type: ApplicationCommandOptionType.Subcommand,
                     name: "manual",
@@ -555,7 +555,7 @@ for (const scenario of [
         }
 
         if (scenario === "mutated-parent") {
-            (parent.command as Record<string, unknown>).options = [
+            (parent.data as Record<string, unknown>).options = [
                 {
                     type: ApplicationCommandOptionType.Subcommand,
                     name: "manual",
@@ -580,8 +580,8 @@ for (const scenario of [
         assert.equal(put.mock.callCount(), 0);
 
         if (scenario === "invalid-group" || scenario === "invalid-leaf") {
-            (group.command as { description: string }).description = "Settings";
-            (leaf.command as { description: string }).description = "Action";
+            (group.data as { description: string }).description = "Settings";
+            (leaf.data as { description: string }).description = "Action";
             await registry.register(credentials);
             assert.equal(put.mock.callCount(), 1);
         }

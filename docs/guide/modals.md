@@ -12,7 +12,7 @@ import { defineModal } from "@hyperion-js/core";
 import { ComponentType, TextInputStyle } from "discord.js";
 
 export default defineModal({
-    template: {
+    data: {
         customId: "feedback.submit",
         title: "Feedback",
         components: [
@@ -37,13 +37,13 @@ export default defineModal({
 });
 ```
 
-When a modal declares a discord.js camelCase `template`, Hyperion infers `ctx.values` keyed by each modal control's `customId` (`string` for text inputs, `readonly OptionValue[]` for string selects and checkbox groups, `readonly string[]` for entity selects, `readonly Attachment[]` for file uploads, `OptionValue` or `OptionValue | null` for radio groups, and `boolean` for checkboxes). Raw Discord API templates (including JSX `renderModal()` output) and untemplated handlers omit `ctx.values`.
+When a modal declares a discord.js camelCase template in `data`, Hyperion infers `ctx.values` keyed by each modal control's `customId` (`string` for text inputs, `readonly OptionValue[]` for string selects and checkbox groups, `readonly string[]` for entity selects, `readonly Attachment[]` for file uploads, `OptionValue` or `OptionValue | null` for radio groups, and `boolean` for checkboxes). Raw Discord API templates (including JSX `renderModal()` output) and untemplated handlers omit `ctx.values`.
 
 Modal handlers accept these options:
 
 | Option      | Purpose                                                                                                       |
 | ----------- | ------------------------------------------------------------------------------------------------------------- |
-| `template`  | Optional form template. Its custom ID becomes the handler's custom ID (omit for `params`).                    |
+| `data`      | Optional form template. Its custom ID becomes the handler's custom ID (omit for `params`).                    |
 | `customId`  | Fixed custom ID to match when you do not provide a template.                                                  |
 | `params`    | Typed parameter definition for dynamic custom IDs. See [Passing data with params](#passing-data-with-params). |
 | `defer`     | Optional automatic `deferReply()` (`true`) or `deferUpdate()` (`"update"`) after guards.                      |
@@ -52,11 +52,11 @@ Modal handlers accept these options:
 | `guards`    | Checks that run before `run()`. See [Guards](guards.md).                                                      |
 | `run`       | Function executed on each submission.                                                                         |
 
-`template` is optional even when using `input`—Hyperion reads modal controls directly from the submitted interaction—but keeping a template next to the schema keeps modal-control custom IDs and validation rules in one file.
+`data` is optional even when using `input`—Hyperion reads modal controls directly from the submitted interaction—but keeping a template next to the schema keeps modal-control custom IDs and validation rules in one file.
 
 ## Showing the modal
 
-Modal templates work like [button templates](buttons.md#sending-the-button): call `ctx.client.modals.build()` from a command, button, or select-menu handler to get a fresh copy of the template:
+Modal templates work like [button templates](buttons.md#sending-the-button): call `ctx.client.modals.build()` from a command, button, or select-menu handler to get a fresh copy of the data:
 
 ```ts fragment
 await ctx.interaction.showModal(ctx.client.modals.build("feedback.submit"));
@@ -76,7 +76,7 @@ Instead of reading submitted modal controls manually from `ctx.interaction.compo
 ```ts fragment
 // todoForm has the custom ID "todo.create", which becomes the handler's custom ID.
 export default defineModal({
-    template: todoForm,
+    data: todoForm,
     input: {
         schema: v.object({
             title: v.pipe(v.string(), v.trim(), v.minLength(1)),
@@ -121,7 +121,7 @@ export const renameTicketFormId = defineParams({
 
 export default defineModal({
     params: renameTicketFormId,
-    template: renameForm, // Must omit customId; params supplies it
+    data: renameForm, // Must omit customId; params supplies it
     input,
     guards: [paramOwner("owner")],
     run: async ctx => {

@@ -27,7 +27,7 @@ const input = defineInput({
     resolve: async ({ id }) => ({ todo: { id }, found: true }),
 });
 export const TypedCommand = defineCommand({
-    command: {
+    data: {
         name: "typed",
         description: "Typed",
         options: [
@@ -74,7 +74,7 @@ const priority = defineInput({
     schema: v.array(v.picklist(["low", "high"])),
 });
 export const PriorityMenu = defineSelectMenu({
-    template: {
+    data: {
         type: ComponentType.StringSelect,
         customId: "priority",
         options: [
@@ -117,7 +117,7 @@ export const PriorityMenu = defineSelectMenu({
 });
 
 export const TypedModal = defineModal({
-    template: {
+    data: {
         customId: "feedback",
         title: "Feedback",
         components: [
@@ -144,7 +144,7 @@ const itemParams = defineParams({
 });
 export const ParamsTemplateButton = defineButton({
     params: itemParams,
-    template: {
+    data: {
         type: ComponentType.Button,
         style: ButtonStyle.Primary,
         label: "Act",
@@ -160,7 +160,7 @@ export const onError: ErrorResponseHandler = async (ctx, failure) => {
 
 const invalidResponseTypes = () => {
     defineCommand({
-        command: { name: "bad", description: "Bad" },
+        data: { name: "bad", description: "Bad" },
         // @ts-expect-error Commands cannot defer with "update".
         defer: "update",
         run: () => {},
@@ -172,7 +172,7 @@ const invalidResponseTypes = () => {
     });
     defineButton({
         params: itemParams,
-        template: {
+        data: {
             type: ComponentType.Button,
             style: ButtonStyle.Primary,
             // @ts-expect-error Params templates must omit customId.

@@ -45,13 +45,13 @@ export const selectContracts = (plain: SelectMenuContext) => {
     // @ts-expect-error Literal select contexts carry no params.
     plain.params;
     // @ts-expect-error A template is optional, so it may be undefined.
-    Assign.template.type;
+    Assign.data.type;
 
     const DuplicateKind = defineSelectMenu({
         componentType: ComponentType.RoleSelect,
         params: assign,
         // @ts-expect-error Select menus with a template omit componentType.
-        template: {
+        data: {
             type: ComponentType.UserSelect,
             placeholder: "Assign",
         },
@@ -68,7 +68,7 @@ export const selectContracts = (plain: SelectMenuContext) => {
 
     const WithTemplate = defineSelectMenu({
         params: assign,
-        template: {
+        data: {
             type: ComponentType.UserSelect,
             placeholder: "Assign",
         },

@@ -201,7 +201,7 @@ export const createMenu = (
     guards: readonly GuardProvider<AnySelectContext>[] = [],
 ): AnySelectMenuHandler =>
     defineSelectMenu({
-        template: kind.template() as Extract<
+        data: kind.template() as Extract<
             SelectMenuTemplate<ComponentType.StringSelect>,
             { customId: string }
         >,

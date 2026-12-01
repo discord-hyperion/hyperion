@@ -2,7 +2,7 @@ import { defineSelectMenu } from "@hyperion-js/core";
 import { renderStringSelect, StringSelect } from "@hyperion-js/jsx";
 
 export default defineSelectMenu({
-    template: renderStringSelect(
+    data: renderStringSelect(
         <StringSelect customId="consumer.priority">
             <StringSelect.Option label="Low" value="low" />
             <StringSelect.Option label="High" value="high" />

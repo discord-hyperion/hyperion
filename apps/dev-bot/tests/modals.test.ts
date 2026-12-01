@@ -63,9 +63,9 @@ test("development feedback command opens the modal and its filesystem handler pr
     const shown = showModal.mock.calls[0]
         ?.arguments[0] as APIModalInteractionResponseCallbackData;
     // The command shows a fresh copy of the form, never the shared template.
-    assert.notEqual(shown, modal.template);
+    assert.notEqual(shown, modal.data);
     assert.equal(shown.custom_id, "feedback.submit");
-    const template = structuredClone(modal.template);
+    const template = structuredClone(modal.data);
     assert.match(JSON.stringify(template), /feedback.message/);
     const fixture = interaction("new", "Hello");
     await dispatcher.dispatch(fixture.interaction);
@@ -80,5 +80,5 @@ test("development feedback command opens the modal and its filesystem handler pr
         allowedMentions: { parse: [] },
         withResponse: true,
     });
-    assert.deepEqual(modal.template, template);
+    assert.deepEqual(modal.data, template);
 });

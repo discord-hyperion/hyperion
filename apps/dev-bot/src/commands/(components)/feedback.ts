@@ -1,7 +1,7 @@
 import { defineCommand } from "@hyperion-js/core";
 
 export default defineCommand({
-    command: {
+    data: {
         name: "feedback",
         description: "Try a feedback modal.",
     },

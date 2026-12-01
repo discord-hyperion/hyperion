@@ -33,7 +33,7 @@ const guardedCommand = (
     execute = async (_ctx: CommandContext) => {},
 ) =>
     defineCommand({
-        command: {
+        data: {
             name: "test",
             description: "Test",
         },

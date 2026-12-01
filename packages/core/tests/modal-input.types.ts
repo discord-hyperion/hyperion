@@ -58,7 +58,7 @@ export const modalInputContracts = (
     input satisfies ModalInputOptions<typeof schema>;
 
     const CreateTodo = defineModal({
-        template: sampleTemplate,
+        data: sampleTemplate,
         input,
         guards: [
             ctx => {
@@ -99,10 +99,10 @@ export const modalInputContracts = (
         exactType<Date>()(value.deadline);
         exactType<string>()(value.name);
     };
-    const missingInput = { template: sampleTemplate };
+    const missingInput = { data: sampleTemplate };
     // @ts-expect-error Typed modals require input configuration.
     missingInput satisfies ModalHandlerOptions<{ input: typeof input }>;
-    const configured = { template: sampleTemplate, input };
+    const configured = { data: sampleTemplate, input };
     // @ts-expect-error Schema-free modal definitions cannot configure input.
     configured satisfies ModalHandlerOptions;
     // @ts-expect-error Schema-free contexts have no input.
@@ -112,7 +112,7 @@ export const modalInputContracts = (
         input: ReturnType<typeof commandInput>;
     }>;
     const wrongCommand = defineCommand({
-        command: { name: "bad", description: "Bad" },
+        data: { name: "bad", description: "Bad" },
         // @ts-expect-error Modal resolvers cannot serve chat-input commands.
         input,
         run: () => {},
@@ -141,7 +141,7 @@ export const contextFreeModalResolver = (
         resolve: async ({ name }) => ({ todo: { name } }),
     });
     const ContextFree = defineModal({
-        template: sampleTemplate,
+        data: sampleTemplate,
         input,
         run: async ctx => {
             const [issues, value] = ctx.input;

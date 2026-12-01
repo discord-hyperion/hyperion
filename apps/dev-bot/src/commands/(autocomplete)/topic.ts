@@ -36,7 +36,7 @@ const topics = [
 ] as const;
 
 export default defineCommand({
-    command: {
+    data: {
         name: "topic",
         description: "Explore a Hyperion topic with autocomplete.",
         options: [

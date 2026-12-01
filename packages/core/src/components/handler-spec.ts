@@ -52,10 +52,10 @@ export type RouteOptions<
     LiteralTemplate,
     ParamsTemplate = LiteralTemplate,
 > = Params extends ParamsDefinition
-    ? { params: Params; customId?: never; template?: ParamsTemplate }
+    ? { params: Params; customId?: never; data?: ParamsTemplate }
     :
-          | { customId: string; params?: never; template?: never }
-          | { template: LiteralTemplate; params?: never; customId?: never };
+          | { customId: string; params?: never; data?: never }
+          | { data: LiteralTemplate; params?: never; customId?: never };
 
 /** A typed handler must configure input whose resolver accepts its context. */
 export type InputOptions<Input, Definition> = Input extends Definition

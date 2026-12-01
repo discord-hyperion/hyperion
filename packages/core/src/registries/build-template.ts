@@ -7,7 +7,7 @@ import type {
 import { copyTemplate, type Template } from "../components/handler-options.ts";
 
 type TemplatedHandler = {
-    readonly template?: Template | undefined;
+    readonly data?: Template | undefined;
     readonly params?: ParamsDefinition | undefined;
 };
 
@@ -58,11 +58,11 @@ export const buildTemplate = <Result, Handler extends TemplatedHandler>(
         customId = target(values ?? {});
     }
 
-    if (!handler.template) {
+    if (!handler.data) {
         throw new Error(
             `The ${name} handler for "${handler.params?.id ?? customId}" has no template.`,
         );
     }
 
-    return copyTemplate<Result>(handler.template, customId);
+    return copyTemplate<Result>(handler.data, customId);
 };

@@ -20,12 +20,12 @@ const imports = `import { defineCommand, defineParentCommand, defineSubcommand, 
 import { ApplicationCommandOptionType } from ${JSON.stringify(discord)};`;
 
 const parentSource = (extra = "", guards = "", tail = "") => `${imports}
-const parent = defineParentCommand({ command: { description: "Manage tickets"${extra ? `, ${extra}` : ""} }, ...{ ${guards} } });
+const parent = defineParentCommand({ data: { description: "Manage tickets"${extra ? `, ${extra}` : ""} }, ...{ ${guards} } });
 ${tail}
 export default parent;`;
 const leafSource = (name = "close", guards = "", methods = "") => `${imports}
 export default defineSubcommand({
-    command: { name: ${JSON.stringify(name)}, description: "Ticket action" },
+    data: { name: ${JSON.stringify(name)}, description: "Ticket action" },
     ...{ ${guards} },
     async run(ctx) { ctx.interaction.events?.push("handler"); await ctx.interaction.reply("done"); },
     ${methods}
@@ -66,7 +66,7 @@ test("one explicit parent is shared across categories and ordinary barrels stay 
 
     assert.equal(registry.parents.size, 1);
     assert.equal(
-        registry.parents.get("ticket")?.command.description,
+        registry.parents.get("ticket")?.data.description,
         "Manage tickets",
     );
     assert.equal(registry.resolve("ticket"), undefined);
@@ -123,7 +123,7 @@ for (const scenario of [
                     parentSource(
                         "",
                         "",
-                        'parent.command.options = [{ type: ApplicationCommandOptionType.String, name: "manual", description: "Manual" }];',
+                        'parent.data.options = [{ type: ApplicationCommandOptionType.String, name: "manual", description: "Manual" }];',
                     ),
                 );
 
@@ -132,7 +132,7 @@ for (const scenario of [
                 await add(
                     "[ticket]/legacy.mjs",
                     `${imports} export default defineCommand({
-                        command: { name: "legacy", description: "Legacy" },
+                        data: { name: "legacy", description: "Legacy" },
                         async run() {},
                     })`,
                 );

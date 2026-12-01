@@ -92,7 +92,7 @@ export type CommandOptions<
     Definition = ApplicationCommandType.ChatInput,
     Options extends readonly ChatInputOptionData[] | undefined = undefined,
 > = {
-    command: CommandDataByType[DefinitionCommandType<Definition>];
+    data: CommandDataByType[DefinitionCommandType<Definition>];
     /** Defer the initial response after guards and before input and `run()`. */
     defer?: CommandDefer;
     /** Default visibility for responses and reply deferrals; defaults to `true`. */
@@ -117,7 +117,7 @@ export class Command<
     Definition = ApplicationCommandType.ChatInput,
     Options extends readonly ChatInputOptionData[] | undefined = undefined,
 > {
-    readonly command: CommandDataByType[DefinitionCommandType<Definition>];
+    readonly data: CommandDataByType[DefinitionCommandType<Definition>];
     readonly commandType: DefinitionCommandType<Definition>;
     readonly defer: CommandDefer;
     readonly ephemeral: boolean;
@@ -138,9 +138,9 @@ export class Command<
             autocomplete?: AutocompleteRun<Options>;
         },
     ) {
-        assertPlainDeclaration(options.command, "Command data");
+        assertPlainDeclaration(options.data, "Command data");
 
-        const raw = options.command as Record<string, unknown>;
+        const raw = options.data as Record<string, unknown>;
         const type = (raw.type ?? ApplicationCommandType.ChatInput) as number;
 
         if (
@@ -171,7 +171,7 @@ export class Command<
             );
         }
 
-        this.command = options.command;
+        this.data = options.data;
         this.commandType = type as DefinitionCommandType<Definition>;
 
         const response = validateResponseOptions<CommandDefer>(
@@ -240,7 +240,7 @@ export const defineCommand = <
     Result = NoResolve,
 >(
     options: {
-        command: Data;
+        data: Data;
         defer?: CommandDefer;
         ephemeral?: boolean;
         input?: HandlerInput<

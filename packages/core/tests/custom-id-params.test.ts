@@ -138,7 +138,7 @@ describe("button params routing", () => {
     test("exact literal IDs win and keep their own routing", () => {
         const registry = new ButtonRegistry();
         const literal = defineButton({
-            template: {
+            data: {
                 type: ComponentType.Button,
                 style: ButtonStyle.Primary,
                 customId: "todo.done:1:2:3",

@@ -125,7 +125,7 @@ test("command context gets a correlated logger and completion timing", async t =
 
     t.after(() => client.destroy());
     const LoggedCommand = defineCommand({
-        command: {
+        data: {
             name: "ping",
             description: "Ping",
         },
@@ -170,7 +170,7 @@ test("errors stay visible at error level and users still receive error responses
 
     t.after(() => client.destroy());
     const BrokenCommand = defineCommand({
-        command: {
+        data: {
             name: "ping",
             description: "Ping",
         },

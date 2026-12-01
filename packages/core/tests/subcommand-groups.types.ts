@@ -35,7 +35,7 @@ export const subcommandGroupContracts = (
         "view",
         "settings",
     ) satisfies Subcommand | undefined;
-    group.command satisfies SubcommandGroupData;
+    group.data satisfies SubcommandGroupData;
     group.compose(
         "settings",
         Object.freeze([leaf]),
@@ -49,7 +49,7 @@ export const subcommandGroupContracts = (
     // @ts-expect-error Groups are not executable leaves.
     group satisfies Subcommand;
     // @ts-expect-error Group declarations cannot be replaced.
-    group.command = { description: "Replaced" };
+    group.data = { description: "Replaced" };
     // @ts-expect-error Group guards are readonly.
     group.guards.push(ownerOnly);
     // @ts-expect-error Group collections cannot be replaced.
@@ -58,7 +58,7 @@ export const subcommandGroupContracts = (
     registry.resolve("ticket", ApplicationCommandType.User, "view", "settings");
 
     const Settings = defineSubcommandGroup({
-        command: { description: "Settings" },
+        data: { description: "Settings" },
         guards: [
             ctx => {
                 exactType<CommandContext>()(ctx);
@@ -73,14 +73,14 @@ export const subcommandGroupContracts = (
         ],
     });
     const WithInlineOptions = defineSubcommandGroup({
-        command: {
+        data: {
             description: "Settings",
             // @ts-expect-error Groups cannot declare children inline.
             options: [],
         },
     });
     const WithType = defineSubcommandGroup({
-        command: {
+        data: {
             description: "Settings",
             // @ts-expect-error Group declarations omit type.
             type: ApplicationCommandOptionType.SubcommandGroup,

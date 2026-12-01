@@ -38,7 +38,7 @@ import {
 // ---------------------------------------------------------------------------
 
 export const fullCommand = defineCommand({
-    command: {
+    data: {
         name: "search",
         description: "Search everything",
         options: [
@@ -178,7 +178,7 @@ export const fullCommand = defineCommand({
 });
 
 export const optionlessCommand = defineCommand({
-    command: {
+    data: {
         name: "ping",
         description: "Pong",
     },
@@ -189,7 +189,7 @@ export const optionlessCommand = defineCommand({
 });
 
 export const subcommandTyped = defineSubcommand({
-    command: {
+    data: {
         name: "create",
         description: "Create a todo",
         options: [
@@ -213,33 +213,33 @@ export const subcommandTyped = defineSubcommand({
 
 export const parentAndGroup = [
     defineParentCommand({
-        command: { description: "Tools" },
+        data: { description: "Tools" },
     }),
     defineParentCommand({
-        command: { name: "tools", description: "Tools" },
+        data: { name: "tools", description: "Tools" },
     }),
     defineSubcommandGroup({
-        command: { description: "Diagnostics" },
+        data: { description: "Diagnostics" },
     }),
     defineSubcommandGroup({
-        command: { name: "diagnostics", description: "Diagnostics" },
+        data: { name: "diagnostics", description: "Diagnostics" },
     }),
     defineParentCommand({
-        command: {
+        data: {
             description: "Bad",
             // @ts-expect-error Parent commands cannot declare options inline.
             options: [],
         },
     }),
     defineSubcommandGroup({
-        command: {
+        data: {
             description: "Bad",
             // @ts-expect-error Subcommand groups cannot declare options inline.
             options: [],
         },
     }),
     defineSubcommand({
-        command: {
+        data: {
             name: "bad",
             description: "Bad",
             // @ts-expect-error Subcommands omit type.
@@ -261,7 +261,7 @@ const ticketParams = defineParams({
 
 export const buttonTemplates = [
     defineButton({
-        template: {
+        data: {
             type: ComponentType.Button,
             customId: "profile.refresh",
             style: ButtonStyle.Primary,
@@ -270,7 +270,7 @@ export const buttonTemplates = [
         run: () => {},
     }),
     defineButton({
-        template: {
+        data: {
             type: ComponentType.Button,
             custom_id: "raw.refresh",
             style: ButtonStyle.Secondary,
@@ -280,7 +280,7 @@ export const buttonTemplates = [
     }),
     defineButton({
         params: ticketParams,
-        template: {
+        data: {
             type: ComponentType.Button,
             style: ButtonStyle.Danger,
             label: "Close",
@@ -289,7 +289,7 @@ export const buttonTemplates = [
     }),
     defineButton({
         params: ticketParams,
-        template: {
+        data: {
             type: ComponentType.Button,
             // @ts-expect-error Params templates omit customId.
             customId: "ticket.close",
@@ -299,7 +299,7 @@ export const buttonTemplates = [
         run: () => {},
     }),
     defineButton({
-        template: {
+        data: {
             type: ComponentType.Button,
             customId: "bad.link",
             // @ts-expect-error Button templates must be interactive, not link buttons.
@@ -316,7 +316,7 @@ export const buttonTemplates = [
 
 export const selectTemplates = [
     defineSelectMenu({
-        template: {
+        data: {
             type: ComponentType.StringSelect,
             customId: "colour.choose",
             options: [
@@ -330,7 +330,7 @@ export const selectTemplates = [
     }),
     defineSelectMenu({
         params: ticketParams,
-        template: {
+        data: {
             type: ComponentType.StringSelect,
             options: [
                 { label: "Low", value: "low" },
@@ -343,7 +343,7 @@ export const selectTemplates = [
     }),
     // Raw API template (such as JSX output) works without typed ctx.values.
     defineSelectMenu({
-        template: {
+        data: {
             type: ComponentType.StringSelect,
             custom_id: "jsx.priority",
             options: [{ label: "Low", value: "low" }],
@@ -355,7 +355,7 @@ export const selectTemplates = [
     }),
     // Entity select template infers interaction type and omits ctx.values.
     defineSelectMenu({
-        template: {
+        data: {
             type: ComponentType.UserSelect,
             customId: "user.choose",
         },
@@ -368,7 +368,7 @@ export const selectTemplates = [
     defineSelectMenu({
         componentType: ComponentType.StringSelect,
         // @ts-expect-error Select menus with a template must omit componentType.
-        template: {
+        data: {
             type: ComponentType.StringSelect,
             customId: "duplicate.kind",
             options: [{ label: "A", value: "a" }],
@@ -388,7 +388,7 @@ export const selectTemplates = [
 
 export const modalTemplates = [
     defineModal({
-        template: {
+        data: {
             customId: "ticket.full",
             title: "Full form",
             components: [
@@ -496,7 +496,7 @@ export const modalTemplates = [
     // Params modal template omits customId and still types ctx.values.
     defineModal({
         params: ticketParams,
-        template: {
+        data: {
             title: "Rename ticket",
             components: [
                 {
@@ -516,7 +516,7 @@ export const modalTemplates = [
     }),
     // Raw API modal template works without typed ctx.values.
     defineModal({
-        template: {
+        data: {
             custom_id: "raw.modal",
             title: "Raw",
             components: [
@@ -540,7 +540,7 @@ export const modalTemplates = [
     defineModal({
         params: ticketParams,
         // @ts-expect-error Params modal templates omit customId.
-        template: {
+        data: {
             customId: "ticket.close",
             title: "Bad",
             components: [],

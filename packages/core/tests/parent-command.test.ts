@@ -22,7 +22,7 @@ const createParent = (
     guards?: readonly GuardProvider<CommandContext>[],
 ) =>
     defineParentCommand({
-        command,
+        data: command,
         ...(guards === undefined ? {} : { guards }),
     });
 
@@ -31,7 +31,7 @@ const createLeaf = (
     guards?: readonly GuardProvider<CommandContext>[],
 ) =>
     defineSubcommand({
-        command,
+        data: command,
         ...(guards === undefined ? {} : { guards }),
         run: async () => {},
     });
@@ -50,7 +50,7 @@ test("parent serialization validates composed declarations without mutating the 
     const leaf = createLeaf({ name: "invalid", description: "" });
 
     assert.throws(() => parent.serialize("tools", [leaf]));
-    assert.equal("options" in parent.command, false);
+    assert.equal("options" in parent.data, false);
 });
 
 test("parents and leaves retain plain declarations and separate executable roles", () => {
@@ -59,8 +59,8 @@ test("parents and leaves retain plain declarations and separate executable roles
     const parent = createParent(parentData);
     const leaf = createLeaf(leafData);
 
-    assert.equal(parent.command, parentData);
-    assert.equal(leaf.command, leafData);
+    assert.equal(parent.data, parentData);
+    assert.equal(leaf.data, leafData);
     assert.equal("run" in parent, false);
     assert.equal("commandType" in leaf, false);
     assert.equal("serialize" in leaf, false);
@@ -168,7 +168,7 @@ for (const [name, options] of Object.entries(manualOptions)) {
 
     test(`parent rejects manual ${name} options attached after it's defined`, () => {
         const parent = createParent();
-        (parent.command as Record<string, unknown>).options = options;
+        (parent.data as Record<string, unknown>).options = options;
 
         assert.throws(() => parent.serialize("tools", [createLeaf()]));
     });
@@ -240,15 +240,15 @@ test("parent accepts a matching explicit name and rejects a mismatched name", ()
 
     const mismatched = createParent({ name: "other", description: "Tools" });
     assert.throws(() => mismatched.serialize("tools", [createLeaf()]));
-    assert.equal(mismatched.command.name, "other");
-    assert.equal("options" in mismatched.command, false);
+    assert.equal(mismatched.data.name, "other");
+    assert.equal("options" in mismatched.data, false);
 });
 
 test("parent rejects an empty discovered child list", () => {
     const parent = createParent();
 
     assert.throws(() => parent.serialize("tools", []));
-    assert.equal("options" in parent.command, false);
+    assert.equal("options" in parent.data, false);
 });
 
 test("repeated parent serialization uses only the current discovered children", () => {
@@ -258,7 +258,7 @@ test("repeated parent serialization uses only the current discovered children", 
     const children = Object.freeze([first, second]);
     const firstPayload = parent.serialize("tools", children);
 
-    assert.equal("options" in parent.command, false);
+    assert.equal("options" in parent.data, false);
     assert.deepEqual(parent.serialize("tools", children), firstPayload);
     assert.deepEqual(parent.serialize("tools", [second]).options, [
         {
@@ -271,7 +271,7 @@ test("repeated parent serialization uses only the current discovered children", 
         firstPayload.options?.map(option => option.name),
         ["ping", "echo"],
     );
-    assert.equal("options" in parent.command, false);
+    assert.equal("options" in parent.data, false);
 });
 
 test("validation failure leaves the parent untouched and allows a corrected retry", () => {
@@ -280,7 +280,7 @@ test("validation failure leaves the parent untouched and allows a corrected retr
     const broken = createLeaf(brokenData);
 
     assert.throws(() => parent.serialize("tools", [createLeaf(), broken]));
-    assert.equal("options" in parent.command, false);
+    assert.equal("options" in parent.data, false);
     brokenData.description = "Fixed";
     assert.deepEqual(parent.serialize("tools", [broken]).options, [
         {
@@ -289,7 +289,7 @@ test("validation failure leaves the parent untouched and allows a corrected retr
             description: "Fixed",
         },
     ]);
-    assert.equal("options" in parent.command, false);
+    assert.equal("options" in parent.data, false);
 });
 
 for (const [name, create] of [

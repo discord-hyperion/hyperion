@@ -233,7 +233,7 @@ export type ModalHandlerOptions<Spec extends ModalSpec = EmptySpec> = {
     RouteOptions<SpecParams<Spec>, ModalTemplate, ParamsModalTemplate>;
 
 export class ModalHandler<Spec extends ModalSpec = EmptySpec> {
-    readonly template: AnyModalTemplate | undefined;
+    readonly data: AnyModalTemplate | undefined;
     readonly hasTypedValues: boolean;
     readonly params: ParamsDefinition | undefined;
     /** The exact custom ID, or the route for a params handler. */
@@ -250,7 +250,7 @@ export class ModalHandler<Spec extends ModalSpec = EmptySpec> {
     readonly #run: (ctx: never) => HandlerResult;
 
     constructor(options: ModalHandlerOptions<Spec> & { run: ModalRun<Spec> }) {
-        const template = options.template as Template | undefined;
+        const template = options.data as Template | undefined;
 
         this.params = validateParams(options.params);
         this.customId = handlerCustomId(
@@ -259,7 +259,7 @@ export class ModalHandler<Spec extends ModalSpec = EmptySpec> {
             this.params,
             template,
         );
-        this.template = options.template;
+        this.data = options.data;
         this.hasTypedValues =
             template !== undefined && hasCamelCaseControls(template);
 

@@ -12,7 +12,7 @@ import {
 export default defineCommand({
     // No defaultMemberPermissions here, so members without the
     // permission still see the command and the guard's reply can be tried.
-    command: {
+    data: {
         name: "purge",
         description: "Delete recent messages in this channel.",
         contexts: [InteractionContextType.Guild],

@@ -78,7 +78,7 @@ Pass `params` to `defineButton()`, `defineSelectMenu()`, or `defineModal()`. Whe
 ```ts fragment
 export default defineButton({
     params: closeTicketId,
-    template: {
+    data: {
         type: ComponentType.Button,
         style: ButtonStyle.Danger,
         label: "Close",

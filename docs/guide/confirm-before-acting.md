@@ -20,12 +20,12 @@ Add a confirmation button to a `/todo delete` command so nothing is deleted unti
    });
    ```
 
-2. Add the button handler in the same file, using `template` (without `customId`) for the confirmation button and `paramOwner("owner")` to reject other users:
+2. Add the button handler in the same file, using a template in `data` (without `customId`) for the confirmation button and `paramOwner("owner")` to reject other users:
 
    ```ts fragment
    export default defineButton({
        params: deleteTodoId,
-       template: {
+       data: {
            type: ComponentType.Button,
            style: ButtonStyle.Danger,
            label: "Delete",

@@ -180,7 +180,7 @@ for (const kind of componentKinds) {
                 `
         import { defineCommand } from ${JSON.stringify(new URL("../src/commands/command.ts", import.meta.url).href)};
         export default defineCommand({
-            command: { name: "ping", description: "Ping" },
+            data: { name: "ping", description: "Ping" },
             async run() {},
         })
     `,

@@ -75,7 +75,7 @@ test("ctx.reply() sends an ephemeral initial response by default and follows up 
     client.commands.set(
         "ping",
         defineCommand({
-            command: pingCommand(),
+            data: pingCommand(),
             run: async ctx => {
                 messages.push(await ctx.reply("First"));
                 messages.push(await ctx.reply("Second"));
@@ -118,7 +118,7 @@ test("ctx.reply() fills a pending reply deferral with editReply and follows up a
     client.commands.set(
         "ping",
         defineCommand({
-            command: pingCommand(),
+            data: pingCommand(),
             defer: true,
             run: async ctx => {
                 messages.push(await ctx.reply("Initial"));
@@ -166,7 +166,7 @@ test("ctx.reply() follows up after a direct editReply or reply without replacing
     client.commands.set(
         "ping",
         defineCommand({
-            command: pingCommand(),
+            data: pingCommand(),
             defer: true,
             run: async ctx => {
                 await ctx.interaction.editReply("Direct edit");
@@ -188,7 +188,7 @@ test("ctx.reply() follows up after a direct editReply or reply without replacing
     client.commands.set(
         "ping",
         defineCommand({
-            command: pingCommand(),
+            data: pingCommand(),
             run: async ctx => {
                 await ctx.interaction.reply("Direct reply");
                 await ctx.reply("After direct reply");
@@ -274,7 +274,7 @@ test("concurrent ctx.reply() calls serialize into one initial response followed 
     client.commands.set(
         "ping",
         defineCommand({
-            command: pingCommand(),
+            data: pingCommand(),
             run: async ctx => {
                 const pending = Promise.all([
                     ctx.reply("First"),
@@ -335,7 +335,7 @@ test("a failed queued ctx.reply() does not block later calls", async t => {
     client.commands.set(
         "ping",
         defineCommand({
-            command: pingCommand(),
+            data: pingCommand(),
             defer: true,
             run: async ctx => {
                 const first = ctx
@@ -370,7 +370,7 @@ test("ephemeral visibility conflicts throw only when a reply deferral fixed the 
         client.commands.set(
             "ping",
             defineCommand({
-                command: pingCommand(),
+                data: pingCommand(),
                 defer: true,
                 ephemeral: deferredEphemeral,
                 run: async ctx => {
@@ -426,7 +426,7 @@ test("handler ephemeral: false defers publicly and defaults responses to public"
     client.commands.set(
         "ping",
         defineCommand({
-            command: pingCommand(),
+            data: pingCommand(),
             defer: true,
             ephemeral: false,
             run: async ctx => {
@@ -552,7 +552,7 @@ test("ctx.reply() detects every layout component type, passes through other flag
         client.commands.set(
             "ping",
             defineCommand({
-                command: pingCommand(),
+                data: pingCommand(),
                 ephemeral: false,
                 run: async ctx => {
                     await ctx.reply({
@@ -595,7 +595,7 @@ test("ctx.reply() detects every layout component type, passes through other flag
     client.commands.set(
         "ping",
         defineCommand({
-            command: pingCommand(),
+            data: pingCommand(),
             run: async ctx => {
                 await ctx.reply({
                     content: "Normal",
@@ -621,7 +621,7 @@ test("ctx.reply() detects every layout component type, passes through other flag
     client.commands.set(
         "ping",
         defineCommand({
-            command: pingCommand(),
+            data: pingCommand(),
             run: async ctx => {
                 await ctx.reply({
                     components: [actionRow],
@@ -650,7 +650,7 @@ test("ctx.reply() sets IsComponentsV2 on editReply for deferred layout messages"
     client.commands.set(
         "ping",
         defineCommand({
-            command: pingCommand(),
+            data: pingCommand(),
             defer: true,
             run: async ctx => {
                 await ctx.reply({ components: [display] });
@@ -673,7 +673,7 @@ test("ctx.reply() rejects Ephemeral in flags at runtime", async t => {
     client.commands.set(
         "ping",
         defineCommand({
-            command: pingCommand(),
+            data: pingCommand(),
             run: async ctx => {
                 await ctx.reply({
                     content: "Nope",
@@ -699,7 +699,7 @@ test("handler-level defer and ephemeral validate on all executable handlers and 
     const { client, dispatcher } = await createTestClient(t);
 
     const userCmd = defineCommand({
-        command: { type: ApplicationCommandType.User, name: "Inspect" },
+        data: { type: ApplicationCommandType.User, name: "Inspect" },
         defer: true,
         ephemeral: false,
         run: async ctx => {
@@ -727,7 +727,7 @@ test("handler-level defer and ephemeral validate on all executable handlers and 
     assert.throws(
         () =>
             defineCommand({
-                command: pingCommand(),
+                data: pingCommand(),
                 // @ts-expect-error Commands cannot defer with "update".
                 defer: "update",
                 run: () => {},
@@ -737,7 +737,7 @@ test("handler-level defer and ephemeral validate on all executable handlers and 
     assert.throws(
         () =>
             defineSubcommand({
-                command: { name: "sub", description: "Sub" },
+                data: { name: "sub", description: "Sub" },
                 // @ts-expect-error Subcommands cannot defer with "update".
                 defer: "update",
                 run: () => {},
@@ -767,10 +767,10 @@ test("handler-level defer and ephemeral validate on all executable handlers and 
     );
 
     const parent = defineParentCommand({
-        command: { name: "parent", description: "Parent" },
+        data: { name: "parent", description: "Parent" },
     });
     const group = defineSubcommandGroup({
-        command: { name: "group", description: "Group" },
+        data: { name: "group", description: "Group" },
     });
     assert.equal("defer" in parent, false);
     assert.equal("ephemeral" in parent, false);
@@ -792,7 +792,7 @@ test("ctx.reply() works inside guard run() and onFail() and defers only after gu
     client.commands.set(
         "ping",
         defineCommand({
-            command: pingCommand(),
+            data: pingCommand(),
             defer: true,
             guards: [guard],
             run: () => assert.fail("Handler must not run"),
@@ -847,7 +847,7 @@ test("errorResponse hook handles unavailable, rejected, and failed invocations w
     client.commands.set(
         "public-guarded",
         defineCommand({
-            command: { name: "public-guarded", description: "Guarded" },
+            data: { name: "public-guarded", description: "Guarded" },
             ephemeral: false,
             guards: [deny],
             run: () => {},
@@ -868,7 +868,7 @@ test("errorResponse hook handles unavailable, rejected, and failed invocations w
     client.commands.set(
         "public-fails",
         defineCommand({
-            command: { name: "public-fails", description: "Fails" },
+            data: { name: "public-fails", description: "Fails" },
             ephemeral: false,
             run: () => {
                 throw boom;
@@ -931,7 +931,7 @@ test("errorResponse hook handles unavailable, rejected, and failed invocations w
     client.commands.set(
         "public-deferred-fail",
         defineCommand({
-            command: {
+            data: {
                 name: "public-deferred-fail",
                 description: "Deferred fail",
             },
@@ -1015,7 +1015,7 @@ test("guard onFail wins over errorResponse hook", async t => {
     client.commands.set(
         "ping",
         defineCommand({
-            command: pingCommand(),
+            data: pingCommand(),
             guards: [guard],
             run: () => {},
         }),
@@ -1043,7 +1043,7 @@ test("if errorResponse throws, Hyperion logs and sends the built-in response; if
     client.commands.set(
         "ping",
         defineCommand({
-            command: pingCommand(),
+            data: pingCommand(),
             run: () => {
                 throw new Error("Handler crashed");
             },

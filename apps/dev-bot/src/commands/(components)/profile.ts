@@ -2,7 +2,7 @@ import { defineCommand } from "@hyperion-js/core";
 import { ButtonStyle, ComponentType } from "discord.js";
 
 export default defineCommand({
-    command: {
+    data: {
         name: "profile",
         description: "Try a button that fetches fresh profile data.",
     },

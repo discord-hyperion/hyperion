@@ -4,7 +4,7 @@ import { cooldowns } from "../../database.ts";
 const durationMs = 10_000;
 
 export default defineSubcommand({
-    command: {
+    data: {
         name: "sqlite",
         description:
             "Try a 10-second cooldown stored in SQLite, which survives restarts.",

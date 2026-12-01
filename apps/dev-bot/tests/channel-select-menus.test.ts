@@ -81,7 +81,7 @@ for (const [label, ids, expected] of [
         }
 
         const template = structuredClone(
-            client.selectMenus.get("channel.choose")?.template,
+            client.selectMenus.get("channel.choose")?.data,
         );
         await dispatcher.dispatch(fixture.interaction);
 
@@ -91,7 +91,7 @@ for (const [label, ids, expected] of [
         });
         assert.equal(fixture.reply.mock.callCount(), 0);
         assert.deepEqual(
-            client.selectMenus.get("channel.choose")?.template,
+            client.selectMenus.get("channel.choose")?.data,
             template,
         );
     });

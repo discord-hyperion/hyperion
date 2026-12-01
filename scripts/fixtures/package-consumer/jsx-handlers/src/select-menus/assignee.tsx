@@ -8,7 +8,7 @@ import {
 import { ComponentType } from "discord.js";
 
 export default defineSelectMenu({
-    template: renderUserSelect(
+    data: renderUserSelect(
         <UserSelect customId="consumer.assignee" maxValues={1} />,
     ),
     run: async ctx => {
@@ -22,6 +22,6 @@ export const duplicateComponentType = () =>
     defineSelectMenu({
         // @ts-expect-error Templated select menus take their kind from template.type.
         componentType: ComponentType.UserSelect,
-        template: renderRoleSelect(<RoleSelect customId="consumer.assignee" />),
+        data: renderRoleSelect(<RoleSelect customId="consumer.assignee" />),
         run: async () => {},
     });

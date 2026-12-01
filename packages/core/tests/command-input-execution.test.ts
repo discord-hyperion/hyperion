@@ -58,7 +58,7 @@ const inputCommand = (
     defer = false,
 ) =>
     defineCommand({
-        command,
+        data: command,
         defer,
         guards,
         // An erased definition stands in for whatever input a case tests.
@@ -520,21 +520,21 @@ test("grouped subcommands run inherited guards before their own input pipeline",
     await writeFile(
         path.join(directory, "../index.mjs"),
         `${common} import {defineParentCommand} from ${entry}; export default defineParentCommand({
-            command:{description:'Tools'}, guards:[check('parent')],
+            data:{description:'Tools'}, guards:[check('parent')],
         })`,
     );
 
     await writeFile(
         path.join(directory, "index.mjs"),
         `${common} import {defineSubcommandGroup} from ${entry}; export default defineSubcommandGroup({
-            command:{description:'Items'}, guards:[check('group')],
+            data:{description:'Items'}, guards:[check('group')],
         })`,
     );
 
     await writeFile(
         path.join(directory, "todo.mjs"),
         `${common} import {defineSubcommand} from ${entry}; import {ApplicationCommandOptionType} from ${discordModule}; export default defineSubcommand({
-            command:{name:'todo',description:'Todo',options:[{type:ApplicationCommandOptionType.String,name:'todo',description:'ID'}]}, guards:[check('leaf')], input:{resolve:value=>{order.push('resolver');return {todo:{id:value.todo}};}, schema:{'~standard':{version:1,vendor:'test',validate:value=>{order.push('schema');return {value};}}}},
+            data:{name:'todo',description:'Todo',options:[{type:ApplicationCommandOptionType.String,name:'todo',description:'ID'}]}, guards:[check('leaf')], input:{resolve:value=>{order.push('resolver');return {todo:{id:value.todo}};}, schema:{'~standard':{version:1,vendor:'test',validate:value=>{order.push('schema');return {value};}}}},
             async run(ctx) { order.push('handler'); await ctx.interaction.reply(JSON.stringify(ctx.input)); },
         })`,
     );
@@ -568,7 +568,7 @@ test("schema-free commands keep the original context and do not extract options"
     const { client, dispatcher } = await createTestClient(t);
     let guarded: CommandContext | undefined;
     const PlainCommand = defineCommand({
-        command: {
+        data: {
             name: "test",
             description: "Plain",
         },
@@ -800,7 +800,7 @@ test("defineInput infers a concrete handler's output without running callbacks d
     const input = defineInput({ schema: typedSchema, resolve });
 
     const DefinedCommand = defineCommand({
-        command: {
+        data: {
             name: "test",
             description: "Test",
             options: [

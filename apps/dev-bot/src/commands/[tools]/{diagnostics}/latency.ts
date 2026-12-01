@@ -1,7 +1,7 @@
 import { defineSubcommand } from "@hyperion-js/core";
 
 export default defineSubcommand({
-    command: {
+    data: {
         name: "latency",
         description: "Show the bot's gateway heartbeat latency",
     },

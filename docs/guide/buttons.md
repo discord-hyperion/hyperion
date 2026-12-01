@@ -12,7 +12,7 @@ import { defineButton } from "@hyperion-js/core";
 import { ButtonStyle, ComponentType } from "discord.js";
 
 export default defineButton({
-    template: {
+    data: {
         type: ComponentType.Button,
         style: ButtonStyle.Primary,
         customId: "profile.refresh",
@@ -24,11 +24,11 @@ export default defineButton({
 });
 ```
 
-The `template` holds plain discord.js or Discord API button data. Commands copy this template when sending the button, and Hyperion routes clicks matching its custom ID to this handler.
+The handler's `data` is its template: plain discord.js or Discord API button data. Commands copy this template when sending the button, and Hyperion routes clicks matching its custom ID to this handler.
 
 | Option      | Purpose                                                                                      |
 | ----------- | -------------------------------------------------------------------------------------------- |
-| `template`  | Optional button template. Its custom ID becomes the handler's custom ID (omit for `params`). |
+| `data`      | Optional button template. Its custom ID becomes the handler's custom ID (omit for `params`). |
 | `customId`  | Fixed custom ID to match when you do not provide a template.                                 |
 | `params`    | Typed parameter definition for dynamic custom IDs. See [Data in custom IDs](custom-ids.md).  |
 | `defer`     | Optional automatic `deferReply()` (`true`) or `deferUpdate()` (`"update"`) after guards.     |
@@ -36,13 +36,13 @@ The `template` holds plain discord.js or Discord API button data. Commands copy 
 | `guards`    | Checks that run before `run()`. See [Guards](guards.md).                                     |
 | `run`       | Function executed on each click.                                                             |
 
-Use `template` when the button's appearance is reusable so callers get consistent copies from `build()`. Use `customId` when callers construct the button inline (for example with [JSX](jsx/with-hyperion.md) or per-message layouts) and only need routing.
+Use `data` when the button's appearance is reusable so callers get consistent copies from `build()`. Use `customId` when callers construct the button inline (for example with [JSX](jsx/with-hyperion.md) or per-message layouts) and only need routing.
 
-Provide the custom ID in one place only: TypeScript and startup validation reject a handler that sets both `template` and `customId`, and a `params` template must omit `customId`. Link and premium buttons do not send interactions and cannot be used as templates. Fixed-ID handlers match only the exact custom ID (no prefixes, wildcards, or regex), and unmatched clicks are ignored so your own collectors still work (see [Unmatched interactions](how-hyperion-works.md#unmatched-interactions)).
+Provide the custom ID in one place only: TypeScript and startup validation reject a handler that sets both `data` and `customId`, and a `params` template must omit `customId`. Link and premium buttons do not send interactions and cannot be used as templates. Fixed-ID handlers match only the exact custom ID (no prefixes, wildcards, or regex), and unmatched clicks are ignored so your own collectors still work (see [Unmatched interactions](how-hyperion-works.md#unmatched-interactions)).
 
 ## Sending the button
 
-A handler's `template` is a single shared object. Calling `ctx.client.buttons.build()` returns a fresh Discord API copy you can customize per message:
+A handler's template in `data` is a single shared object. Calling `ctx.client.buttons.build()` returns a fresh Discord API copy you can customize per message:
 
 ```text
 Handler template (shared, stays unchanged)
@@ -74,7 +74,7 @@ Always call `build()` to get a new copy before editing a button on click. Assign
 
 ```ts fragment
 const refresh = defineButton({
-    template: refreshButton,
+    data: refreshButton,
     run: async ctx => {
         const button = {
             ...ctx.client.buttons.build(refresh.customId),
@@ -103,7 +103,7 @@ When many messages share the same kind of button, such as a Close button on ever
 
 ```ts fragment
 export default defineButton({
-    template: refreshButton,
+    data: refreshButton,
     guards: [ownerOnly],
     run: async ctx => {
         await ctx.interaction.update({ content: "Refreshed!" });

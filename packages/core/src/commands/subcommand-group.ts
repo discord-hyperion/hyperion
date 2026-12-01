@@ -19,18 +19,18 @@ export type SubcommandGroupData = Omit<
 };
 
 export type SubcommandGroupOptions = {
-    command: SubcommandGroupData;
+    data: SubcommandGroupData;
     guards?: readonly GuardProvider<CommandContext>[];
 };
 
 export class SubcommandGroup {
-    readonly command: SubcommandGroupData;
+    readonly data: SubcommandGroupData;
     readonly guards: readonly GuardProvider<CommandContext>[];
 
     constructor(options: SubcommandGroupOptions) {
-        assertPlainDeclaration(options.command, "Subcommand group data");
+        assertPlainDeclaration(options.data, "Subcommand group data");
 
-        const raw = options.command as Record<string, unknown>;
+        const raw = options.data as Record<string, unknown>;
 
         if (raw.type !== undefined) {
             throw new TypeError(
@@ -44,7 +44,7 @@ export class SubcommandGroup {
             );
         }
 
-        this.command = options.command;
+        this.data = options.data;
         this.guards = freezeGuards("Command", options.guards);
     }
 
@@ -52,7 +52,7 @@ export class SubcommandGroup {
         name: string,
         subcommands: readonly Subcommand[],
     ): ApplicationCommandSubGroupData {
-        const raw = this.command as Record<string, unknown>;
+        const raw = this.data as Record<string, unknown>;
 
         if (raw.options !== undefined) {
             throw new TypeError(
@@ -60,9 +60,9 @@ export class SubcommandGroup {
             );
         }
 
-        if (this.command.name !== undefined && this.command.name !== name) {
+        if (this.data.name !== undefined && this.data.name !== name) {
             throw new TypeError(
-                `Group command name "${this.command.name}" must match folder name "${name}".`,
+                `Group command name "${this.data.name}" must match folder name "${name}".`,
             );
         }
 
@@ -73,11 +73,11 @@ export class SubcommandGroup {
         }
 
         return {
-            ...this.command,
+            ...this.data,
             name,
             type: ApplicationCommandOptionType.SubcommandGroup,
             options: subcommands.map(subcommand => ({
-                ...subcommand.command,
+                ...subcommand.data,
                 type: ApplicationCommandOptionType.Subcommand,
             })),
         };

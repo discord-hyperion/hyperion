@@ -56,7 +56,7 @@ export const inferredInputContracts = (
     passthrough satisfies CommandInputOptions<RawSchema>;
 
     const TodoCommand = defineCommand({
-        command: { name: "todo", description: "Todo" },
+        data: { name: "todo", description: "Todo" },
         input,
         guards: [
             ctx => {
@@ -94,7 +94,7 @@ export const inferredInputContracts = (
     });
 
     const TodoSubcommand = defineSubcommand({
-        command: { name: "todo", description: "Todo" },
+        data: { name: "todo", description: "Todo" },
         input,
         run: async ctx => {
             const [issues, value] = ctx.input;
@@ -107,28 +107,28 @@ export const inferredInputContracts = (
     registry.set("todo", TodoCommand);
     registry.set("tools todo", TodoSubcommand);
     ({
-        command: { name: "todo", description: "Todo" },
+        data: { name: "todo", description: "Todo" },
         input,
     }) satisfies CommandOptions<typeof input>;
     ({
-        command: { name: "todo", description: "Todo" },
+        data: { name: "todo", description: "Todo" },
         input,
     }) satisfies SubcommandOptions<typeof input>;
-    const missingInput = { command: { name: "todo", description: "Todo" } };
+    const missingInput = { data: { name: "todo", description: "Todo" } };
     // @ts-expect-error A typed definition requires the input object.
     missingInput satisfies CommandOptions<typeof input>;
     ({
-        command: { name: "todo", description: "Todo" },
+        data: { name: "todo", description: "Todo" },
         // @ts-expect-error Schema-free commands cannot configure input.
         input,
     }) satisfies CommandOptions;
     ({
         // @ts-expect-error Input definitions describe chat-input commands.
-        command: { name: "Inspect", type: ApplicationCommandType.User },
+        data: { name: "Inspect", type: ApplicationCommandType.User },
         input,
     }) satisfies CommandOptions<typeof input>;
     ({
-        command: { name: "Inspect", type: ApplicationCommandType.User },
+        data: { name: "Inspect", type: ApplicationCommandType.User },
         // @ts-expect-error Context-menu commands do not accept input definitions.
         input,
     }) satisfies CommandOptions<ApplicationCommandType.User>;

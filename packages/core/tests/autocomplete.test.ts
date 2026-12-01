@@ -24,7 +24,7 @@ const testCommand = (
     run: (ctx: CommandContext) => Promise<void> = async () => {},
 ) =>
     defineCommand({
-        command: {
+        data: {
             name: "search",
             description: "Test autocomplete",
             options: [
@@ -122,7 +122,7 @@ for (const missing of ["command", "hook", "response"]) {
 
         if (missing === "hook") {
             const NoAutocomplete = defineCommand({
-                command: {
+                data: {
                     name: "search",
                     description: "No hook",
                 },
@@ -367,7 +367,7 @@ test("malformed optional autocomplete hooks retain source context and the previo
         `
         import { defineCommand } from ${JSON.stringify(commandModule)};
         export default defineCommand({
-            command: { name: "broken", description: "Broken" },
+            data: { name: "broken", description: "Broken" },
             autocomplete: 42,
             async run() {},
         });

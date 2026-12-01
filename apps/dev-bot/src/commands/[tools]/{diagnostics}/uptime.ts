@@ -1,7 +1,7 @@
 import { defineSubcommand } from "@hyperion-js/core";
 
 export default defineSubcommand({
-    command: {
+    data: {
         name: "uptime",
         description: "Show how long this process has been running",
     },

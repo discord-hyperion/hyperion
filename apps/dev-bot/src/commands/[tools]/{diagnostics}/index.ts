@@ -1,7 +1,7 @@
 import { defineSubcommandGroup } from "@hyperion-js/core";
 
 export default defineSubcommandGroup({
-    command: {
+    data: {
         description: "Check the development bot's runtime",
     },
 });

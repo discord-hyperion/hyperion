@@ -42,7 +42,7 @@ const testButton = (
     guards: readonly GuardProvider<ButtonContext>[] = [],
 ) =>
     defineButton({
-        template: {
+        data: {
             type: ComponentType.Button,
             style: ButtonStyle.Primary,
             customId: "refresh",

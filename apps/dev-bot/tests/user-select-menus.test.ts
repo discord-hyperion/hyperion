@@ -51,7 +51,7 @@ test("development user command and filesystem menu complete the selection flow",
 
     const fixture = interaction();
     const template = structuredClone(
-        client.selectMenus.get("user.choose")?.template,
+        client.selectMenus.get("user.choose")?.data,
     );
     await dispatcher.dispatch(fixture.interaction);
 
@@ -60,5 +60,5 @@ test("development user command and filesystem menu complete the selection flow",
         allowedMentions: { parse: [] },
     });
     assert.equal(fixture.reply.mock.callCount(), 0);
-    assert.deepEqual(client.selectMenus.get("user.choose")?.template, template);
+    assert.deepEqual(client.selectMenus.get("user.choose")?.data, template);
 });

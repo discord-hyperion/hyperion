@@ -3,7 +3,7 @@ import { renderModal } from "@hyperion-js/jsx";
 import { TodoForm } from "../../views/todo-form.tsx";
 
 export default defineSubcommand({
-    command: {
+    data: {
         name: "modal",
         description: "Open a personalized JSX todo form.",
     },

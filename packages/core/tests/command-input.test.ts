@@ -28,7 +28,7 @@ const handlers = [
         "defineCommand",
         (input: Input) =>
             defineCommand({
-                command: {
+                data: {
                     name: "todo",
                     description: "Todo",
                     options: [
@@ -47,7 +47,7 @@ const handlers = [
         "defineSubcommand",
         (input: Input) =>
             defineSubcommand({
-                command: {
+                data: {
                     name: "todo",
                     description: "Todo",
                     options: [
@@ -145,7 +145,7 @@ test("context-menu commands reject input configuration at runtime", () => {
     assert.throws(
         () =>
             defineCommand({
-                command: {
+                data: {
                     type: ApplicationCommandType.User,
                     name: "Inspect",
                 },

@@ -2,7 +2,7 @@ import { defineSelectMenu } from "@hyperion-js/core";
 import { renderUserSelect, UserSelect } from "@hyperion-js/jsx";
 
 export default defineSelectMenu({
-    template: renderUserSelect(
+    data: renderUserSelect(
         <UserSelect
             customId="user.choose"
             placeholder="Choose a user"

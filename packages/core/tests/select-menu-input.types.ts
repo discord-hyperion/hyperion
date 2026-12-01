@@ -100,7 +100,7 @@ export const specContracts = (plain: SelectMenuContext) => {
     type _ButtonInput = ButtonContext<{ input: typeof priority }>;
     const both = {
         customId: "todo.priority",
-        template: {
+        data: {
             type: ComponentType.StringSelect as const,
             customId: "todo.priority",
             options: [{ label: "Low", value: "low" }],
@@ -132,7 +132,7 @@ export const specContracts = (plain: SelectMenuContext) => {
 
 export const commandContracts = () =>
     defineCommand({
-        command: { name: "bad", description: "Bad" },
+        data: { name: "bad", description: "Bad" },
         // @ts-expect-error Commands have no message to update.
         defer: "update",
         run: () => {},

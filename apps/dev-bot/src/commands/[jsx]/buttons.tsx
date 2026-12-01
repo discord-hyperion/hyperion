@@ -4,7 +4,7 @@ import { ApplicationCommandOptionType } from "discord.js";
 import { JsxControls } from "../../views/jsx-controls.tsx";
 
 export default defineSubcommand({
-    command: {
+    data: {
         name: "buttons",
         description: "Show JSX-authored buttons with native handler routing.",
         options: [

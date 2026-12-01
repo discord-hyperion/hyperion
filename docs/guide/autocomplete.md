@@ -14,7 +14,7 @@ import { ApplicationCommandOptionType } from "discord.js";
 const topics = ["commands", "buttons", "select-menus", "modals"];
 
 export default defineCommand({
-    command: {
+    data: {
         name: "topic",
         description: "Explore a topic.",
         options: [

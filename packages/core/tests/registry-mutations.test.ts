@@ -28,15 +28,15 @@ const guards = [ctx => {
 }];`;
 const parentSource = `${imports}
 export default defineParentCommand({
-    command: { description: "Tickets" }, guards,
+    data: { description: "Tickets" }, guards,
 })`;
 const groupSource = `${imports}
 export default defineSubcommandGroup({
-    command: { description: "Settings" }, guards,
+    data: { description: "Settings" }, guards,
 })`;
 const leafSource = (name: string) => `${imports}
 export default defineSubcommand({
-    command: { name: ${JSON.stringify(name)}, description: "Action" }, guards,
+    data: { name: ${JSON.stringify(name)}, description: "Action" }, guards,
     async run(ctx) { ctx.interaction.events.push("handler"); await ctx.interaction.reply("done"); },
 })`;
 
@@ -105,7 +105,7 @@ const shape = (body: readonly Payload[]): unknown[] =>
 
 const standaloneCommand = (name = "ping") =>
     defineCommand({
-        command: {
+        data: {
             name,
             description: "Standalone",
         },
@@ -197,8 +197,8 @@ test("deleting the last grouped leaf omits the unused group and keeps its defini
     assert.deepEqual(shape(bodies[0] ?? []), [["ticket", [["close", []]]]]);
     assert.equal(registry.resolveGroup("ticket", "settings"), group);
     assert.equal(registry.parents.get("ticket"), parent);
-    assert.equal("options" in group.command, false);
-    assert.equal("options" in parent.command, false);
+    assert.equal("options" in group.data, false);
+    assert.equal("options" in parent.data, false);
     assertLazy();
 });
 
@@ -229,11 +229,11 @@ test("replacement parent and group definitions are used by registration and disp
         });
     };
     const ReplacementParent = defineParentCommand({
-        command: { description: "New parent" },
+        data: { description: "New parent" },
         guards: [factory("parent")],
     });
     const ReplacementGroup = defineSubcommandGroup({
-        command: { description: "New group" },
+        data: { description: "New group" },
         guards: [factory("group")],
     });
     const parent = ReplacementParent;
@@ -333,7 +333,7 @@ test("standalone slash and context-menu commands can be inserted with Collection
     const registry = new CommandRegistry();
     const slash = standaloneCommand("inspect");
     const InspectUser = defineCommand({
-        command: { type: ApplicationCommandType.User, name: "Inspect" },
+        data: { type: ApplicationCommandType.User, name: "Inspect" },
         run: async () => {},
     });
     const menu = InspectUser;
@@ -424,7 +424,7 @@ for (const group of [undefined, "settings"]) {
     test(`a new ${group ? "grouped" : "direct"} leaf under a formatted key has no discovered ancestry`, async t => {
         const { registry, assertLazy } = await fixture(t);
         const ManualLeaf = defineSubcommand({
-            command: { name: "manual", description: "Manual" },
+            data: { name: "manual", description: "Manual" },
             run: async _ctx => {},
         });
         const manual = ManualLeaf;
@@ -451,10 +451,10 @@ test("mutating command declarations changes the payload without rekeying discove
     const { registry, view, assertLazy } = await fixture(t);
     const standalone = standaloneCommand();
     registry.set("ping", standalone);
-    (view.command as { name: string; description: string }).name = "renamed";
-    (view.command as { name: string; description: string }).description =
+    (view.data as { name: string; description: string }).name = "renamed";
+    (view.data as { name: string; description: string }).description =
         "Updated leaf";
-    (standalone.command as { name: string }).name = "pong";
+    (standalone.data as { name: string }).name = "pong";
 
     assert.equal(
         registry.resolveSubcommand("ticket", "view", "settings"),

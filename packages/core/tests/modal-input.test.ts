@@ -57,7 +57,7 @@ const inputModal = (
     defer: boolean | "update" = false,
 ) =>
     defineModal({
-        template: template(),
+        data: template(),
         defer,
         // An erased definition stands in for whatever input a case tests.
         input: input as never,
@@ -377,7 +377,7 @@ test("schemas own missing-field defaults, trimming, and successful output withou
         }),
     });
     const Typed = defineModal({
-        template: template(),
+        data: template(),
         input,
         run: async ctx => {
             assert.deepEqual(ctx.input, [
@@ -625,7 +625,7 @@ test("modal discovery does not execute schemas or resolvers and failed reload pr
         import { defineModal } from ${JSON.stringify(core)};
         import { ComponentType } from ${JSON.stringify(discordModule)};
         export default defineModal({
-            template: {
+            data: {
                 customId: 'registered',
                 title: 'Form',
                 components: [{ type: ComponentType.TextDisplay, content: 'Info' }],
@@ -645,7 +645,7 @@ test("modal discovery does not execute schemas or resolvers and failed reload pr
         `
         import { defineModal } from ${JSON.stringify(core)};
         export default defineModal({
-            template: { customId: 'invalid', title: 'Form', components: [] },
+            data: { customId: 'invalid', title: 'Form', components: [] },
             input: { schema: {} },
             async run() {},
         });

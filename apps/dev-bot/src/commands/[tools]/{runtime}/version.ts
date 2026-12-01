@@ -1,7 +1,7 @@
 import { defineSubcommand } from "@hyperion-js/core";
 
 export default defineSubcommand({
-    command: {
+    data: {
         name: "version",
         description: "Show the Node.js version running the bot",
     },

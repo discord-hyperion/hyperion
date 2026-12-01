@@ -2,7 +2,7 @@ import { defineSubcommand } from "@hyperion-js/core";
 import { ComponentType } from "discord.js";
 
 export default defineSubcommand({
-    command: {
+    data: {
         name: "user",
         description: "Try a user select menu.",
     },

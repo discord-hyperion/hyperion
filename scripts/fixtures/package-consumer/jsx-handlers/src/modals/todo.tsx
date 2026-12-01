@@ -11,7 +11,7 @@ const input = defineInput({
 });
 
 export default defineModal({
-    template: renderModal(
+    data: renderModal(
         <Modal customId="consumer.modal" title="Consumer modal">
             <Modal.Label text="Name">
                 <Modal.TextInput customId="name" />

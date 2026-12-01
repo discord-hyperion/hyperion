@@ -23,7 +23,7 @@ const source = (type: CommandType, name = "inspect", extra = "") => {
     return `
         import { defineCommand } from ${JSON.stringify(commandModule)};
         export default defineCommand({
-            command: ${commandData}, ...{ ${extra} },
+            data: ${commandData}, ...{ ${extra} },
             async run() {},
         })
     `;
@@ -89,7 +89,7 @@ test("context names preserve capitalization and spaces", async t => {
     const registry = new CommandRegistry();
     await registry.load(root);
     assert.equal(
-        registry.resolve("Inspect User", ApplicationCommandType.User)?.command
+        registry.resolve("Inspect User", ApplicationCommandType.User)?.data
             .name,
         "Inspect User",
     );
@@ -148,7 +148,7 @@ for (const [label, contents] of [
         `
             import { defineCommand } from ${JSON.stringify(commandModule)};
             export default defineCommand({
-                command: { name: "inspect", toJSON: () => ({}) },
+                data: { name: "inspect", toJSON: () => ({}) },
                 async run() {},
             });
         `,
@@ -159,7 +159,7 @@ for (const [label, contents] of [
             import { defineCommand } from ${JSON.stringify(commandModule)};
             import { ApplicationCommandType } from ${JSON.stringify(discordModule)};
             export default defineCommand({
-                command: { name: "inspect", type: ApplicationCommandType.PrimaryEntryPoint },
+                data: { name: "inspect", type: ApplicationCommandType.PrimaryEntryPoint },
                 async run() {},
             });
         `,

@@ -49,11 +49,11 @@ Discord rejected the command deployment request; the text after the colon is Dis
 
 ### Button handlers with a template take its custom ID; remove customId.
 
-The handler specifies both `template` and `customId`. Remove `customId` so the template's custom ID is used. The same rule applies to select menus and modals, as does the sibling error `... handlers accept either a customId or params, not both.`
+The handler specifies both `data` and `customId`. Remove `customId` so the template's custom ID is used. The same rule applies to select menus and modals, as does the sibling error `... handlers accept either a customId or params, not both.`
 
 ### Button params templates must omit customId; the params route supplies it.
 
-A handler using [custom-ID params](custom-ids.md) must omit `customId` (and `custom_id`) from its `template`. Hyperion fills in the encoded custom ID when you call `build(params, values)`.
+A handler using [custom-ID params](custom-ids.md) must omit `customId` (and `custom_id`) from its template in `data`. Hyperion fills in the encoded custom ID when you call `build(params, values)`.
 
 ### Button custom IDs must not exceed 100 characters.
 

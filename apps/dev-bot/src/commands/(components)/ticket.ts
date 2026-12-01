@@ -11,7 +11,7 @@ import { ticketsInServer } from "../../guards/tickets-in-server.ts";
 import { assignTicket } from "../../select-menus/assign-ticket.ts";
 
 export default defineCommand({
-    command: {
+    data: {
         name: "ticket",
         description: "Open a ticket with Assign, Close, and Rename controls.",
         options: [

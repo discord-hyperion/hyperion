@@ -76,7 +76,7 @@ export const selectMenuContracts = (
     const userOptions: SelectMenuHandlerOptions<{
         componentType: ComponentType.UserSelect;
     }> = {
-        template: { type: ComponentType.UserSelect, customId: "user" },
+        data: { type: ComponentType.UserSelect, customId: "user" },
         guards: [
             ctx => {
                 exactType<number>()(ctx.interaction.users.size);
@@ -85,7 +85,7 @@ export const selectMenuContracts = (
         ],
     };
     const stringOptions: SelectMenuHandlerOptions = {
-        template: {
+        data: {
             type: ComponentType.StringSelect,
             customId: "string",
             options: [{ label: "A", value: "a" }],
@@ -95,7 +95,7 @@ export const selectMenuContracts = (
     const roleOptions: SelectMenuHandlerOptions<{
         componentType: ComponentType.RoleSelect;
     }> = {
-        template: { type: ComponentType.RoleSelect, customId: "role" },
+        data: { type: ComponentType.RoleSelect, customId: "role" },
         guards: [
             ctx => {
                 exactType<number>()(ctx.interaction.roles.size);
@@ -107,7 +107,7 @@ export const selectMenuContracts = (
     const mentionableOptions: SelectMenuHandlerOptions<{
         componentType: ComponentType.MentionableSelect;
     }> = {
-        template: {
+        data: {
             type: ComponentType.MentionableSelect,
             customId: "mentionable",
         },
@@ -124,13 +124,13 @@ export const selectMenuContracts = (
         componentType: ComponentType.UserSelect;
     }> = {
         // @ts-expect-error The template must match the declared select type.
-        template: { type: ComponentType.RoleSelect, customId: "user" },
+        data: { type: ComponentType.RoleSelect, customId: "user" },
     };
 
     const channelOptions: SelectMenuHandlerOptions<{
         componentType: ComponentType.ChannelSelect;
     }> = {
-        template: { type: ComponentType.ChannelSelect, customId: "channel" },
+        data: { type: ComponentType.ChannelSelect, customId: "channel" },
         guards: [
             ctx => {
                 exactType<number>()(ctx.interaction.channels.size);

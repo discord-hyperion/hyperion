@@ -78,7 +78,7 @@ const createRenameModal = (
 ) =>
     defineModal({
         params: rename,
-        template: form(),
+        data: form(),
         input: { ...input, ...options } as typeof input,
         guards,
         run: ctx => {
@@ -333,7 +333,7 @@ describe("modal params loading", () => {
         await writeHandler(
             directory,
             source(
-                '{ params, template: { customId: "other", title: "T", components: [{ type: ComponentType.Label, label: "L", component: { type: ComponentType.TextInput, customId: "x", style: TextInputStyle.Short } }] } }',
+                '{ params, data: { customId: "other", title: "T", components: [{ type: ComponentType.Label, label: "L", component: { type: ComponentType.TextInput, customId: "x", style: TextInputStyle.Short } }] } }',
             ),
         );
 
@@ -374,7 +374,7 @@ describe("build(definition, values)", () => {
             handler: (template?: Record<string, unknown>) =>
                 defineButton({
                     params: pick,
-                    ...(template && { template: template as never }),
+                    ...(template && { data: template as never }),
                     run: async () => {},
                 }),
             template: () => ({
@@ -390,7 +390,7 @@ describe("build(definition, values)", () => {
                 template
                     ? defineSelectMenu({
                           params: pick,
-                          template: template as never,
+                          data: template as never,
                           run: async () => {},
                       })
                     : defineSelectMenu({
@@ -409,7 +409,7 @@ describe("build(definition, values)", () => {
             handler: (template?: Record<string, unknown>) =>
                 defineModal({
                     params: pick,
-                    ...(template && { template: template as never }),
+                    ...(template && { data: template as never }),
                     run: async () => {},
                 }),
             template: () => form(),
@@ -431,7 +431,7 @@ describe("build(definition, values)", () => {
 
             assert.equal(first.custom_id, "pick:a%3Ab");
             assert.equal(second.custom_id, "pick:c");
-            assert.equal("customId" in (handler.template ?? {}), false);
+            assert.equal("customId" in (handler.data ?? {}), false);
             assert.throws(
                 () => registry.build("pick"),
                 /belongs to a params handler/,

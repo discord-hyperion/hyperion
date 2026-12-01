@@ -53,11 +53,11 @@ export const handlerContracts = (plain: ButtonContext) => {
     // @ts-expect-error Literal handler contexts carry no params.
     plain.params;
     // @ts-expect-error A template is optional, so it may be undefined.
-    WithParams.template.type;
+    WithParams.data.type;
 };
 
 export const Literal = defineButton({
-    template: {
+    data: {
         type: ComponentType.Button,
         customId: "x",
         style: ButtonStyle.Primary,

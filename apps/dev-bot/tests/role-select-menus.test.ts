@@ -48,7 +48,7 @@ test("development role command and filesystem menu complete the selection flow",
 
     const fixture = interaction();
     const template = structuredClone(
-        client.selectMenus.get("role.choose")?.template,
+        client.selectMenus.get("role.choose")?.data,
     );
     await dispatcher.dispatch(fixture.interaction);
 
@@ -57,5 +57,5 @@ test("development role command and filesystem menu complete the selection flow",
         allowedMentions: { parse: [] },
     });
     assert.equal(fixture.reply.mock.callCount(), 0);
-    assert.deepEqual(client.selectMenus.get("role.choose")?.template, template);
+    assert.deepEqual(client.selectMenus.get("role.choose")?.data, template);
 });

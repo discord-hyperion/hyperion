@@ -2,7 +2,7 @@ import { defineButton } from "@hyperion-js/core";
 import { Button, renderButton } from "@hyperion-js/jsx";
 
 export default defineButton({
-    template: renderButton(
+    data: renderButton(
         <Button customId="jsx.refresh" style="primary" emoji={{ name: "🔄" }}>
             Refresh JSX demo
         </Button>,

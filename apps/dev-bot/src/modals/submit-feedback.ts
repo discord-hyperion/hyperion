@@ -2,7 +2,7 @@ import { defineModal } from "@hyperion-js/core";
 import { ComponentType, TextInputStyle } from "discord.js";
 
 export default defineModal({
-    template: {
+    data: {
         customId: "feedback.submit",
         title: "Feedback",
         components: [

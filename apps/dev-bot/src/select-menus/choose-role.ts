@@ -2,7 +2,7 @@ import { defineSelectMenu } from "@hyperion-js/core";
 import { ComponentType } from "discord.js";
 
 export default defineSelectMenu({
-    template: {
+    data: {
         type: ComponentType.RoleSelect,
         customId: "role.choose",
         placeholder: "Choose a role",

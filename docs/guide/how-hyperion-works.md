@@ -72,7 +72,7 @@ Commands, subcommands, context-menu commands, buttons, select menus, and modals 
 
 ```ts fragment
 export default defineCommand({
-    command,
+    data,
     defer: true, // Calls deferReply() using the handler's ephemeral (true by default)
     ephemeral: false, // Defers publicly and defaults ctx.reply() to public
     input,

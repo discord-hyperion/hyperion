@@ -72,7 +72,7 @@ export const loadHandler = async <Instance>(
 
 type ComponentHandler = {
     readonly customId: string;
-    readonly template?: Template | undefined;
+    readonly data?: Template | undefined;
     readonly params?: { readonly id: string } | undefined;
     run: unknown;
 };
@@ -105,12 +105,12 @@ export const loadComponentHandlers = async <Instance extends ComponentHandler>(
                 throw new TypeError(`${title} handlers do not support params.`);
             }
 
-            if (handler.template !== undefined) {
-                assertPlainDeclaration(handler.template, `${title} template`);
+            if (handler.data !== undefined) {
+                assertPlainDeclaration(handler.data, `${title} template`);
 
                 if (
                     handler.params !== undefined &&
-                    hasTemplateCustomId(handler.template)
+                    hasTemplateCustomId(handler.data)
                 ) {
                     throw new Error(
                         `${title} params templates must omit customId; the params route supplies it.`,
@@ -118,7 +118,7 @@ export const loadComponentHandlers = async <Instance extends ComponentHandler>(
                 }
 
                 if (handler.params === undefined) {
-                    const record = handler.template as Record<string, unknown>;
+                    const record = handler.data as Record<string, unknown>;
                     const templateId = record.customId ?? record.custom_id;
 
                     if (
@@ -133,7 +133,7 @@ export const loadComponentHandlers = async <Instance extends ComponentHandler>(
 
                 // Validate the normalized copy callers will receive, with its custom ID set.
                 const data = copyTemplate<Record<string, unknown>>(
-                    handler.template,
+                    handler.data,
                     handler.customId,
                 );
 

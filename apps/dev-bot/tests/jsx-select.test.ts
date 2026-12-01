@@ -28,8 +28,8 @@ test("JSX string selects preserve API data, personalized defaults, and exact-ID/
     const client = await createDevClient(t, root);
     await client.commands.load(root);
     const handler = client.selectMenus.get("jsx.priority");
-    assert.ok(handler?.template);
-    const template = structuredClone(handler.template);
+    assert.ok(handler?.data);
+    const template = structuredClone(handler.data);
     const dispatcher = new InteractionDispatcher(client);
 
     for (const priority of ["low", "high"]) {
@@ -55,7 +55,7 @@ test("JSX string selects preserve API data, personalized defaults, and exact-ID/
         assert.equal(row.type, ComponentType.ActionRow);
         const menu = row.components[0] as APIStringSelectComponent;
         assert.equal(menu.type, ComponentType.StringSelect);
-        assert.notEqual(menu, handler.template);
+        assert.notEqual(menu, handler.data);
         assert.equal(menu.disabled, false);
         assert.deepEqual(
             menu.options
@@ -64,7 +64,7 @@ test("JSX string selects preserve API data, personalized defaults, and exact-ID/
             [priority],
         );
     }
-    assert.deepEqual(handler.template, template);
+    assert.deepEqual(handler.data, template);
 
     for (const values of [["high"], []]) {
         const fixture = createSelectInteraction(ComponentType.StringSelect, {
@@ -90,5 +90,5 @@ test("JSX string selects preserve API data, personalized defaults, and exact-ID/
     assert.equal(unmatched.update.mock.callCount(), 0);
     assert.equal(unmatched.reply.mock.callCount(), 0);
     assert.equal(wrongType.update.mock.callCount(), 0);
-    assert.deepEqual(handler.template, template);
+    assert.deepEqual(handler.data, template);
 });

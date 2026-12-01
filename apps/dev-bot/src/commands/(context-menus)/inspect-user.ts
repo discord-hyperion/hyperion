@@ -2,7 +2,7 @@ import { defineCommand, ownerOnly } from "@hyperion-js/core";
 import { ApplicationCommandType } from "discord.js";
 
 export default defineCommand({
-    command: {
+    data: {
         type: ApplicationCommandType.User,
         name: "Inspect",
     },

@@ -15,7 +15,7 @@ import {
 } from "@hyperion-js/jsx";
 
 export default defineSubcommand({
-    command: {
+    data: {
         name: "layout",
         description: "Show a layout message (Components V2) authored with JSX.",
     },

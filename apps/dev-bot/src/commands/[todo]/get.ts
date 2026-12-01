@@ -11,7 +11,7 @@ const input = defineInput({
 export default defineSubcommand({
     defer: true,
     input,
-    command: {
+    data: {
         name: "get",
         description: "Get a todo by its id.",
         options: [

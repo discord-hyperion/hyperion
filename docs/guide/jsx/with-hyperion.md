@@ -3,8 +3,8 @@
 `@hyperion-js/jsx` integrates directly with `@hyperion-js/core` so you can author handler templates and message responses in `.tsx` files. Configure TypeScript first by following [JSX setup](../jsx.md#setup).
 
 Choose between a handler template and inline JSX based on how much the control varies:
-- **Handler `template` + `build()`:** Render a shared template (`renderButton()`, `render*Select()`, `renderModal()`) and stamp out copies with `client.*.build()` when the control or form looks the same everywhere, optionally appending `params`.
-- **Inline JSX:** Omit `template` (passing `customId` or `params` on the handler) and render JSX at the call site (`renderComponents()`, `renderMessage()`, `renderModal()`) when labels, options, `disabled` state, pre-filled values, or layout messages vary per message or user.
+- **Handler template + `build()`:** Render a shared template into the handler's `data` (`renderButton()`, `render*Select()`, `renderModal()`) and stamp out copies with `client.*.build()` when the control or form looks the same everywhere, optionally appending `params`.
+- **Inline JSX:** Omit `data` (passing `customId` or `params` on the handler) and render JSX at the call site (`renderComponents()`, `renderMessage()`, `renderModal()`) when labels, options, `disabled` state, pre-filled values, or layout messages vary per message or user.
 
 ## Writing handlers as `.tsx` files
 
@@ -12,7 +12,7 @@ Hyperion discovers `.tsx` handler files alongside `.ts` files in every handler f
 
 ## Buttons and menus as templates
 
-Use `renderButton()` to define a button handler's `template` in JSX:
+Use `renderButton()` to define a button handler's template in JSX:
 
 ```tsx
 // src/buttons/refresh-profile.tsx
@@ -20,7 +20,7 @@ import { defineButton } from "@hyperion-js/core";
 import { Button, renderButton } from "@hyperion-js/jsx";
 
 export default defineButton({
-    template: renderButton(
+    data: renderButton(
         <Button customId="profile.refresh" style="primary">
             Refresh
         </Button>,
@@ -65,7 +65,7 @@ export const closeTicketId = defineParams({
 
 export default defineButton({
     params: closeTicketId,
-    template: renderButton(<Button style="danger">Close</Button>),
+    data: renderButton(<Button style="danger">Close</Button>),
     run: async ctx => {
         const [issues, params] = ctx.params;
 
@@ -83,7 +83,7 @@ export default defineButton({
 });
 ```
 
-Build a copy for a specific ticket from a command:
+Build a copy for a specific ticket from a data:
 
 ```ts fragment
 const button = ctx.client.buttons.build(closeTicketId, { ticketId });
@@ -109,7 +109,7 @@ const TodoForm = () => (
 );
 
 export default defineModal({
-    template: renderModal(<TodoForm />),
+    data: renderModal(<TodoForm />),
     run: async ctx => {
         const name = ctx.interaction.components.getTextInputValue("name");
 

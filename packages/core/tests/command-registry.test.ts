@@ -18,7 +18,7 @@ const commandSource = (name: string) => {
         import { defineCommand } from ${JSON.stringify(commandModule)};
         import { ApplicationCommandOptionType } from ${JSON.stringify(discordModule)};
         export default defineCommand({
-            command: {
+            data: {
                 name: ${JSON.stringify(name)},
                 description: "A test command",
                 defaultMemberPermissions: 8n,

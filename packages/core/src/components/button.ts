@@ -77,7 +77,7 @@ export type ButtonHandlerOptions<Spec extends ButtonSpec = EmptySpec> = {
 } & RouteOptions<SpecParams<Spec>, ButtonTemplate, ParamsButtonTemplate>;
 
 export class ButtonHandler<Spec extends ButtonSpec = EmptySpec> {
-    readonly template: ButtonTemplate | ParamsButtonTemplate | undefined;
+    readonly data: ButtonTemplate | ParamsButtonTemplate | undefined;
     readonly params: ParamsDefinition | undefined;
     /** The exact custom ID, or the route for a params handler. */
     readonly customId: string;
@@ -98,9 +98,9 @@ export class ButtonHandler<Spec extends ButtonSpec = EmptySpec> {
             "Button",
             options.customId,
             this.params,
-            options.template as Template | undefined,
+            options.data as Template | undefined,
         );
-        this.template = options.template;
+        this.data = options.data;
 
         const response = validateResponseOptions<HandlerDefer>(
             "Button handlers",

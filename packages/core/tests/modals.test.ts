@@ -28,7 +28,7 @@ const testModal = (
     guards: readonly GuardProvider<ModalContext>[] = [],
 ) =>
     defineModal({
-        template: {
+        data: {
             customId: "feedback.submit",
             title: "Feedback",
             components: [
@@ -124,13 +124,13 @@ test("embedded selects are resolved by the modal without invoking message select
     } as const;
     const execute = mock.fn(async () => {});
     const MessageMenu = defineSelectMenu({
-        template: select,
+        data: select,
         run: () => {
             return execute();
         },
     });
     const EmbeddedModal = defineModal({
-        template: {
+        data: {
             customId: "feedback.submit",
             title: "Choose a colour",
             components: [
@@ -151,7 +151,7 @@ test("embedded selects are resolved by the modal without invoking message select
     });
     client.selectMenus.set("colour.choose", MessageMenu);
     const modal = EmbeddedModal;
-    assert.match(JSON.stringify(modal.template), /colour.choose/);
+    assert.match(JSON.stringify(modal.data), /colour.choose/);
     client.modals.set(modal.customId, modal);
     const fixture = interaction();
     const getStringSelectValues = mock.fn((_customId: string) => ["blue"]);

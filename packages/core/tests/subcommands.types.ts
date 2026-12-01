@@ -31,8 +31,8 @@ export const subcommandContracts = (
     registry.resolveSubcommand("tools", "ping") satisfies
         | Subcommand
         | undefined;
-    parent.command satisfies ParentCommandData;
-    leaf.command satisfies SubcommandData;
+    parent.data satisfies ParentCommandData;
+    leaf.data satisfies SubcommandData;
     parent.guards satisfies readonly GuardProvider<CommandContext>[];
     leaf.guards satisfies readonly GuardProvider<CommandContext>[];
     leaf.run(ctx) satisfies void | Promise<void>;
@@ -49,9 +49,9 @@ export const subcommandContracts = (
     // @ts-expect-error A standalone Command cannot be a discovered leaf.
     parent.serialize("tools", [registry.resolve("ping") as Command]);
     // @ts-expect-error Parent declarations are readonly.
-    parent.command = { description: "Replaced" };
+    parent.data = { description: "Replaced" };
     // @ts-expect-error Leaf declarations are readonly.
-    leaf.command = { name: "x", description: "Replaced" };
+    leaf.data = { name: "x", description: "Replaced" };
     // @ts-expect-error Parent guard lists cannot be mutated.
     parent.guards.push(ownerOnly);
     // @ts-expect-error Leaf guard lists cannot be mutated.
@@ -64,7 +64,7 @@ export const subcommandContracts = (
     leaf.autocomplete?.(ctx);
 
     const Tools = defineParentCommand({
-        command: { description: "Tools" },
+        data: { description: "Tools" },
         guards: [
             ctx => {
                 exactType<CommandContext>()(ctx);
@@ -80,7 +80,7 @@ export const subcommandContracts = (
     });
 
     const Search = defineSubcommand({
-        command: { name: "search", description: "Search" },
+        data: { name: "search", description: "Search" },
         guards: [
             async ctx => {
                 exactType<CommandContext>()(ctx);
@@ -103,7 +103,7 @@ export const subcommandContracts = (
     });
 
     const ParentWithOptions = defineParentCommand({
-        command: {
+        data: {
             description: "Tools",
             // @ts-expect-error Parents cannot define options inline.
             options: [],
@@ -111,7 +111,7 @@ export const subcommandContracts = (
     });
 
     const ContextMenuParent = defineParentCommand({
-        command: {
+        data: {
             description: "Inspect",
             // @ts-expect-error Context-menu types cannot define parents.
             type: ApplicationCommandType.User,
@@ -119,7 +119,7 @@ export const subcommandContracts = (
     });
 
     const SubcommandWithType = defineSubcommand({
-        command: {
+        data: {
             name: "search",
             description: "Search",
             // @ts-expect-error Subcommands omit type.
@@ -129,7 +129,7 @@ export const subcommandContracts = (
     });
 
     const WrongContext = defineSubcommand({
-        command: { name: "wrong", description: "Wrong" },
+        data: { name: "wrong", description: "Wrong" },
         // @ts-expect-error Leaves cannot handle user context-menu command contexts.
         run: async (_ctx: CommandContext<ApplicationCommandType.User>) => {},
     });

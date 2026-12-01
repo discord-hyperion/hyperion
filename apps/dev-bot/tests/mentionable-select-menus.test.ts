@@ -67,7 +67,7 @@ for (const [name, values, expected] of [
 
         const fixture = interaction("new", [...values]);
         const template = structuredClone(
-            client.selectMenus.get("mentionable.choose")?.template,
+            client.selectMenus.get("mentionable.choose")?.data,
         );
         await dispatcher.dispatch(fixture.interaction);
 
@@ -77,7 +77,7 @@ for (const [name, values, expected] of [
         });
         assert.equal(fixture.reply.mock.callCount(), 0);
         assert.deepEqual(
-            client.selectMenus.get("mentionable.choose")?.template,
+            client.selectMenus.get("mentionable.choose")?.data,
             template,
         );
     });

@@ -26,7 +26,7 @@ export const modalContracts = (ctx: ModalContext) => {
     }
 
     const options: ModalHandlerOptions = {
-        template: {
+        data: {
             customId: "feedback.submit",
             title: "Feedback",
             components: [
@@ -52,7 +52,7 @@ export const modalContracts = (ctx: ModalContext) => {
         ],
     };
     const wrongTemplate: ModalHandlerOptions = {
-        template: {
+        data: {
             // @ts-expect-error Modal templates must be modal data, not text input data.
             type: ComponentType.TextInput,
             customId: "feedback.submit",

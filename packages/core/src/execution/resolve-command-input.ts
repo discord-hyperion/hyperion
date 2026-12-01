@@ -18,7 +18,7 @@ export const resolveCommandInput = async (
 
     return resolveInput(command.input as CommandInputDefinition, ctx, () => {
         const { interaction } = ctx;
-        const options = command.command.options ?? [];
+        const options = command.data.options ?? [];
         const input: Record<string, unknown> = Object.fromEntries(
             options.map(option => [option.name, undefined]),
         );

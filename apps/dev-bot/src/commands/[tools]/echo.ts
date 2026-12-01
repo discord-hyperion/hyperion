@@ -2,7 +2,7 @@ import { defineSubcommand } from "@hyperion-js/core";
 import { ApplicationCommandOptionType } from "discord.js";
 
 export default defineSubcommand({
-    command: {
+    data: {
         name: "echo",
         description: "Repeat a message privately.",
         options: [

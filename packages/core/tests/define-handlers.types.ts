@@ -37,7 +37,7 @@ export const buttons = [
     // Params type ctx.params, with no type argument, and params template omits customId.
     defineButton({
         params: ticket,
-        template: {
+        data: {
             type: ComponentType.Button,
             style: ButtonStyle.Primary,
             label: "Close",
@@ -63,7 +63,7 @@ export const buttons = [
     // @ts-expect-error A handler takes a custom ID or a template, not both.
     defineButton({
         customId: "both",
-        template: {
+        data: {
             type: ComponentType.Button as const,
             customId: "both",
             style: ButtonStyle.Primary as const,
@@ -112,7 +112,7 @@ export const selectMenus = [
     // The kind (inferred from template), params, and an inline resolver that reads ctx.params.
     defineSelectMenu({
         params: assign,
-        template: {
+        data: {
             type: ComponentType.UserSelect,
         },
         defer: "update",
@@ -138,7 +138,7 @@ export const selectMenus = [
     }),
     // Shared input from defineInput(), without a resolver.
     defineSelectMenu({
-        template: {
+        data: {
             type: ComponentType.StringSelect,
             customId: "colour",
             options: [{ label: "Blue", value: "blue" }],
@@ -167,7 +167,7 @@ export const selectMenus = [
 export const modals = [
     defineModal({
         params: assign,
-        template: {
+        data: {
             title: "Assign",
             components: [
                 {
@@ -199,7 +199,7 @@ export const modals = [
 export const commands = [
     // A chat-input command with inline input.
     defineCommand({
-        command: { name: "echo", description: "Echo" },
+        data: { name: "echo", description: "Echo" },
         defer: true,
         input: {
             schema: v.object({ text: v.string() }),
@@ -218,19 +218,19 @@ export const commands = [
     }),
     // The declaration's type decides a context menu's kind.
     defineCommand({
-        command: { name: "Inspect", type: ApplicationCommandType.User },
+        data: { name: "Inspect", type: ApplicationCommandType.User },
         run: ctx => {
             exactType<User>()(ctx.interaction.targetUser);
         },
     }),
     defineCommand({
-        command: { name: "Quote", type: ApplicationCommandType.Message },
+        data: { name: "Quote", type: ApplicationCommandType.Message },
         run: ctx => {
             exactType<Message>()(ctx.interaction.targetMessage);
         },
     }),
     defineCommand({
-        command: { name: "Inspect", type: ApplicationCommandType.User },
+        data: { name: "Inspect", type: ApplicationCommandType.User },
         // @ts-expect-error Context menus have no autocomplete.
         autocomplete: async () => {},
         run: () => {},
@@ -239,7 +239,7 @@ export const commands = [
 
 export const subcommands = [
     defineSubcommand({
-        command: { name: "close", description: "Close" },
+        data: { name: "close", description: "Close" },
         input: {
             schema: v.object({ id: v.string() }),
             resolve: ({ id }) => ({ ticket: id }),

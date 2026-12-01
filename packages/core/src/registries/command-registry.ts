@@ -179,7 +179,7 @@ const commandEntries = (state: CommandState, loading = false) => {
 
 const serializeStandalone = (command: AnyCommand, validate = true) => {
     const body = serializeCommandData(
-        command.command as unknown as Record<string, unknown>,
+        command.data as unknown as Record<string, unknown>,
     );
 
     if (validate) {
@@ -411,7 +411,7 @@ export class CommandRegistry extends Collection<string, CommandHandler> {
                     throw new TypeError("Expected an executable command.");
                 }
 
-                const data = command.command as Record<string, unknown>;
+                const data = command.data as Record<string, unknown>;
 
                 if (typeof data.name !== "string" || data.name === "") {
                     throw new TypeError(

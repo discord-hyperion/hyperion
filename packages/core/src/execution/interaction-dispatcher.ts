@@ -281,7 +281,7 @@ export class InteractionDispatcher {
                 typeof interaction.options.getFocused === "function"
                     ? interaction.options.getFocused()
                     : undefined;
-            const declaredOptions = command.command.options;
+            const declaredOptions = command.data.options;
 
             await command.autocomplete({
                 client: this.client,
@@ -409,13 +409,13 @@ export class InteractionDispatcher {
             if (
                 (handler instanceof Command || handler instanceof Subcommand) &&
                 interaction.isChatInputCommand() &&
-                "options" in handler.command &&
-                handler.command.options?.length
+                "options" in handler.data &&
+                handler.data.options?.length
             ) {
                 current = {
                     ...current,
                     options: extractCommandOptions(
-                        handler.command.options,
+                        handler.data.options,
                         interaction,
                     ),
                 } as InteractionContext<InteractionType>;

@@ -30,7 +30,7 @@ export const buttonKind: ComponentKind = {
     source: (id, extra = "") => `
     import { defineButton } from ${JSON.stringify(componentModule("button"))};
     export default defineButton({
-        template: {
+        data: {
             type: ${ComponentType.Button},
             customId: ${JSON.stringify(id)},
             style: ${ButtonStyle.Primary},
@@ -45,7 +45,7 @@ export const buttonKind: ComponentKind = {
             "link button": `
     import { defineButton } from ${JSON.stringify(componentModule("button"))};
     export default defineButton({
-        template: {
+        data: {
             type: ${ComponentType.Button},
             customId: "link",
             style: ${ButtonStyle.Link},
@@ -67,7 +67,7 @@ export const modalKind: ComponentKind = {
     source: (id, extra = "") => `
     import { defineModal } from ${JSON.stringify(componentModule("modal"))};
     export default defineModal({
-        template: {
+        data: {
             customId: ${JSON.stringify(id)},
             title: "Feedback",
             components: [
@@ -91,7 +91,7 @@ export const modalKind: ComponentKind = {
             "wrong template": `
     import { defineModal } from ${JSON.stringify(componentModule("modal"))};
     export default defineModal({
-        template: {
+        data: {
             type: ${ComponentType.Button},
             customId: "wrong",
             style: ${ButtonStyle.Primary},
@@ -103,7 +103,7 @@ export const modalKind: ComponentKind = {
             "missing title": `
     import { defineModal } from ${JSON.stringify(componentModule("modal"))};
     export default defineModal({
-        template: {
+        data: {
             customId: "title",
             components: [
                 {
@@ -123,7 +123,7 @@ export const modalKind: ComponentKind = {
             "empty components": `
     import { defineModal } from ${JSON.stringify(componentModule("modal"))};
     export default defineModal({
-        template: {
+        data: {
             customId: "empty",
             title: "Empty",
             components: [],
@@ -143,7 +143,7 @@ export const selectMenuKind: ComponentKind = {
     source: (id, extra = "") => `
     import { defineSelectMenu } from ${JSON.stringify(componentModule("select-menu"))};
     export default defineSelectMenu({
-        template: {
+        data: {
             type: ${ComponentType.StringSelect},
             customId: ${JSON.stringify(id)},
             options: [{ label: "Blue", value: "blue" }],
@@ -157,7 +157,7 @@ export const selectMenuKind: ComponentKind = {
             "wrong component type": `
     import { defineSelectMenu } from ${JSON.stringify(componentModule("select-menu"))};
     export default defineSelectMenu({
-        template: {
+        data: {
             type: ${ComponentType.Button},
             customId: "wrong",
             style: ${ButtonStyle.Primary},

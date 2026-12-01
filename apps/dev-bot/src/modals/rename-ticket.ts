@@ -37,7 +37,7 @@ export type RenameTicketContext = ModalContext<RenameTicketSpec>;
 export default defineModal({
     params: renameTicketForm,
     // The form stays with the handler because `input` reads its text-input IDs.
-    template: {
+    data: {
         title: "Rename ticket",
         components: [
             {

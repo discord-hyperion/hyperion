@@ -40,7 +40,7 @@ type RenameContext = ModalContext<{
 
 export const RenameTicket = defineModal({
     params: rename,
-    template: {
+    data: {
         title: "Rename",
         components: [
             {

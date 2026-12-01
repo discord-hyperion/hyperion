@@ -46,7 +46,7 @@ test("command ctx.options extracts primitives, choices, and resolved entities be
     const attachment = { id: "a-1", name: "doc.pdf" } as unknown as Attachment;
 
     const command = defineCommand({
-        command: {
+        data: {
             name: "inspect",
             description: "Inspect options",
             options: [
@@ -136,7 +136,7 @@ test("autocomplete receives ctx.focused and partial ctx.options", async t => {
     let captured: { focused?: unknown; options?: unknown } = {};
 
     const command = defineCommand({
-        command: {
+        data: {
             name: "search",
             description: "Search",
             options: [
@@ -204,7 +204,7 @@ test("select menus infer componentType from template, expose ctx.values on camel
     let rawHasValues = false;
 
     const camel = defineSelectMenu({
-        template: {
+        data: {
             type: ComponentType.StringSelect,
             customId: "colour",
             options: [
@@ -217,7 +217,7 @@ test("select menus infer componentType from template, expose ctx.values on camel
         },
     });
     const raw = defineSelectMenu({
-        template: {
+        data: {
             type: ComponentType.StringSelect,
             custom_id: "raw.colour",
             options: [{ label: "Red", value: "red" }],
@@ -258,7 +258,7 @@ test("modal ctx.values extracts all control kinds for camelCase templates and om
     const attachment = { id: "att-1", name: "photo.png" } as Attachment;
 
     const camel = defineModal({
-        template: {
+        data: {
             customId: "form.camel",
             title: "Form",
             components: [
@@ -318,7 +318,7 @@ test("modal ctx.values extracts all control kinds for camelCase templates and om
         },
     });
     const raw = defineModal({
-        template: {
+        data: {
             custom_id: "form.raw",
             title: "Raw",
             components: [
@@ -429,31 +429,30 @@ test("rejects builders, params templates with customId, and select componentType
     });
 
     assert.throws(
-        () => defineCommand({ command: fakeBuilder as never, run: () => {} }),
+        () => defineCommand({ data: fakeBuilder as never, run: () => {} }),
         /not a builder/,
     );
     assert.throws(
-        () =>
-            defineSubcommand({ command: fakeBuilder as never, run: () => {} }),
+        () => defineSubcommand({ data: fakeBuilder as never, run: () => {} }),
         /not a builder/,
     );
     assert.throws(
-        () => defineParentCommand({ command: fakeBuilder as never }),
+        () => defineParentCommand({ data: fakeBuilder as never }),
         /not a builder/,
     );
     assert.throws(
-        () => defineSubcommandGroup({ command: fakeBuilder as never }),
+        () => defineSubcommandGroup({ data: fakeBuilder as never }),
         /not a builder/,
     );
     assert.throws(
-        () => defineButton({ template: fakeBuilder as never, run: () => {} }),
+        () => defineButton({ data: fakeBuilder as never, run: () => {} }),
         /not a builder/,
     );
     assert.throws(
         () =>
             defineButton({
                 params,
-                template: {
+                data: {
                     type: ComponentType.Button,
                     customId: "ticket.close",
                     style: ButtonStyle.Danger,
@@ -467,7 +466,7 @@ test("rejects builders, params templates with customId, and select componentType
         () =>
             defineSelectMenu({
                 componentType: ComponentType.StringSelect,
-                template: {
+                data: {
                     type: ComponentType.StringSelect,
                     customId: "x",
                     options: [{ label: "A", value: "a" }],
@@ -489,7 +488,7 @@ test("discovery validates standalone commands eagerly and build() returns normal
         cmdDir,
         `import { defineCommand } from ${coreModule};
 export default defineCommand({
-    command: { name: "INVALID NAME", description: "Bad" },
+    data: { name: "INVALID NAME", description: "Bad" },
     run: () => {},
 });`,
         "bad",
@@ -520,7 +519,7 @@ export const closeParams = defineParams({
 });
 export default defineButton({
     params: closeParams,
-    template: {
+    data: {
         type: ComponentType.Button,
         style: ButtonStyle.Danger,
         label: "Close",

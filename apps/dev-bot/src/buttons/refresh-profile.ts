@@ -2,7 +2,7 @@ import { defineButton, ownerOnly } from "@hyperion-js/core";
 import { ButtonStyle, ComponentType } from "discord.js";
 
 const refreshProfile = defineButton({
-    template: {
+    data: {
         type: ComponentType.Button,
         style: ButtonStyle.Primary,
         customId: "profile.refresh",

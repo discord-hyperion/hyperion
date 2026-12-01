@@ -73,7 +73,7 @@ test("discovery and mocked registration preserve autocomplete flags without exec
         import { defineCommand } from ${JSON.stringify(commandModule)};
         import { ApplicationCommandOptionType } from ${JSON.stringify(discordModule)};
         export default defineCommand({
-            command: {
+            data: {
                 name: "search",
                 description: "Search",
                 options: [

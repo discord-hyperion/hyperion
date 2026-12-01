@@ -30,7 +30,7 @@ test("JSX modal discovery, fresh opening and exact-ID submission preserve the sh
     const handler = client.modals.get("todo.create");
     const dispatcher = new InteractionDispatcher(client);
     assert.ok(handler);
-    const template = structuredClone(handler.template);
+    const template = structuredClone(handler.data);
     const opened: APIModalInteractionResponseCallbackData[] = [];
 
     for (let attempt = 0; attempt < 2; attempt++) {
@@ -49,13 +49,13 @@ test("JSX modal discovery, fresh opening and exact-ID submission preserve the sh
         assert.equal(fixture.showModal.mock.callCount(), 1);
         const modal = fixture.showModal.mock.calls[0]
             ?.arguments[0] as APIModalInteractionResponseCallbackData;
-        assert.notEqual(modal, handler.template);
+        assert.notEqual(modal, handler.data);
         assert.equal(modal.custom_id, handler.customId);
         opened.push(modal);
     }
 
     assert.notEqual(opened[0], opened[1]);
-    assert.deepEqual(handler.template, template);
+    assert.deepEqual(handler.data, template);
 
     const submitted = createModalInteraction({
         customId: "todo.create",
@@ -94,7 +94,7 @@ test("JSX modal discovery, fresh opening and exact-ID submission preserve the sh
             "Received a todo name of 22 characters and description of 19 characters. This demo does not store submissions.",
         allowedMentions: { parse: [] },
     });
-    assert.deepEqual(handler.template, template);
+    assert.deepEqual(handler.data, template);
     assert.ok(
         records.every(
             line =>

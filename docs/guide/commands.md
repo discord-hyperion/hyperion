@@ -4,7 +4,7 @@ Slash commands (also called chat-input commands), subcommands, and context-menu 
 
 ## Basic command structure
 
-Define a standalone slash command with `defineCommand()`, passing discord.js command data in `command` and a `run()` function:
+Define a standalone slash command with `defineCommand()`, passing discord.js command data in `data` and a `run()` function:
 
 ```ts
 // src/commands/echo.ts
@@ -12,7 +12,7 @@ import { defineCommand } from "@hyperion-js/core";
 import { ApplicationCommandOptionType } from "discord.js";
 
 export default defineCommand({
-    command: {
+    data: {
         name: "echo",
         description: "Repeat a message.",
         options: [
@@ -76,7 +76,7 @@ import { defineParentCommand } from "@hyperion-js/core";
 import { InteractionContextType } from "discord.js";
 
 export default defineParentCommand({
-    command: {
+    data: {
         description: "Manage support tickets.",
         contexts: [InteractionContextType.Guild],
     },
@@ -91,7 +91,7 @@ import { defineSubcommand } from "@hyperion-js/core";
 import { ApplicationCommandOptionType } from "discord.js";
 
 export default defineSubcommand({
-    command: {
+    data: {
         name: "close",
         description: "Close a ticket.",
         options: [
@@ -123,7 +123,7 @@ Add a `{group}/index.ts` group definition using `defineSubcommandGroup()`, then 
 import { defineSubcommandGroup } from "@hyperion-js/core";
 
 export default defineSubcommandGroup({
-    command: {
+    data: {
         description: "Configure ticket routing.",
     },
 });
@@ -153,7 +153,7 @@ import { ApplicationCommandType } from "discord.js";
 
 // Use ApplicationCommandType.Message for a message context menu.
 export default defineCommand({
-    command: {
+    data: {
         type: ApplicationCommandType.User,
         name: "Inspect",
     },

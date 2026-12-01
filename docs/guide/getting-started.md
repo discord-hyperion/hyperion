@@ -37,7 +37,7 @@ Each handler file default-exports the result of a `define*()` function, such as 
 import { defineCommand } from "@hyperion-js/core";
 
 export default defineCommand({
-    command: {
+    data: {
         name: "ping",
         description: "Check whether the bot is responding.",
     },

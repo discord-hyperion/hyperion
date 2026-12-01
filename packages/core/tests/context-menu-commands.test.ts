@@ -27,7 +27,7 @@ const userCommand = (
     >[] = [],
 ) =>
     defineCommand({
-        command: {
+        data: {
             type: ApplicationCommandType.User,
             name: "Inspect",
         },
@@ -44,7 +44,7 @@ const messageCommand = (
     >[] = [],
 ) =>
     defineCommand({
-        command: {
+        data: {
             type: ApplicationCommandType.Message,
             name: "Inspect",
         },
@@ -231,7 +231,7 @@ for (const type of [
                 ? messageCommand(execute)
                 : userCommand(execute);
         const Slash = defineCommand({
-            command: {
+            data: {
                 name: "inspect",
                 description: "Inspect",
             },

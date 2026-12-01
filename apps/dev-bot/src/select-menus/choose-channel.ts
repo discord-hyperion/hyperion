@@ -2,7 +2,7 @@ import { defineSelectMenu } from "@hyperion-js/core";
 import { ChannelType, ComponentType } from "discord.js";
 
 export default defineSelectMenu({
-    template: {
+    data: {
         type: ComponentType.ChannelSelect,
         customId: "channel.choose",
         placeholder: "Choose text or voice channels",

@@ -49,7 +49,7 @@ for (const { folder, define, Registry, invalid, valid } of [
             `
 import { ${define} } from ${JSON.stringify(library)};
 import { ButtonStyle, ComponentType, TextInputStyle } from ${JSON.stringify(discord)};
-export default ${define}({ template: ${invalid}, async run() {} });`,
+export default ${define}({ data: ${invalid}, async run() {} });`,
         );
 
         const registry = new Registry();
@@ -73,7 +73,7 @@ export default ${define}({ template: ${invalid}, async run() {} });`,
             `
 import { ${define} } from ${JSON.stringify(library)};
 import { ButtonStyle, ComponentType, TextInputStyle } from ${JSON.stringify(discord)};
-export default ${define}({ template: ${valid}, async run() {} });`,
+export default ${define}({ data: ${valid}, async run() {} });`,
         );
 
         await registry.load(validRoot);

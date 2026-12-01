@@ -20,7 +20,7 @@ const discordModule = import.meta.resolve("discord.js");
 test("define functions check their options and freeze the handler", () => {
     const run = () => {};
     const button = defineButton({
-        template: {
+        data: {
             type: ComponentType.Button,
             style: ButtonStyle.Primary,
             customId: "profile.refresh",
@@ -83,7 +83,7 @@ test("the loader takes a defined handler and names the define function otherwise
         `import { defineButton } from ${JSON.stringify(library)};
         import { ButtonStyle, ComponentType } from ${JSON.stringify(discordModule)};
         export default defineButton({
-            template: {
+            data: {
                 type: ComponentType.Button,
                 style: ButtonStyle.Primary,
                 customId: "profile.refresh",

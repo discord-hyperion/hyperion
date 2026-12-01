@@ -50,7 +50,7 @@ test("development colour command and filesystem menu complete the selection flow
     const fixture = interaction();
     const { update } = fixture;
     const template = structuredClone(
-        client.selectMenus.get("colour.choose")?.template,
+        client.selectMenus.get("colour.choose")?.data,
     );
     await dispatcher.dispatch(fixture.interaction);
 
@@ -58,10 +58,7 @@ test("development colour command and filesystem menu complete the selection flow
         content: "You chose blue.",
         allowedMentions: { parse: [] },
     });
-    assert.deepEqual(
-        client.selectMenus.get("colour.choose")?.template,
-        template,
-    );
+    assert.deepEqual(client.selectMenus.get("colour.choose")?.data, template);
     assert.equal(fixture.reply.mock.callCount(), 0);
 });
 

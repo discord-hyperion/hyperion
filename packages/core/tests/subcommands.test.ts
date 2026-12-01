@@ -26,9 +26,9 @@ const commandSource = (name: string, extra = "", methods = "", guards = "") => `
     import { defineCommand, defineSubcommand, defineGuard } from ${JSON.stringify(entryPoint)};
     import { ApplicationCommandOptionType, ApplicationCommandType } from ${JSON.stringify(discord)};
     const command = defineSubcommand({
-        command: { name: ${JSON.stringify(name)}, description: "Test subcommand"${extra ? `, ${extra}` : ""} },
+        data: { name: ${JSON.stringify(name)}, description: "Test subcommand"${extra ? `, ${extra}` : ""} },
         ...{ ${guards} },
-        async run(ctx) { await ctx.interaction.reply(command.command.name); },
+        async run(ctx) { await ctx.interaction.reply(command.data.name); },
         ${methods}
     });
     export default command;
@@ -43,7 +43,7 @@ const standaloneSource = (name: string) =>
 const parentSource = (extra = "", guards = "") => `
     import { defineParentCommand, defineGuard } from ${JSON.stringify(entryPoint)};
     export default defineParentCommand({
-        command: { description: "Manage test commands."${extra ? `, ${extra}` : ""} },
+        data: { description: "Manage test commands."${extra ? `, ${extra}` : ""} },
         ...{ ${guards} },
     })
 `;
@@ -130,7 +130,7 @@ test("subcommands use folder parents and builder leaf names, preserving ordinary
         "tools ping",
     ]);
     assert.equal(
-        registry.resolveSubcommand("tools", "ping")?.command.name,
+        registry.resolveSubcommand("tools", "ping")?.data.name,
         "ping",
     );
     assert.equal(
@@ -202,7 +202,7 @@ test("registration composes sibling subcommands into one parent and preserves op
         autocomplete: true,
     });
     assert.equal(
-        registry.resolveSubcommand("tools", "echo")?.command.name,
+        registry.resolveSubcommand("tools", "echo")?.data.name,
         "echo",
     );
 });
@@ -239,8 +239,8 @@ for (const scenario of [
                 await add(
                     "[tools]/context.mjs",
                     commandSource("context").replace(
-                        'command: { name: "context", description: "Test subcommand" }',
-                        'command: { type: ApplicationCommandType.User, name: "Inspect" }',
+                        'data: { name: "context", description: "Test subcommand" }',
+                        'data: { type: ApplicationCommandType.User, name: "Inspect" }',
                     ),
                 );
 
@@ -387,8 +387,8 @@ test("context menus can share a filesystem parent's name", async t => {
     await add(
         "context.mjs",
         standaloneSource("tools").replace(
-            'command: { name: "tools", description: "Test subcommand" }',
-            'command: { type: ApplicationCommandType.User, name: "tools" }',
+            'data: { name: "tools", description: "Test subcommand" }',
+            'data: { type: ApplicationCommandType.User, name: "tools" }',
         ),
     );
 

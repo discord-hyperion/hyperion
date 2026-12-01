@@ -9,7 +9,7 @@ import {
 } from "@hyperion-js/jsx";
 
 export default defineSubcommand({
-    command: {
+    data: {
         name: "embed",
         description: "Show an embed authored with Hyperion JSX.",
     },

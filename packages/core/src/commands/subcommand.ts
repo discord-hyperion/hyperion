@@ -46,7 +46,7 @@ export type SubcommandOptions<
     Input extends AnyInputDefinition | undefined = undefined,
     Options extends readonly ChatInputOptionData[] | undefined = undefined,
 > = {
-    command: SubcommandData;
+    data: SubcommandData;
     /** Defer the initial response after guards and before input and `run()`. */
     defer?: CommandDefer;
     /** Default visibility for responses and reply deferrals; defaults to `true`. */
@@ -61,7 +61,7 @@ export class Subcommand<
         | undefined,
     Options extends readonly ChatInputOptionData[] | undefined = undefined,
 > {
-    readonly command: SubcommandData;
+    readonly data: SubcommandData;
     readonly defer: CommandDefer;
     readonly ephemeral: boolean;
     readonly guards: readonly GuardProvider<CommandContext>[];
@@ -77,9 +77,9 @@ export class Subcommand<
             autocomplete?: (ctx: AutocompleteContext<Options>) => HandlerResult;
         },
     ) {
-        assertPlainDeclaration(options.command, "Subcommand data");
+        assertPlainDeclaration(options.data, "Subcommand data");
 
-        const raw = options.command as Record<string, unknown>;
+        const raw = options.data as Record<string, unknown>;
 
         if (raw.type !== undefined) {
             throw new TypeError(
@@ -104,7 +104,7 @@ export class Subcommand<
             );
         }
 
-        this.command = options.command;
+        this.data = options.data;
 
         const response = validateResponseOptions<CommandDefer>(
             "Subcommands",
@@ -144,7 +144,7 @@ export const defineSubcommand = <
     Schema extends CommandInputSchema | undefined = undefined,
     Result = NoResolve,
 >(options: {
-    command: Data;
+    data: Data;
     defer?: CommandDefer;
     ephemeral?: boolean;
     input?: HandlerInput<

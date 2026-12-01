@@ -185,7 +185,7 @@ const loadRegistry = async (t: TestContext, prefix: string) => {
         `
             import { defineCommand } from ${JSON.stringify(commandModule)};
             export default defineCommand({
-                command: {
+                data: {
                     name: "ping",
                     description: "Pong",
                 },

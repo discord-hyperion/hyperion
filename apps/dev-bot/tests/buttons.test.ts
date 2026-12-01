@@ -52,7 +52,7 @@ test("development profile command and button complete the async refresh flow", a
     assert.match(JSON.stringify(payload.components[0]), /profile.refresh/);
 
     const button = client.buttons.get("profile.refresh");
-    const template = structuredClone(button?.template);
+    const template = structuredClone(button?.data);
     const fixture = interaction();
     Object.assign(fixture.interaction, { customId: "profile.refresh" });
     await dispatcher.dispatch(fixture.interaction);
@@ -67,5 +67,5 @@ test("development profile command and button complete the async refresh flow", a
     assert.equal(edited.content, "Profile refreshed: Refreshed user");
     assert.equal(fixture.reply.mock.callCount(), 0);
     assert.equal(fixture.followUp.mock.callCount(), 0);
-    assert.deepEqual(button?.template, template);
+    assert.deepEqual(button?.data, template);
 });

@@ -28,7 +28,7 @@ for (const failure of [
                 ? 'throw new Error("Import failed");'
                 : failure === "changed custom ID"
                   ? `${source("changed").replace("export default defineModal", "const handler = defineModal")}
-                    handler.template.customId = "different";
+                    handler.data.customId = "different";
                     export default handler;`
                   : source("x".repeat(101));
         await writeFile(path.join(directory, "broken.mjs"), broken);

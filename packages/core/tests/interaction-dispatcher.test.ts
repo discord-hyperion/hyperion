@@ -12,7 +12,7 @@ const error = 50;
 
 const testCommand = (execute: (ctx: CommandContext) => void | Promise<void>) =>
     defineCommand({
-        command: {
+        data: {
             name: "ping",
             description: "A test command",
         },

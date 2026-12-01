@@ -29,8 +29,8 @@ test("JSX buttons preserve API data, personalized disabled state, and existing e
     await client.commands.load(root);
     const dispatcher = new InteractionDispatcher(client);
     const handler = client.buttons.get("jsx.refresh");
-    assert.ok(handler?.template);
-    const template = structuredClone(handler.template);
+    assert.ok(handler?.data);
+    const template = structuredClone(handler.data);
 
     for (const disabled of [false, true]) {
         const fixture = createChatInputInteraction({
@@ -55,9 +55,9 @@ test("JSX buttons preserve API data, personalized disabled state, and existing e
         const button = row.components[0] as APIButtonComponentWithCustomId;
         assert.equal(button.type, ComponentType.Button);
         assert.equal(button.disabled, disabled);
-        assert.notEqual(button, handler.template);
+        assert.notEqual(button, handler.data);
     }
-    assert.deepEqual(handler.template, template);
+    assert.deepEqual(handler.data, template);
     const click = createButtonInteraction({ customId: "jsx.refresh" });
     await dispatcher.dispatch(click.interaction);
     assert.deepEqual(click.update.mock.calls[0]?.arguments[0], {

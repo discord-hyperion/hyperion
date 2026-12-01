@@ -8,7 +8,7 @@ const input = defineInput({
 });
 
 export default defineSelectMenu({
-    template: {
+    data: {
         type: ComponentType.StringSelect,
         customId: "colour.choose",
         placeholder: "Choose a colour",

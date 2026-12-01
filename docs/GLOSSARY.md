@@ -155,6 +155,8 @@ _Avoid_: Button, select menu, modal
 **Template**:
 An optional default control or form a component handler offers its callers. Each
 use gets a fresh copy with the custom ID set; the template itself never changes.
+A handler declares it in `data`, the same field a command declares its command
+data in.
 _Avoid_: View, form factory
 
 **Button**:

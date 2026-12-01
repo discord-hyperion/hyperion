@@ -14,7 +14,7 @@ import {
 } from "discord.js";
 
 const ExampleButton = defineButton({
-    template: {
+    data: {
         type: ComponentType.Button,
         style: ButtonStyle.Primary,
         customId: "button",
@@ -23,7 +23,7 @@ const ExampleButton = defineButton({
     run: async () => {},
 });
 const ExampleModal = defineModal({
-    template: {
+    data: {
         customId: "modal",
         title: "Modal",
         components: [
@@ -47,7 +47,7 @@ const registry = new CommandRegistry();
 await registry.load(new URL("./handlers/", import.meta.url));
 const command = registry.resolve("ping");
 assert.equal(typeof command?.run, "function");
-assert.equal(command.command.name, "ping");
+assert.equal(command.data.name, "ping");
 console.log(
     "public imports, discovered Command, command/button/modal declarations, Discord Client identity: PASS",
 );

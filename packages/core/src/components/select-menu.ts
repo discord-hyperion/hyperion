@@ -230,24 +230,24 @@ type SelectRouteOptions<
           | {
                 params: Params;
                 customId?: never;
-                template: TemplateData & ParamsSelectMenuTemplate;
+                data: TemplateData & ParamsSelectMenuTemplate;
                 componentType?: never;
             }
           | {
                 params: Params;
                 customId?: never;
-                template?: never;
+                data?: never;
                 componentType: Type;
             }
     :
           | {
                 customId: string;
                 params?: never;
-                template?: never;
+                data?: never;
                 componentType: Type;
             }
           | {
-                template: TemplateData & SelectMenuTemplate;
+                data: TemplateData & SelectMenuTemplate;
                 params?: never;
                 customId?: never;
                 componentType?: never;
@@ -282,7 +282,7 @@ export type SelectMenuHandlerOptions<Spec extends SelectMenuSpec = EmptySpec> =
         >;
 
 export class SelectMenuHandler<Spec extends SelectMenuSpec = EmptySpec> {
-    readonly template: AnySelectMenuTemplate | undefined;
+    readonly data: AnySelectMenuTemplate | undefined;
     readonly componentType: SpecType<Spec>;
     readonly hasTypedValues: boolean;
     readonly params: ParamsDefinition | undefined;
@@ -305,7 +305,7 @@ export class SelectMenuHandler<Spec extends SelectMenuSpec = EmptySpec> {
         },
     ) {
         const raw = options as Record<string, unknown>;
-        const template = raw.template as Template | undefined;
+        const template = raw.data as Template | undefined;
 
         this.params = validateParams(options.params);
         this.customId = handlerCustomId(
@@ -335,7 +335,7 @@ export class SelectMenuHandler<Spec extends SelectMenuSpec = EmptySpec> {
         }
 
         this.componentType = resolvedType as SpecType<Spec>;
-        this.template = template as AnySelectMenuTemplate | undefined;
+        this.data = template as AnySelectMenuTemplate | undefined;
         this.hasTypedValues =
             template !== undefined &&
             this.componentType === ComponentType.StringSelect &&

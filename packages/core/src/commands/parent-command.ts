@@ -26,18 +26,18 @@ export type ParentCommandData = Omit<
 };
 
 export type ParentCommandOptions = {
-    command: ParentCommandData;
+    data: ParentCommandData;
     guards?: readonly GuardProvider<CommandContext>[];
 };
 
 export class ParentCommand {
-    readonly command: ParentCommandData;
+    readonly data: ParentCommandData;
     readonly guards: readonly GuardProvider<CommandContext>[];
 
     constructor(options: ParentCommandOptions) {
-        assertPlainDeclaration(options.command, "Parent command data");
+        assertPlainDeclaration(options.data, "Parent command data");
 
-        const raw = options.command as Record<string, unknown>;
+        const raw = options.data as Record<string, unknown>;
 
         if (
             raw.type !== undefined &&
@@ -52,7 +52,7 @@ export class ParentCommand {
             );
         }
 
-        this.command = options.command;
+        this.data = options.data;
         this.guards = freezeGuards("Command", options.guards);
     }
 
@@ -62,7 +62,7 @@ export class ParentCommand {
         validate = true,
         groups: readonly ApplicationCommandSubGroupData[] = [],
     ): RESTPostAPIChatInputApplicationCommandsJSONBody {
-        const raw = this.command as Record<string, unknown>;
+        const raw = this.data as Record<string, unknown>;
 
         if (raw.options !== undefined) {
             throw new TypeError(
@@ -70,7 +70,7 @@ export class ParentCommand {
             );
         }
 
-        const configuredName = this.command.name;
+        const configuredName = this.data.name;
 
         if (configuredName !== undefined && configuredName !== name) {
             throw new TypeError(
@@ -85,12 +85,12 @@ export class ParentCommand {
         }
 
         const payload = serializeCommandData({
-            ...this.command,
+            ...this.data,
             name,
             type: ApplicationCommandType.ChatInput,
             options: [
                 ...subcommands.map(subcommand => ({
-                    ...subcommand.command,
+                    ...subcommand.data,
                     type: ApplicationCommandOptionType.Subcommand,
                 })),
                 ...groups,

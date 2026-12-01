@@ -40,7 +40,7 @@ export const getTodoSchema = pick(todoSchema, ["id"]);
 export const createTodoSchema = omit(todoSchema, ["id"]);
 
 export default defineParentCommand({
-    command: {
+    data: {
         name: "todo",
         description: "Create and retrieve todos.",
     },

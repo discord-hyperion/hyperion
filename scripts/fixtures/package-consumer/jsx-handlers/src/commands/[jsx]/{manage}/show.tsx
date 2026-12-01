@@ -1,7 +1,7 @@
 import { defineSubcommand } from "@hyperion-js/core";
 import { Embed, renderEmbed } from "@hyperion-js/jsx";
 export default defineSubcommand({
-    command: {
+    data: {
         name: "show",
         description: "JSX embed",
     },

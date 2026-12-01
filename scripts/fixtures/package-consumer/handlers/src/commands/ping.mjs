@@ -1,6 +1,6 @@
 import { defineCommand } from "@hyperion-js/core";
 export default defineCommand({
-    command: {
+    data: {
         name: "ping",
         description: "Ping",
     },

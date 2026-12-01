@@ -51,7 +51,7 @@ export const contextMenuContracts = (
     registry.resolve<ApplicationCommandType.User>("Inspect");
 
     const userOptions: CommandOptions<ApplicationCommandType.User> = {
-        command: { name: "Inspect", type: ApplicationCommandType.User },
+        data: { name: "Inspect", type: ApplicationCommandType.User },
         guards: [
             ctx => {
                 exactType<string>()(ctx.interaction.targetUser.id);
@@ -61,7 +61,7 @@ export const contextMenuContracts = (
         ],
     };
     const messageOptions: CommandOptions<ApplicationCommandType.Message> = {
-        command: { name: "Inspect", type: ApplicationCommandType.Message },
+        data: { name: "Inspect", type: ApplicationCommandType.Message },
         guards: [
             ctx => {
                 exactType<string>()(ctx.interaction.targetMessage.id);
@@ -72,26 +72,26 @@ export const contextMenuContracts = (
     };
     const wrongCommand: CommandOptions<ApplicationCommandType.User> = {
         // @ts-expect-error Context menus cannot use a chat-input command declaration.
-        command: { name: "inspect", description: "Inspect" },
+        data: { name: "inspect", description: "Inspect" },
     };
     const userAsMessage: CommandOptions<ApplicationCommandType.Message> = {
         // @ts-expect-error Message commands require ApplicationCommandType.Message.
-        command: { name: "Inspect", type: ApplicationCommandType.User },
+        data: { name: "Inspect", type: ApplicationCommandType.User },
     };
     const messageAsUser: CommandOptions<ApplicationCommandType.User> = {
         // @ts-expect-error User commands require ApplicationCommandType.User.
-        command: { name: "Inspect", type: ApplicationCommandType.Message },
+        data: { name: "Inspect", type: ApplicationCommandType.Message },
     };
 
     const IncorrectMessage = defineCommand({
-        command: { name: "Inspect", type: ApplicationCommandType.User },
+        data: { name: "Inspect", type: ApplicationCommandType.User },
         run: async ctx => {
             // @ts-expect-error A user declaration makes a user command, which has no target message.
             await ctx.interaction.reply(ctx.interaction.targetMessage.id);
         },
     });
     const wrongGuards: CommandOptions<ApplicationCommandType.Message> = {
-        command: { name: "Inspect", type: ApplicationCommandType.Message },
+        data: { name: "Inspect", type: ApplicationCommandType.Message },
         // @ts-expect-error User-specific guards cannot be attached to message commands.
         guards: userOptions.guards,
     };

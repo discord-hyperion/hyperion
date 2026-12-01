@@ -282,26 +282,26 @@ export const handlerOptionContracts = () => {
     const schema = v.object({ text: v.string() });
 
     defineCommand({
-        command: { name: "ok", description: "Ok" },
+        data: { name: "ok", description: "Ok" },
         defer: true,
         ephemeral: false,
         input: { schema },
         run: () => {},
     });
     defineCommand({
-        command: { name: "User", type: ApplicationCommandType.User },
+        data: { name: "User", type: ApplicationCommandType.User },
         defer: true,
         ephemeral: false,
         run: () => {},
     });
     defineCommand({
-        command: { name: "Message", type: ApplicationCommandType.Message },
+        data: { name: "Message", type: ApplicationCommandType.Message },
         defer: true,
         ephemeral: true,
         run: () => {},
     });
     defineSubcommand({
-        command: { name: "sub", description: "Sub" },
+        data: { name: "sub", description: "Sub" },
         defer: true,
         ephemeral: false,
         run: () => {},
@@ -313,7 +313,7 @@ export const handlerOptionContracts = () => {
         run: () => {},
     });
     defineSelectMenu({
-        template: {
+        data: {
             type: ComponentType.StringSelect,
             customId: "sel",
             options: [{ label: "A", value: "a" }],
@@ -323,7 +323,7 @@ export const handlerOptionContracts = () => {
         run: () => {},
     });
     defineModal({
-        template: {
+        data: {
             customId: "mod",
             title: "Modal",
             components: [
@@ -345,13 +345,13 @@ export const handlerOptionContracts = () => {
 
     // Commands and subcommands reject defer: "update"
     defineCommand({
-        command: { name: "bad", description: "Bad" },
+        data: { name: "bad", description: "Bad" },
         // @ts-expect-error Commands cannot defer with "update".
         defer: "update",
         run: () => {},
     });
     defineSubcommand({
-        command: { name: "bad", description: "Bad" },
+        data: { name: "bad", description: "Bad" },
         // @ts-expect-error Subcommands cannot defer with "update".
         defer: "update",
         run: () => {},
@@ -364,7 +364,7 @@ export const handlerOptionContracts = () => {
         defer: true,
     });
     defineCommand({
-        command: { name: "bad-input", description: "Bad" },
+        data: { name: "bad-input", description: "Bad" },
         input: {
             schema,
             // @ts-expect-error Deferral lives on the handler, not input.
@@ -375,22 +375,22 @@ export const handlerOptionContracts = () => {
 
     // Parent and group definitions reject defer and ephemeral
     defineParentCommand({
-        command: { name: "parent", description: "Parent" },
+        data: { name: "parent", description: "Parent" },
         // @ts-expect-error Parent definitions cannot set defer.
         defer: true,
     });
     defineParentCommand({
-        command: { name: "parent", description: "Parent" },
+        data: { name: "parent", description: "Parent" },
         // @ts-expect-error Parent definitions cannot set ephemeral.
         ephemeral: false,
     });
     defineSubcommandGroup({
-        command: { name: "group", description: "Group" },
+        data: { name: "group", description: "Group" },
         // @ts-expect-error Group definitions cannot set defer.
         defer: true,
     });
     defineSubcommandGroup({
-        command: { name: "group", description: "Group" },
+        data: { name: "group", description: "Group" },
         // @ts-expect-error Group definitions cannot set ephemeral.
         ephemeral: false,
     });

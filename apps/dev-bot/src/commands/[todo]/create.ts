@@ -16,7 +16,7 @@ const input = defineInput({
 });
 
 export default defineSubcommand({
-    command: {
+    data: {
         name: "create",
         description: "Create a new todo.",
         options: [

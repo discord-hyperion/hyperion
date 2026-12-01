@@ -8,7 +8,7 @@ discovers them, deploys your commands, and types every interaction context.
 import { defineCommand } from "@hyperion-js/core";
 
 export default defineCommand({
-    command: {
+    data: {
         name: "ping",
         description: "Check whether the bot is responding.",
     },

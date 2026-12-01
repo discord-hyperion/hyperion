@@ -4,7 +4,7 @@ import { ApplicationCommandOptionType } from "discord.js";
 import { JsxPriority } from "../../views/jsx-priority.tsx";
 
 export default defineSubcommand({
-    command: {
+    data: {
         name: "select",
         description: "Show a JSX-authored priority select menu.",
         options: [

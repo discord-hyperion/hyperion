@@ -16,14 +16,14 @@ const withoutTemplateId = (source: string, id: string) =>
 /** Swap the template for the exact custom ID it carried. */
 const withoutTemplate = (source: string, isSelect = false) =>
     source.replace(
-        /template: \{[\s\S]*?customId: ("[^"]*"),[\s\S]*?\},\n\s*\.\.\.\{/,
+        /data: \{[\s\S]*?customId: ("[^"]*"),[\s\S]*?\},\n\s*\.\.\.\{/,
         `${isSelect ? `componentType: ${ComponentType.StringSelect}, ` : ""}customId: $1, ...{`,
     );
 
 /** Change the template's custom ID after the handler is defined. */
 const withChangedTemplate = (source: string) =>
     `${source.replace("export default define", "const handler = define")}
-    handler.template.customId = "other";
+    handler.data.customId = "other";
     export default handler;`;
 
 for (const kind of componentKinds) {
@@ -48,7 +48,7 @@ for (const kind of componentKinds) {
 
             assert.equal(first.custom_id, "templated");
             assert.notEqual(first, second);
-            assert.notEqual(first, registry.get("templated")?.template);
+            assert.notEqual(first, registry.get("templated")?.data);
             assert.equal(registry.get("templated")?.customId, "templated");
         });
 
@@ -67,7 +67,7 @@ for (const kind of componentKinds) {
             const registry = new kind.Registry();
             await registry.load(root);
 
-            assert.equal(registry.get("bare")?.template, undefined);
+            assert.equal(registry.get("bare")?.data, undefined);
             assert.throws(() => registry.build("bare"), /has no template/);
             assert.throws(
                 () => registry.build("missing"),

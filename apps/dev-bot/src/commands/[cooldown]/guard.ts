@@ -5,7 +5,7 @@ import { Collection } from "discord.js";
 const cooldowns = new Collection<string, number>();
 
 export default defineSubcommand({
-    command: {
+    data: {
         name: "guard",
         description: "Try a 10-second cooldown from the built-in guard.",
     },
