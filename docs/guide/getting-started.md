@@ -4,10 +4,10 @@ Create a Hyperion bot that responds to `/ping`. You need Node.js 24.17 or newer,
 
 ## Installing
 
-Hyperion targets prerelease builds of `discord.js` v15 and `@discordjs/builders` (see the [FAQ](faq.md) for why prerelease versions are pinned). Install the exact versions it was built against, along with `tsx` to run TypeScript directly:
+Hyperion targets a prerelease build of `discord.js` v15 (see the [FAQ](faq.md) for why the prerelease version is pinned). Install the exact version it was built against, along with `tsx` to run TypeScript directly:
 
 ```npm
-npm install @hyperion-js/core@beta discord.js@15.0.0-dev.1792497873-5050a3b54 @discordjs/builders@2.0.0-dev.1792497873-5050a3b54
+npm install @hyperion-js/core@beta discord.js@15.0.0-dev.1792497873-5050a3b54
 ```
 
 ```npm
@@ -34,20 +34,20 @@ Each handler file default-exports the result of a `define*()` function, such as 
 
 ```ts
 // src/commands/ping.ts
-import { ChatInputCommandBuilder } from "@discordjs/builders";
 import { defineCommand } from "@hyperion-js/core";
 
 export default defineCommand({
-    builder: new ChatInputCommandBuilder()
-        .setName("ping")
-        .setDescription("Check whether the bot is responding."),
+    command: {
+        name: "ping",
+        description: "Check whether the bot is responding.",
+    },
     run: async ctx => {
-        await ctx.interaction.reply("Pong!");
+        await ctx.reply("Pong!");
     },
 });
 ```
 
-`ctx.interaction` is the standard discord.js interaction object, so replying works the same way as in plain discord.js.
+`ctx.reply()` sends an ephemeral reply by default, and `ctx.interaction` is the standard discord.js interaction object whenever you need Discord methods directly.
 
 ## Creating the client
 

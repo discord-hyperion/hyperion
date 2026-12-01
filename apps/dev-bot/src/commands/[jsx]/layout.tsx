@@ -1,4 +1,3 @@
-import { ChatInputCommandSubcommandBuilder } from "@discordjs/builders";
 import { defineSubcommand } from "@hyperion-js/core";
 import {
     ActionRow,
@@ -16,11 +15,10 @@ import {
 } from "@hyperion-js/jsx";
 
 export default defineSubcommand({
-    builder: new ChatInputCommandSubcommandBuilder()
-        .setName("layout")
-        .setDescription(
-            "Show a layout message (Components V2) authored with JSX.",
-        ),
+    command: {
+        name: "layout",
+        description: "Show a layout message (Components V2) authored with JSX.",
+    },
     run: async ctx => {
         const { user } = ctx.interaction;
         const avatar = user.displayAvatarURL();

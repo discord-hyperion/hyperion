@@ -1,27 +1,32 @@
-import { ChatInputCommandBuilder } from "@discordjs/builders";
 import {
     defineCommand,
     guildOnly,
     requireBotPermissions,
     requirePermissions,
 } from "@hyperion-js/core";
-import { InteractionContextType } from "discord.js";
+import {
+    ApplicationCommandOptionType,
+    InteractionContextType,
+} from "discord.js";
 
 export default defineCommand({
-    // No setDefaultMemberPermissions() here, so members without the
+    // No defaultMemberPermissions here, so members without the
     // permission still see the command and the guard's reply can be tried.
-    builder: new ChatInputCommandBuilder()
-        .setName("purge")
-        .setDescription("Delete recent messages in this channel.")
-        .setContexts(InteractionContextType.Guild)
-        .addIntegerOptions(option =>
-            option
-                .setName("count")
-                .setDescription("How many messages to delete")
-                .setRequired(true)
-                .setMinValue(1)
-                .setMaxValue(100),
-        ),
+    command: {
+        name: "purge",
+        description: "Delete recent messages in this channel.",
+        contexts: [InteractionContextType.Guild],
+        options: [
+            {
+                type: ApplicationCommandOptionType.Integer,
+                name: "count",
+                description: "How many messages to delete",
+                required: true,
+                minValue: 1,
+                maxValue: 100,
+            },
+        ],
+    },
     defer: true,
     guards: [
         guildOnly,
@@ -29,7 +34,6 @@ export default defineCommand({
         requireBotPermissions("ManageMessages", "ReadMessageHistory"),
     ],
     run: async ctx => {
-        const count = ctx.interaction.options.getInteger("count", true);
         const channel = ctx.interaction.channel;
 
         if (!channel || !("bulkDelete" in channel)) {
@@ -39,7 +43,7 @@ export default defineCommand({
         }
 
         // Discord can't bulk-delete messages older than two weeks; skip them.
-        const deleted = await channel.bulkDelete(count, true);
+        const deleted = await channel.bulkDelete(ctx.options.count, true);
 
         await ctx.reply(
             `Deleted ${deleted.length} message${deleted.length === 1 ? "" : "s"}.`,

@@ -1,4 +1,3 @@
-import { UserSelectMenuBuilder } from "@discordjs/builders";
 import { ComponentType, type UserSelectMenuInteraction } from "discord.js";
 import * as v from "valibot";
 import { exactType } from "../../../tests/fixtures/type-assertions.ts";
@@ -46,13 +45,16 @@ export const selectContracts = (plain: SelectMenuContext) => {
     // @ts-expect-error Literal select contexts carry no params.
     plain.params;
     // @ts-expect-error A template is optional, so it may be undefined.
-    Assign.builder.toJSON();
+    Assign.template.type;
 
-    const Mismatched = defineSelectMenu({
+    const DuplicateKind = defineSelectMenu({
         componentType: ComponentType.RoleSelect,
         params: assign,
-        // @ts-expect-error The template must be the kind of menu the handler answers.
-        builder: new UserSelectMenuBuilder().setCustomId("ticket.assign"),
+        // @ts-expect-error Select menus with a template omit componentType.
+        template: {
+            type: ComponentType.UserSelect,
+            placeholder: "Assign",
+        },
         run: async () => {},
     });
 
@@ -65,13 +67,17 @@ export const selectContracts = (plain: SelectMenuContext) => {
     });
 
     const WithTemplate = defineSelectMenu({
-        componentType: ComponentType.UserSelect,
         params: assign,
-        builder: new UserSelectMenuBuilder().setPlaceholder("Assign"),
-        run: async () => {},
+        template: {
+            type: ComponentType.UserSelect,
+            placeholder: "Assign",
+        },
+        run: async ctx => {
+            exactType<UserSelectMenuInteraction>()(ctx.interaction);
+        },
     });
 
-    return [Mismatched, Both, WithTemplate];
+    return [DuplicateKind, Both, WithTemplate];
 };
 
 export const paramOwnerContracts = () => {

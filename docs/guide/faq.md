@@ -4,9 +4,9 @@
 
 No. Hyperion does not support prefix-based message commands and has no plans to add them. Reading message content requires the privileged `MessageContent` intent, which Discord restricts past 100 servers, and Discord has standardized on application commands instead.
 
-## Why does Hyperion pin prerelease versions of discord.js v15 and @discordjs/builders?
+## Why does Hyperion pin a prerelease version of discord.js v15?
 
-Hyperion targets discord.js v15 APIs—including layout messages and updated modal controls—that are still in prerelease. Pinning matching dev builds in `peerDependencies` prevents incompatibilities between `discord.js` and `@discordjs/builders` until v15 stabilizes. See [Getting started](getting-started.md).
+Hyperion targets discord.js v15 APIs—including layout messages and updated modal controls—that are still in prerelease. Pinning the matching dev build in `peerDependencies` prevents incompatibilities until v15 stabilizes. See [Getting started](getting-started.md).
 
 ## Can I mix Hyperion with plain discord.js collectors or event listeners?
 
@@ -18,7 +18,7 @@ Neither. Pass environment variables with Node's `--env-file=.env` flag or your h
 
 ## Can I use @hyperion-js/jsx or @hyperion-js/sqlite without @hyperion-js/core?
 
-Yes. Both packages are independent of `@hyperion-js/core`: `@hyperion-js/jsx` depends only on `@discordjs/builders` and `@discordjs/formatters` for any discord.js v15 bot, and `@hyperion-js/sqlite` depends only on `better-sqlite3` and `@standard-schema/spec` for any Node.js app. See [JSX](jsx.md) and [SQLite](sqlite.md).
+Yes. Both packages are independent of `@hyperion-js/core`: `@hyperion-js/jsx` depends only on `discord-api-types` and `@discordjs/formatters` and renders plain Discord API objects usable with any discord.js bot, and `@hyperion-js/sqlite` depends only on `better-sqlite3` and `@standard-schema/spec` for any Node.js app. See [JSX](jsx.md) and [SQLite](sqlite.md).
 
 ## Does Hyperion support hot-reloading handlers?
 

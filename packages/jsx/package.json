@@ -18,12 +18,6 @@
         "README.md",
         "LICENSE"
     ],
-    "peerDependencies": {
-        "@discordjs/builders": "2.0.0-dev.1792497873-5050a3b54"
-    },
-    "devDependencies": {
-        "@discordjs/builders": "2.0.0-dev.1792497873-5050a3b54"
-    },
     "exports": {
         ".": "./lib/index.ts",
         "./jsx-runtime": "./lib/jsx-runtime.ts",
@@ -55,6 +49,7 @@
         "directory": "packages/jsx"
     },
     "dependencies": {
-        "@discordjs/formatters": "1.0.0-dev.1792497873-5050a3b54"
+        "@discordjs/formatters": "1.0.0-dev.1792497873-5050a3b54",
+        "discord-api-types": "^0.38.54"
     }
 }

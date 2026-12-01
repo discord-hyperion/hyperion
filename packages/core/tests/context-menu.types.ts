@@ -1,8 +1,3 @@
-import {
-    ChatInputCommandBuilder,
-    MessageContextCommandBuilder,
-    UserContextCommandBuilder,
-} from "@discordjs/builders";
 import { ApplicationCommandType } from "discord.js";
 import { exactType } from "../../../tests/fixtures/type-assertions.ts";
 import {
@@ -45,10 +40,6 @@ export const contextMenuContracts = (
     ) satisfies Subcommand | undefined;
     // @ts-expect-error Context-menu commands cannot resolve subcommands.
     registry.resolve("Inspect", ApplicationCommandType.User, "ping");
-    new UserContextCommandBuilder().toJSON(false)
-        .type satisfies ApplicationCommandType.User;
-    new MessageContextCommandBuilder().toJSON(false)
-        .type satisfies ApplicationCommandType.Message;
 
     // @ts-expect-error User contexts do not expose a selected message.
     userCtx.interaction.targetMessage;
@@ -60,7 +51,7 @@ export const contextMenuContracts = (
     registry.resolve<ApplicationCommandType.User>("Inspect");
 
     const userOptions: CommandOptions<ApplicationCommandType.User> = {
-        builder: new UserContextCommandBuilder().setName("Inspect"),
+        command: { name: "Inspect", type: ApplicationCommandType.User },
         guards: [
             ctx => {
                 exactType<string>()(ctx.interaction.targetUser.id);
@@ -70,7 +61,7 @@ export const contextMenuContracts = (
         ],
     };
     const messageOptions: CommandOptions<ApplicationCommandType.Message> = {
-        builder: new MessageContextCommandBuilder().setName("Inspect"),
+        command: { name: "Inspect", type: ApplicationCommandType.Message },
         guards: [
             ctx => {
                 exactType<string>()(ctx.interaction.targetMessage.id);
@@ -79,28 +70,28 @@ export const contextMenuContracts = (
             },
         ],
     };
-    const wrongBuilder: CommandOptions<ApplicationCommandType.User> = {
-        // @ts-expect-error Context menus cannot use a chat-input builder.
-        builder: new ChatInputCommandBuilder(),
+    const wrongCommand: CommandOptions<ApplicationCommandType.User> = {
+        // @ts-expect-error Context menus cannot use a chat-input command declaration.
+        command: { name: "inspect", description: "Inspect" },
     };
     const userAsMessage: CommandOptions<ApplicationCommandType.Message> = {
-        // @ts-expect-error Message commands require a message builder, not a user builder.
-        builder: new UserContextCommandBuilder().setName("Inspect"),
+        // @ts-expect-error Message commands require ApplicationCommandType.Message.
+        command: { name: "Inspect", type: ApplicationCommandType.User },
     };
     const messageAsUser: CommandOptions<ApplicationCommandType.User> = {
-        // @ts-expect-error User commands require a user builder, not a message builder.
-        builder: new MessageContextCommandBuilder().setName("Inspect"),
+        // @ts-expect-error User commands require ApplicationCommandType.User.
+        command: { name: "Inspect", type: ApplicationCommandType.Message },
     };
 
     const IncorrectMessage = defineCommand({
-        builder: new UserContextCommandBuilder().setName("Inspect"),
+        command: { name: "Inspect", type: ApplicationCommandType.User },
         run: async ctx => {
-            // @ts-expect-error A user builder makes a user command, which has no target message.
+            // @ts-expect-error A user declaration makes a user command, which has no target message.
             await ctx.interaction.reply(ctx.interaction.targetMessage.id);
         },
     });
     const wrongGuards: CommandOptions<ApplicationCommandType.Message> = {
-        builder: new MessageContextCommandBuilder(),
+        command: { name: "Inspect", type: ApplicationCommandType.Message },
         // @ts-expect-error User-specific guards cannot be attached to message commands.
         guards: userOptions.guards,
     };
@@ -108,7 +99,7 @@ export const contextMenuContracts = (
     return {
         userOptions,
         messageOptions,
-        wrongBuilder,
+        wrongCommand,
         userAsMessage,
         messageAsUser,
         IncorrectMessage,

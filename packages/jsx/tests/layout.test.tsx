@@ -1,16 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-    ActionRowBuilder,
-    ContainerBuilder,
-    DangerButtonBuilder,
-    MediaGalleryBuilder,
-    MediaGalleryItemBuilder,
-    SectionBuilder,
-    SeparatorBuilder,
-    TextDisplayBuilder,
-    ThumbnailBuilder,
-} from "@discordjs/builders";
+    ButtonStyle,
+    ComponentType,
+    SeparatorSpacingSize,
+} from "discord-api-types/v10";
 import {
     ActionRow,
     Bold,
@@ -38,8 +32,7 @@ import {
 
 const image = "https://example.com/image.png";
 const text = (content: Child = "Hello") => <TextDisplay>{content}</TextDisplay>;
-const json = (view: Child) =>
-    renderMessage(view).components.map(component => component.toJSON());
+const components = (view: Child) => renderMessage(view).components;
 const rejects = (view: Child, path: string, message: RegExp) =>
     assert.throws(
         () => renderMessage(view),
@@ -49,7 +42,7 @@ const rejects = (view: Child, path: string, message: RegExp) =>
             message.test(error.message),
     );
 
-test("renders every layout component to native builders with the V2 flag", () => {
+test("renders every layout component to Discord API data with the V2 flag", () => {
     const message = renderMessage(
         <Container accent={0xed4245} spoiler={false}>
             <Section
@@ -71,47 +64,62 @@ test("renders every layout component to native builders with the V2 flag", () =>
         </Container>,
     );
 
-    const expected = new ContainerBuilder()
-        .setAccentColor(0xed4245)
-        .setSpoiler(false)
-        .addSectionComponents(
-            new SectionBuilder()
-                .addTextDisplayComponents(
-                    new TextDisplayBuilder().setContent("Ticket"),
-                )
-                .setThumbnailAccessory(
-                    new ThumbnailBuilder()
-                        .setURL(image)
-                        .setDescription("Avatar")
-                        .setSpoiler(true),
-                ),
-        )
-        .addSeparatorComponents(
-            new SeparatorBuilder().setDivider(false).setSpacing(2),
-        )
-        .addMediaGalleryComponents(
-            new MediaGalleryBuilder().addItems(
-                new MediaGalleryItemBuilder()
-                    .setURL(image)
-                    .setDescription("Screenshot"),
-            ),
-        )
-        .addActionRowComponents(
-            new ActionRowBuilder().addComponents(
-                new DangerButtonBuilder()
-                    .setCustomId("ticket.close")
-                    .setLabel("Close"),
-            ),
-        );
-
-    assert.deepEqual(message.flags, ["IsComponentsV2"]);
-    assert.equal(message.components.length, 1);
-    assert.ok(message.components[0] instanceof ContainerBuilder);
-    assert.deepEqual(message.components[0]?.toJSON(), expected.toJSON());
+    assert.deepEqual(message, {
+        flags: ["IsComponentsV2"],
+        components: [
+            {
+                type: ComponentType.Container,
+                accent_color: 0xed4245,
+                spoiler: false,
+                components: [
+                    {
+                        type: ComponentType.Section,
+                        components: [
+                            {
+                                type: ComponentType.TextDisplay,
+                                content: "Ticket",
+                            },
+                        ],
+                        accessory: {
+                            type: ComponentType.Thumbnail,
+                            media: { url: image },
+                            description: "Avatar",
+                            spoiler: true,
+                        },
+                    },
+                    {
+                        type: ComponentType.Separator,
+                        divider: false,
+                        spacing: SeparatorSpacingSize.Large,
+                    },
+                    {
+                        type: ComponentType.MediaGallery,
+                        items: [
+                            {
+                                media: { url: image },
+                                description: "Screenshot",
+                            },
+                        ],
+                    },
+                    {
+                        type: ComponentType.ActionRow,
+                        components: [
+                            {
+                                type: ComponentType.Button,
+                                style: ButtonStyle.Danger,
+                                custom_id: "ticket.close",
+                                label: "Close",
+                            },
+                        ],
+                    },
+                ],
+            },
+        ],
+    });
 });
 
 test("top-level components and fragments render in order", () => {
-    const [first, second, third] = json(
+    const [first, second, third] = components(
         <>
             {text("One")}
             <Separator />
@@ -124,16 +132,21 @@ test("top-level components and fragments render in order", () => {
         </>,
     );
 
-    assert.deepEqual(first, { type: 10, content: "One" });
-    assert.deepEqual(second, { type: 14 });
-    assert.equal((third as { type: number }).type, 9);
-    assert.equal(
-        (third as { accessory: { url: string } }).accessory.url,
-        "https://example.com",
+    assert.deepEqual(first, {
+        type: ComponentType.TextDisplay,
+        content: "One",
+    });
+    assert.deepEqual(second, { type: ComponentType.Separator });
+    assert.equal(third?.type, ComponentType.Section);
+    assert.ok(
+        third &&
+            third.type === ComponentType.Section &&
+            "url" in third.accessory,
     );
+    assert.equal(third.accessory.url, "https://example.com");
 });
 
-test("each render returns independent builders", () => {
+test("each render returns independent objects", () => {
     const View = () => text("Fresh");
     const first = renderMessage(<View />);
     const second = renderMessage(<View />);
@@ -302,7 +315,17 @@ test("custom IDs stay unique across rows and section accessories", () => {
     );
 });
 
-test("native validation failures keep their location and cause", () => {
+test("section button accessories require customId", () => {
+    rejects(
+        <Section accessory={<Button style="primary">A</Button>}>
+            {text()}
+        </Section>,
+        "components[0].Section.accessory.Button",
+        /explicit customId/,
+    );
+});
+
+test("validation failures keep their location and cause", () => {
     assert.throws(
         () => renderMessage(<Container accent={-1}>{text()}</Container>),
         error =>
@@ -314,7 +337,7 @@ test("native validation failures keep their location and cause", () => {
 
 test("headings and subtext render on their own lines", () => {
     assert.deepEqual(
-        json(
+        components(
             <TextDisplay>
                 <H1>Title</H1>
                 Body with <Bold>bold</Bold>
@@ -324,7 +347,7 @@ test("headings and subtext render on their own lines", () => {
             </TextDisplay>,
         )[0],
         {
-            type: 10,
+            type: ComponentType.TextDisplay,
             content:
                 "# Title\nBody with **bold**\n## Next\n### Small\n-# Footnote",
         },
@@ -341,19 +364,19 @@ test("headings work in embed descriptions, field values, and modal text displays
                 <Subtext>Updated</Subtext>
             </Embed.Field>
         </Embed>,
-    ).toJSON();
+    );
     const modal = renderModal(
         <Modal customId="m" title="M">
             <Modal.TextDisplay>
                 <H3>Heads up</H3>
             </Modal.TextDisplay>
         </Modal>,
-    ).toJSON();
+    );
 
     assert.equal(embed.description, "## Summary");
     assert.equal(embed.fields?.[0]?.value, "-# Updated");
     assert.deepEqual(modal.components[0], {
-        type: 10,
+        type: ComponentType.TextDisplay,
         content: "### Heads up",
     });
 });

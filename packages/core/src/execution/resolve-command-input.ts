@@ -2,11 +2,11 @@ import { ApplicationCommandOptionType } from "discord.js";
 import type {
     Command,
     CommandContext,
+    CommandInputDefinition,
     CommandInputOptions,
     CommandInputResult,
     Subcommand,
 } from "../commands/index.ts";
-
 import { resolveInput } from "./resolve-input.ts";
 
 /** Resolve one invocation without changing the shared handler definition. */
@@ -16,9 +16,9 @@ export const resolveCommandInput = async (
 ): Promise<CommandInputResult<CommandInputOptions> | undefined> => {
     if (!command.input) return undefined;
 
-    return resolveInput(command.input, ctx, () => {
+    return resolveInput(command.input as CommandInputDefinition, ctx, () => {
         const { interaction } = ctx;
-        const options = command.builder.toJSON(false).options ?? [];
+        const options = command.command.options ?? [];
         const input: Record<string, unknown> = Object.fromEntries(
             options.map(option => [option.name, undefined]),
         );

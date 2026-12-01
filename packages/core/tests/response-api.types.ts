@@ -1,24 +1,21 @@
 import {
-    ActionRowBuilder,
-    ChatInputCommandBuilder,
-    ChatInputCommandSubcommandBuilder,
-    ChatInputCommandSubcommandGroupBuilder,
-    ContainerBuilder,
-    EmbedBuilder,
-    FileBuilder,
-    MediaGalleryBuilder,
-    MediaGalleryItemBuilder,
-    MessageContextCommandBuilder,
-    ModalBuilder,
-    PrimaryButtonBuilder,
-    SectionBuilder,
-    SeparatorBuilder,
-    StringSelectMenuBuilder,
-    TextDisplayBuilder,
-    ThumbnailBuilder,
-    UserContextCommandBuilder,
-} from "@discordjs/builders";
-import { ComponentType, type Message, MessageFlags } from "discord.js";
+    type APIActionRowComponent,
+    type APIComponentInMessageActionRow,
+    type APIContainerComponent,
+    type APIEmbed,
+    type APIFileComponent,
+    type APIMediaGalleryComponent,
+    type APISectionComponent,
+    type APISeparatorComponent,
+    type APITextDisplayComponent,
+    type APIThumbnailComponent,
+    ApplicationCommandType,
+    ButtonStyle,
+    ComponentType,
+    type Message,
+    MessageFlags,
+    TextInputStyle,
+} from "discord.js";
 import * as v from "valibot";
 import { exactType } from "../../../tests/fixtures/type-assertions.ts";
 import {
@@ -76,27 +73,46 @@ export const contextContracts = (
 };
 
 export const payloadContracts = async (ctx: CommandContext) => {
-    const actionRow = new ActionRowBuilder().addComponents(
-        new PrimaryButtonBuilder().setCustomId("ok").setLabel("OK"),
-    );
-    const embed = new EmbedBuilder().setDescription("Hello");
-    const textDisplay = new TextDisplayBuilder().setContent("Layout");
-    const container = new ContainerBuilder().addTextDisplayComponents(
-        textDisplay,
-    );
-    const section = new SectionBuilder()
-        .addTextDisplayComponents(textDisplay)
-        .setThumbnailAccessory(
-            new ThumbnailBuilder().setURL("https://example.com/a.png"),
-        );
-    const gallery = new MediaGalleryBuilder().addItems(
-        new MediaGalleryItemBuilder().setURL("https://example.com/a.png"),
-    );
-    const separator = new SeparatorBuilder();
-    const file = new FileBuilder().setURL("attachment://report.txt");
-    const thumbnail = new ThumbnailBuilder().setURL(
-        "https://example.com/a.png",
-    );
+    const actionRow: APIActionRowComponent<APIComponentInMessageActionRow> = {
+        type: ComponentType.ActionRow,
+        components: [
+            {
+                type: ComponentType.Button,
+                custom_id: "ok",
+                style: ButtonStyle.Primary,
+                label: "OK",
+            },
+        ],
+    };
+    const embed: APIEmbed = { description: "Hello" };
+    const textDisplay: APITextDisplayComponent = {
+        type: ComponentType.TextDisplay,
+        content: "Layout",
+    };
+    const container: APIContainerComponent = {
+        type: ComponentType.Container,
+        components: [textDisplay],
+    };
+    const thumbnail: APIThumbnailComponent = {
+        type: ComponentType.Thumbnail,
+        media: { url: "https://example.com/a.png" },
+    };
+    const section: APISectionComponent = {
+        type: ComponentType.Section,
+        components: [textDisplay],
+        accessory: thumbnail,
+    };
+    const gallery: APIMediaGalleryComponent = {
+        type: ComponentType.MediaGallery,
+        items: [{ media: { url: "https://example.com/a.png" } }],
+    };
+    const separator: APISeparatorComponent = {
+        type: ComponentType.Separator,
+    };
+    const file: APIFileComponent = {
+        type: ComponentType.File,
+        file: { url: "attachment://report.txt" },
+    };
 
     // Valid standard payloads
     await ctx.reply("Pong!");
@@ -140,12 +156,12 @@ export const payloadContracts = async (ctx: CommandContext) => {
     // Valid rendered layout message payloads (as returned by @hyperion-js/jsx renderMessage())
     const rendered: {
         components: (
-            | ContainerBuilder
-            | SectionBuilder
-            | TextDisplayBuilder
-            | MediaGalleryBuilder
-            | SeparatorBuilder
-            | ActionRowBuilder
+            | APIContainerComponent
+            | APISectionComponent
+            | APITextDisplayComponent
+            | APIMediaGalleryComponent
+            | APISeparatorComponent
+            | APIActionRowComponent<APIComponentInMessageActionRow>
         )[];
         flags: readonly ["IsComponentsV2"];
     } = {
@@ -266,30 +282,26 @@ export const handlerOptionContracts = () => {
     const schema = v.object({ text: v.string() });
 
     defineCommand({
-        builder: new ChatInputCommandBuilder()
-            .setName("ok")
-            .setDescription("Ok"),
+        command: { name: "ok", description: "Ok" },
         defer: true,
         ephemeral: false,
         input: { schema },
         run: () => {},
     });
     defineCommand({
-        builder: new UserContextCommandBuilder().setName("User"),
+        command: { name: "User", type: ApplicationCommandType.User },
         defer: true,
         ephemeral: false,
         run: () => {},
     });
     defineCommand({
-        builder: new MessageContextCommandBuilder().setName("Message"),
+        command: { name: "Message", type: ApplicationCommandType.Message },
         defer: true,
         ephemeral: true,
         run: () => {},
     });
     defineSubcommand({
-        builder: new ChatInputCommandSubcommandBuilder()
-            .setName("sub")
-            .setDescription("Sub"),
+        command: { name: "sub", description: "Sub" },
         defer: true,
         ephemeral: false,
         run: () => {},
@@ -301,14 +313,31 @@ export const handlerOptionContracts = () => {
         run: () => {},
     });
     defineSelectMenu({
-        componentType: ComponentType.StringSelect,
-        builder: new StringSelectMenuBuilder().setCustomId("sel"),
+        template: {
+            type: ComponentType.StringSelect,
+            customId: "sel",
+            options: [{ label: "A", value: "a" }],
+        },
         defer: "update",
         ephemeral: true,
         run: () => {},
     });
     defineModal({
-        builder: new ModalBuilder().setCustomId("mod"),
+        template: {
+            customId: "mod",
+            title: "Modal",
+            components: [
+                {
+                    type: ComponentType.Label,
+                    label: "Text",
+                    component: {
+                        type: ComponentType.TextInput,
+                        customId: "text",
+                        style: TextInputStyle.Short,
+                    },
+                },
+            ],
+        },
         defer: "update",
         ephemeral: false,
         run: () => {},
@@ -316,17 +345,13 @@ export const handlerOptionContracts = () => {
 
     // Commands and subcommands reject defer: "update"
     defineCommand({
-        builder: new ChatInputCommandBuilder()
-            .setName("bad")
-            .setDescription("Bad"),
+        command: { name: "bad", description: "Bad" },
         // @ts-expect-error Commands cannot defer with "update".
         defer: "update",
         run: () => {},
     });
     defineSubcommand({
-        builder: new ChatInputCommandSubcommandBuilder()
-            .setName("bad")
-            .setDescription("Bad"),
+        command: { name: "bad", description: "Bad" },
         // @ts-expect-error Subcommands cannot defer with "update".
         defer: "update",
         run: () => {},
@@ -339,9 +364,7 @@ export const handlerOptionContracts = () => {
         defer: true,
     });
     defineCommand({
-        builder: new ChatInputCommandBuilder()
-            .setName("bad-input")
-            .setDescription("Bad"),
+        command: { name: "bad-input", description: "Bad" },
         input: {
             schema,
             // @ts-expect-error Deferral lives on the handler, not input.
@@ -352,30 +375,22 @@ export const handlerOptionContracts = () => {
 
     // Parent and group definitions reject defer and ephemeral
     defineParentCommand({
-        builder: new ChatInputCommandBuilder()
-            .setName("parent")
-            .setDescription("Parent"),
+        command: { name: "parent", description: "Parent" },
         // @ts-expect-error Parent definitions cannot set defer.
         defer: true,
     });
     defineParentCommand({
-        builder: new ChatInputCommandBuilder()
-            .setName("parent")
-            .setDescription("Parent"),
+        command: { name: "parent", description: "Parent" },
         // @ts-expect-error Parent definitions cannot set ephemeral.
         ephemeral: false,
     });
     defineSubcommandGroup({
-        builder: new ChatInputCommandSubcommandGroupBuilder()
-            .setName("group")
-            .setDescription("Group"),
+        command: { name: "group", description: "Group" },
         // @ts-expect-error Group definitions cannot set defer.
         defer: true,
     });
     defineSubcommandGroup({
-        builder: new ChatInputCommandSubcommandGroupBuilder()
-            .setName("group")
-            .setDescription("Group"),
+        command: { name: "group", description: "Group" },
         // @ts-expect-error Group definitions cannot set ephemeral.
         ephemeral: false,
     });

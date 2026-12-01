@@ -1,14 +1,13 @@
-import {
-    ActionRowBuilder,
-    PrimaryButtonBuilder,
-    SecondaryButtonBuilder,
-} from "@discordjs/builders";
 import { defineButton, ownerOnly } from "@hyperion-js/core";
+import { ButtonStyle, ComponentType } from "discord.js";
 
 const refreshProfile = defineButton({
-    builder: new PrimaryButtonBuilder()
-        .setCustomId("profile.refresh")
-        .setLabel("Refresh profile"),
+    template: {
+        type: ComponentType.Button,
+        style: ButtonStyle.Primary,
+        customId: "profile.refresh",
+        label: "Refresh profile",
+    },
     defer: "update",
     guards: [ownerOnly],
     run: async ctx => {
@@ -17,7 +16,7 @@ const refreshProfile = defineButton({
         });
 
         // build() returns a fresh copy, so clicks never mutate the shared template.
-        const builder = ctx.client.buttons.build(refreshProfile.customId);
+        const refresh = ctx.client.buttons.build(refreshProfile.customId);
         const fetchedAt = new Intl.DateTimeFormat("en-SG", {
             timeZone: "Asia/Singapore",
             dateStyle: "medium",
@@ -25,16 +24,22 @@ const refreshProfile = defineButton({
             hour12: false,
         }).format(new Date());
 
-        const timestamp = new SecondaryButtonBuilder()
-            .setCustomId("profile.last-fetched")
-            .setLabel(`Last fetched: ${fetchedAt} SGT`)
-            .setDisabled(true);
+        const timestamp = {
+            type: ComponentType.Button,
+            style: ButtonStyle.Secondary,
+            custom_id: "profile.last-fetched",
+            label: `Last fetched: ${fetchedAt} SGT`,
+            disabled: true,
+        } as const;
 
         await ctx.interaction.editReply({
             content: `Profile refreshed: ${user.username}`,
             allowedMentions: { parse: [] },
             components: [
-                new ActionRowBuilder().addComponents(builder, timestamp),
+                {
+                    type: ComponentType.ActionRow,
+                    components: [refresh, timestamp],
+                },
             ],
         });
     },

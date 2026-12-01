@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { mock, type TestContext, test } from "node:test";
-import { ChatInputCommandBuilder } from "@discordjs/builders";
 import { Events, InteractionType, MessageFlags } from "discord.js";
 import { createChatInputInteraction } from "../../../tests/fixtures/interactions.ts";
 import { HyperionClient } from "../src/client/index.ts";
@@ -13,9 +12,10 @@ const error = 50;
 
 const testCommand = (execute: (ctx: CommandContext) => void | Promise<void>) =>
     defineCommand({
-        builder: new ChatInputCommandBuilder()
-            .setName("ping")
-            .setDescription("A test command"),
+        command: {
+            name: "ping",
+            description: "A test command",
+        },
         run: execute,
     });
 

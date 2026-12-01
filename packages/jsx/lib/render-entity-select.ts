@@ -1,24 +1,24 @@
 import type {
-    ChannelSelectMenuBuilder,
-    MentionableSelectMenuBuilder,
-    RoleSelectMenuBuilder,
-    UserSelectMenuBuilder,
-} from "@discordjs/builders";
+    APIChannelSelectComponent,
+    APIMentionableSelectComponent,
+    APIRoleSelectComponent,
+    APIUserSelectComponent,
+} from "discord-api-types/v10";
 import { JSXRenderError } from "./error.ts";
 import { buildSelect } from "./render-select.ts";
 import { type Child, expand } from "./runtime.ts";
-import { validateComponent } from "./validate-component.ts";
+import { validateSelect } from "./validate.ts";
 
-type EntitySelectBuilders = {
-    UserSelect: UserSelectMenuBuilder;
-    RoleSelect: RoleSelectMenuBuilder;
-    MentionableSelect: MentionableSelectMenuBuilder;
-    ChannelSelect: ChannelSelectMenuBuilder;
+type EntitySelectData = {
+    UserSelect: APIUserSelectComponent;
+    RoleSelect: APIRoleSelectComponent;
+    MentionableSelect: APIMentionableSelectComponent;
+    ChannelSelect: APIChannelSelectComponent;
 };
 
 const renderer =
-    <Name extends keyof EntitySelectBuilders>(name: Name) =>
-    (view: Child): EntitySelectBuilders[Name] => {
+    <Name extends keyof EntitySelectData>(name: Name) =>
+    (view: Child): EntitySelectData[Name] => {
         const roots = expand(view, "root");
         const root = roots[0];
 
@@ -31,23 +31,30 @@ const renderer =
             throw new JSXRenderError("root", `Expected exactly one ${name}.`);
         }
 
-        const builder = buildSelect(
+        const menu = buildSelect(
             { ...root, path: name },
-            "message",
-        ) as EntitySelectBuilders[Name];
-        validateComponent(builder, name);
+            "template",
+        ) as EntitySelectData[Name];
 
-        return builder;
+        try {
+            validateSelect(menu, false);
+        } catch (cause) {
+            throw new JSXRenderError(name, `${name} validation failed.`, {
+                cause,
+            });
+        }
+
+        return menu;
     };
 
-/** Render one native user-select builder for existing interaction handlers. */
+/** Render one user-select component as Discord API data. */
 export const renderUserSelect = renderer("UserSelect");
 
-/** Render one native role-select builder for existing interaction handlers. */
+/** Render one role-select component as Discord API data. */
 export const renderRoleSelect = renderer("RoleSelect");
 
-/** Render one native mentionable-select builder for existing interaction handlers. */
+/** Render one mentionable-select component as Discord API data. */
 export const renderMentionableSelect = renderer("MentionableSelect");
 
-/** Render one native channel-select builder for existing interaction handlers. */
+/** Render one channel-select component as Discord API data. */
 export const renderChannelSelect = renderer("ChannelSelect");

@@ -1,12 +1,11 @@
-import { ChatInputCommandBuilder } from "@discordjs/builders";
 import { defineCommand } from "@hyperion-js/core";
+import { ApplicationCommandOptionType } from "discord.js";
 
 const topics = [
     {
         name: "Slash commands",
         value: "commands",
-        description:
-            "Define commands with a chat-input builder and a run method.",
+        description: "Define commands with discord.js data and a run method.",
     },
     {
         name: "Buttons",
@@ -37,26 +36,27 @@ const topics = [
 ] as const;
 
 export default defineCommand({
-    builder: new ChatInputCommandBuilder()
-        .setName("topic")
-        .setDescription("Explore a Hyperion topic with autocomplete.")
-        .addStringOptions(option =>
-            option
-                .setName("query")
-                .setDescription("Search for a topic")
-                .setRequired(true)
-                .setAutocomplete(true),
-        ),
+    command: {
+        name: "topic",
+        description: "Explore a Hyperion topic with autocomplete.",
+        options: [
+            {
+                type: ApplicationCommandOptionType.String,
+                name: "query",
+                description: "Search for a topic",
+                required: true,
+                autocomplete: true,
+            },
+        ],
+    },
     autocomplete: async ctx => {
-        const focused = ctx.interaction.options.getFocused();
-
-        if (focused.name !== "query") {
+        if (ctx.focused.name !== "query") {
             await ctx.interaction.respond([]);
 
             return;
         }
 
-        const query = focused.value.toLowerCase();
+        const query = ctx.focused.value.toLowerCase();
         const matches = topics.filter(
             topic =>
                 topic.name.toLowerCase().includes(query) ||
@@ -68,8 +68,7 @@ export default defineCommand({
         );
     },
     run: async ctx => {
-        const query = ctx.interaction.options.getString("query", true);
-        const topic = topics.find(topic => topic.value === query);
+        const topic = topics.find(topic => topic.value === ctx.options.query);
 
         await ctx.reply({
             content: topic

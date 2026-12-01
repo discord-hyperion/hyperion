@@ -1,14 +1,19 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ActionRowBuilder, CustomIdButtonBuilder } from "@discordjs/builders";
 import { InteractionDispatcher } from "@hyperion-js/core";
+import {
+    type APIActionRowComponent,
+    type APIButtonComponentWithCustomId,
+    type APIComponentInMessageActionRow,
+    ComponentType,
+} from "discord.js";
 import {
     createButtonInteraction,
     createChatInputInteraction,
 } from "../../../tests/fixtures/interactions.ts";
 import { createDevClient, createDevRoot } from "./support/dev-root.ts";
 
-test("JSX buttons preserve builder identity, personalized disabled state, and existing exact-ID routing", async t => {
+test("JSX buttons preserve API data, personalized disabled state, and existing exact-ID routing", async t => {
     const root = await createDevRoot(
         t,
         "buttons",
@@ -24,8 +29,8 @@ test("JSX buttons preserve builder identity, personalized disabled state, and ex
     await client.commands.load(root);
     const dispatcher = new InteractionDispatcher(client);
     const handler = client.buttons.get("jsx.refresh");
-    assert.ok(handler?.builder instanceof CustomIdButtonBuilder);
-    const template = handler.builder?.toJSON(false);
+    assert.ok(handler?.template);
+    const template = structuredClone(handler.template);
 
     for (const disabled of [false, true]) {
         const fixture = createChatInputInteraction({
@@ -44,14 +49,15 @@ test("JSX buttons preserve builder identity, personalized disabled state, and ex
                 "components" in payload &&
                 Array.isArray(payload.components),
         );
-        const row: unknown = payload.components[0];
-        assert.ok(row instanceof ActionRowBuilder);
-        const button = row.components[0];
-        assert.ok(button instanceof CustomIdButtonBuilder);
-        assert.equal(button.toJSON().disabled, disabled);
-        assert.notEqual(button, handler.builder);
+        const row = payload
+            .components[0] as APIActionRowComponent<APIComponentInMessageActionRow>;
+        assert.equal(row.type, ComponentType.ActionRow);
+        const button = row.components[0] as APIButtonComponentWithCustomId;
+        assert.equal(button.type, ComponentType.Button);
+        assert.equal(button.disabled, disabled);
+        assert.notEqual(button, handler.template);
     }
-    assert.deepEqual(handler.builder?.toJSON(false), template);
+    assert.deepEqual(handler.template, template);
     const click = createButtonInteraction({ customId: "jsx.refresh" });
     await dispatcher.dispatch(click.interaction);
     assert.deepEqual(click.update.mock.calls[0]?.arguments[0], {

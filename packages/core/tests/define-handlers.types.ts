@@ -1,18 +1,11 @@
 import {
-    ChatInputCommandBuilder,
-    ChatInputCommandSubcommandBuilder,
-    MessageContextCommandBuilder,
-    ModalBuilder,
-    PrimaryButtonBuilder,
-    StringSelectMenuBuilder,
-    UserContextCommandBuilder,
-    UserSelectMenuBuilder,
-} from "@discordjs/builders";
-import {
+    ApplicationCommandType,
+    ButtonStyle,
     type ChatInputCommandInteraction,
-    type ComponentType,
+    ComponentType,
     Events,
     type Message,
+    TextInputStyle,
     type User,
     type UserSelectMenuInteraction,
 } from "discord.js";
@@ -41,10 +34,14 @@ const ticket = defineParams({
 });
 
 export const buttons = [
-    // Params type ctx.params, with no type argument.
+    // Params type ctx.params, with no type argument, and params template omits customId.
     defineButton({
         params: ticket,
-        builder: new PrimaryButtonBuilder().setCustomId("ticket.close"),
+        template: {
+            type: ComponentType.Button,
+            style: ButtonStyle.Primary,
+            label: "Close",
+        },
         guards: [paramOwner("owner")],
         run: ctx => {
             const [issues, params] = ctx.params;
@@ -66,7 +63,12 @@ export const buttons = [
     // @ts-expect-error A handler takes a custom ID or a template, not both.
     defineButton({
         customId: "both",
-        builder: new PrimaryButtonBuilder().setCustomId("both"),
+        template: {
+            type: ComponentType.Button as const,
+            customId: "both",
+            style: ButtonStyle.Primary as const,
+            label: "Both",
+        },
         run: () => {},
     }),
     // @ts-expect-error Every handler needs run.
@@ -107,11 +109,12 @@ const guildOnly = defineGuard<InteractionContext>({
 });
 
 export const selectMenus = [
-    // The kind, params, and an inline resolver that reads ctx.params.
+    // The kind (inferred from template), params, and an inline resolver that reads ctx.params.
     defineSelectMenu({
-        componentType: 5 as ComponentType.UserSelect,
         params: assign,
-        builder: new UserSelectMenuBuilder().setCustomId("ticket.assign"),
+        template: {
+            type: ComponentType.UserSelect,
+        },
         defer: "update",
         guards: [guildOnly],
         input: {
@@ -135,8 +138,11 @@ export const selectMenus = [
     }),
     // Shared input from defineInput(), without a resolver.
     defineSelectMenu({
-        componentType: 3 as ComponentType.StringSelect,
-        builder: new StringSelectMenuBuilder().setCustomId("colour"),
+        template: {
+            type: ComponentType.StringSelect,
+            customId: "colour",
+            options: [{ label: "Blue", value: "blue" }],
+        },
         input: defineInput({ schema: v.array(v.string()) }),
         run: ctx => {
             const [issues, colours] = ctx.input;
@@ -146,9 +152,9 @@ export const selectMenus = [
             exactType<string[]>()(colours);
         },
     }),
-    // Without input, there's no ctx.input.
+    // Without input or template, declare componentType; there's no ctx.input.
     defineSelectMenu({
-        componentType: 3 as ComponentType.StringSelect,
+        componentType: ComponentType.StringSelect,
         customId: "plain",
         run: ctx => {
             exactType<string[]>()(ctx.interaction.values);
@@ -161,7 +167,20 @@ export const selectMenus = [
 export const modals = [
     defineModal({
         params: assign,
-        builder: new ModalBuilder().setCustomId("ticket.assign"),
+        template: {
+            title: "Assign",
+            components: [
+                {
+                    type: ComponentType.Label,
+                    label: "Title",
+                    component: {
+                        type: ComponentType.TextInput,
+                        customId: "title",
+                        style: TextInputStyle.Short,
+                    },
+                },
+            ],
+        },
         input: {
             schema: v.object({ title: v.string() }),
             resolve: async ({ title }) => title.trim(),
@@ -180,7 +199,7 @@ export const modals = [
 export const commands = [
     // A chat-input command with inline input.
     defineCommand({
-        builder: new ChatInputCommandBuilder().setName("echo"),
+        command: { name: "echo", description: "Echo" },
         defer: true,
         input: {
             schema: v.object({ text: v.string() }),
@@ -197,21 +216,21 @@ export const commands = [
             await ctx.interaction.respond([]);
         },
     }),
-    // The builder decides a context menu's type.
+    // The declaration's type decides a context menu's kind.
     defineCommand({
-        builder: new UserContextCommandBuilder().setName("Inspect"),
+        command: { name: "Inspect", type: ApplicationCommandType.User },
         run: ctx => {
             exactType<User>()(ctx.interaction.targetUser);
         },
     }),
     defineCommand({
-        builder: new MessageContextCommandBuilder().setName("Quote"),
+        command: { name: "Quote", type: ApplicationCommandType.Message },
         run: ctx => {
             exactType<Message>()(ctx.interaction.targetMessage);
         },
     }),
     defineCommand({
-        builder: new UserContextCommandBuilder().setName("Inspect"),
+        command: { name: "Inspect", type: ApplicationCommandType.User },
         // @ts-expect-error Context menus have no autocomplete.
         autocomplete: async () => {},
         run: () => {},
@@ -220,7 +239,7 @@ export const commands = [
 
 export const subcommands = [
     defineSubcommand({
-        builder: new ChatInputCommandSubcommandBuilder().setName("close"),
+        command: { name: "close", description: "Close" },
         input: {
             schema: v.object({ id: v.string() }),
             resolve: ({ id }) => ({ ticket: id }),

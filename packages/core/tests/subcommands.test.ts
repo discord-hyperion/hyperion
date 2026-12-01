@@ -21,32 +21,29 @@ import {
 import { createTempRoot } from "./support/temp-root.ts";
 
 const entryPoint = new URL("../src/index.ts", import.meta.url).href;
-const builders = import.meta.resolve("@discordjs/builders");
+const discord = import.meta.resolve("discord.js");
 const commandSource = (name: string, extra = "", methods = "", guards = "") => `
     import { defineCommand, defineSubcommand, defineGuard } from ${JSON.stringify(entryPoint)};
-    import { ChatInputCommandBuilder, ChatInputCommandSubcommandBuilder, UserContextCommandBuilder } from ${JSON.stringify(builders)};
+    import { ApplicationCommandOptionType, ApplicationCommandType } from ${JSON.stringify(discord)};
     const command = defineSubcommand({
-        builder: new ChatInputCommandSubcommandBuilder().setName(${JSON.stringify(name)}).setDescription("Test subcommand")${extra},
+        command: { name: ${JSON.stringify(name)}, description: "Test subcommand"${extra ? `, ${extra}` : ""} },
         ...{ ${guards} },
-        async run(ctx) { await ctx.interaction.reply(command.builder.toJSON(false).name); },
+        async run(ctx) { await ctx.interaction.reply(command.command.name); },
         ${methods}
     });
     export default command;
 `;
 
 const standaloneSource = (name: string) =>
-    commandSource(name)
-        .replace("command = defineSubcommand(", "command = defineCommand(")
-        .replace(
-            "builder: new ChatInputCommandSubcommandBuilder()",
-            "builder: new ChatInputCommandBuilder()",
-        );
+    commandSource(name).replace(
+        "command = defineSubcommand(",
+        "command = defineCommand(",
+    );
 
 const parentSource = (extra = "", guards = "") => `
     import { defineParentCommand, defineGuard } from ${JSON.stringify(entryPoint)};
-    import { ChatInputCommandBuilder } from ${JSON.stringify(builders)};
     export default defineParentCommand({
-        builder: new ChatInputCommandBuilder().setDescription("Manage test commands.")${extra},
+        command: { description: "Manage test commands."${extra ? `, ${extra}` : ""} },
         ...{ ${guards} },
     })
 `;
@@ -133,7 +130,7 @@ test("subcommands use folder parents and builder leaf names, preserving ordinary
         "tools ping",
     ]);
     assert.equal(
-        registry.resolveSubcommand("tools", "ping")?.builder.toJSON().name,
+        registry.resolveSubcommand("tools", "ping")?.command.name,
         "ping",
     );
     assert.equal(
@@ -152,7 +149,7 @@ test("registration composes sibling subcommands into one parent and preserves op
         "[tools]/echo.mjs",
         commandSource(
             "echo",
-            '.addStringOptions(option => option.setName("query").setDescription("Search").setRequired(true).setAutocomplete(true))',
+            'options: [{ type: ApplicationCommandOptionType.String, name: "query", description: "Search", required: true, autocomplete: true }]',
         ),
     );
 
@@ -205,8 +202,8 @@ test("registration composes sibling subcommands into one parent and preserves op
         autocomplete: true,
     });
     assert.equal(
-        registry.resolveSubcommand("tools", "echo")?.builder.toJSON().type,
-        ApplicationCommandType.ChatInput,
+        registry.resolveSubcommand("tools", "echo")?.command.name,
+        "echo",
     );
 });
 
@@ -215,7 +212,6 @@ for (const scenario of [
     "standalone",
     "group",
     "context-menu",
-    "metadata",
     "nested",
 ] as const) {
     test(`invalid ${scenario} configuration preserves the loaded registry`, async t => {
@@ -243,16 +239,9 @@ for (const scenario of [
                 await add(
                     "[tools]/context.mjs",
                     commandSource("context").replace(
-                        'new ChatInputCommandSubcommandBuilder().setName("context").setDescription("Test subcommand")',
-                        'new UserContextCommandBuilder().setName("Inspect")',
+                        'command: { name: "context", description: "Test subcommand" }',
+                        'command: { type: ApplicationCommandType.User, name: "Inspect" }',
                     ),
-                );
-
-                break;
-            case "metadata":
-                await add(
-                    "[tools]/restricted.mjs",
-                    commandSource("restricted", ".setNSFW(true)"),
                 );
 
                 break;
@@ -261,7 +250,7 @@ for (const scenario of [
                     "[tools]/nested.mjs",
                     commandSource(
                         "nested",
-                        '.addSubcommands(sub => sub.setName("child").setDescription("Nested"))',
+                        'options: [{ type: ApplicationCommandOptionType.Subcommand, name: "child", description: "Nested" }]',
                     ),
                 );
 
@@ -365,32 +354,28 @@ test("autocomplete resolves the leaf, skips guards, and falls back to empty choi
     }
 });
 
-test("subcommand serialization failures retain the leaf source and make no REST request", async t => {
+test("subcommand validation failures retain the leaf source and make no REST request", async t => {
     const { root, add } = await fixture(t);
 
     const source = await add(
         "[tools]/broken.mjs",
         commandSource(
             "broken",
-            '.addStringOptions(option => option.setName("query"))',
+            'options: [{ type: ApplicationCommandOptionType.String, name: "query" }]',
         ),
     );
 
     const registry = new CommandRegistry();
-    await registry.load(root);
     t.mock.method(REST.prototype, "get", async () => []);
     const put = t.mock.method(REST.prototype, "put", async () => []);
 
-    await assert.rejects(
-        registry.register({ applicationId: "123", token: "fake-token" }),
-        error => {
-            assert.ok(error instanceof Error);
-            assert.ok(error.message.includes(source));
-            assert.ok(error.cause instanceof Error);
+    await assert.rejects(registry.load(root), error => {
+        assert.ok(error instanceof Error);
+        assert.ok(error.message.includes(source));
+        assert.ok(error.cause instanceof Error);
 
-            return true;
-        },
-    );
+        return true;
+    });
 
     assert.equal(put.mock.callCount(), 0);
 });
@@ -402,8 +387,8 @@ test("context menus can share a filesystem parent's name", async t => {
     await add(
         "context.mjs",
         standaloneSource("tools").replace(
-            'new ChatInputCommandBuilder().setName("tools").setDescription("Test subcommand")',
-            'new UserContextCommandBuilder().setName("tools")',
+            'command: { name: "tools", description: "Test subcommand" }',
+            'command: { type: ApplicationCommandType.User, name: "tools" }',
         ),
     );
 

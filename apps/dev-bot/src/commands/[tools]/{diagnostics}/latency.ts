@@ -1,10 +1,10 @@
-import { ChatInputCommandSubcommandBuilder } from "@discordjs/builders";
 import { defineSubcommand } from "@hyperion-js/core";
 
 export default defineSubcommand({
-    builder: new ChatInputCommandSubcommandBuilder()
-        .setName("latency")
-        .setDescription("Show the bot's gateway heartbeat latency"),
+    command: {
+        name: "latency",
+        description: "Show the bot's gateway heartbeat latency",
+    },
     run: async ctx => {
         await ctx.reply({
             content:

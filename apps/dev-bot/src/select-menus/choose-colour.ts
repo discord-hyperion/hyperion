@@ -1,4 +1,3 @@
-import { StringSelectMenuBuilder } from "@discordjs/builders";
 import { defineInput, defineSelectMenu } from "@hyperion-js/core";
 import { ComponentType } from "discord.js";
 import * as v from "valibot";
@@ -9,15 +8,16 @@ const input = defineInput({
 });
 
 export default defineSelectMenu({
-    componentType: ComponentType.StringSelect,
-    builder: new StringSelectMenuBuilder()
-        .setCustomId("colour.choose")
-        .setPlaceholder("Choose a colour")
-        .addOptions(
+    template: {
+        type: ComponentType.StringSelect,
+        customId: "colour.choose",
+        placeholder: "Choose a colour",
+        options: [
             { label: "Blue", value: "blue" },
             { label: "Green", value: "green" },
             { label: "Red", value: "red" },
-        ),
+        ],
+    },
     input,
     run: async ctx => {
         const [issues, colours] = ctx.input;

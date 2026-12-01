@@ -1,26 +1,24 @@
-import {
-    LabelBuilder,
-    ModalBuilder,
-    TextInputBuilder,
-} from "@discordjs/builders";
 import { defineModal } from "@hyperion-js/core";
-import { TextInputStyle } from "discord.js";
+import { ComponentType, TextInputStyle } from "discord.js";
 
 export default defineModal({
-    builder: new ModalBuilder()
-        .setCustomId("feedback.submit")
-        .setTitle("Feedback")
-        .addLabelComponents(
-            new LabelBuilder()
-                .setLabel("Your feedback")
-                .setTextInputComponent(
-                    new TextInputBuilder()
-                        .setCustomId("feedback.message")
-                        .setStyle(TextInputStyle.Paragraph)
-                        .setRequired(true)
-                        .setMaxLength(1_000),
-                ),
-        ),
+    template: {
+        customId: "feedback.submit",
+        title: "Feedback",
+        components: [
+            {
+                type: ComponentType.Label,
+                label: "Your feedback",
+                component: {
+                    type: ComponentType.TextInput,
+                    customId: "feedback.message",
+                    style: TextInputStyle.Paragraph,
+                    required: true,
+                    maxLength: 1_000,
+                },
+            },
+        ],
+    },
     run: async ctx => {
         const message =
             ctx.interaction.components.getTextInputValue("feedback.message");

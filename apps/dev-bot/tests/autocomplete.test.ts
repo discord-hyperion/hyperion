@@ -65,19 +65,24 @@ test("discovery and mocked registration preserve autocomplete flags without exec
     t.after(() => rm(root, { recursive: true, force: true }));
     await mkdir(path.join(root, "src", "commands"), { recursive: true });
     const commandModule = import.meta.resolve("@hyperion-js/core");
-    const buildersModule = import.meta.resolve("@discordjs/builders");
+    const discordModule = import.meta.resolve("discord.js");
 
     await writeFile(
         path.join(root, "src", "commands", "search.mjs"),
         `
         import { defineCommand } from ${JSON.stringify(commandModule)};
-        import { ChatInputCommandBuilder } from ${JSON.stringify(buildersModule)};
+        import { ApplicationCommandOptionType } from ${JSON.stringify(discordModule)};
         export default defineCommand({
-            builder: new ChatInputCommandBuilder().setName("search").setDescription("Search")
-                    .addStringOptions(option => option.setName("query").setDescription("Query").setAutocomplete(true))
-                    .addIntegerOptions(option => option.setName("count").setDescription("Count").setAutocomplete(true))
-                    .addNumberOptions(option => option.setName("amount").setDescription("Amount").setAutocomplete(true)),
-                    guards: [() => { throw new Error("Not during startup"); }],
+            command: {
+                name: "search",
+                description: "Search",
+                options: [
+                    { type: ApplicationCommandOptionType.String, name: "query", description: "Query", autocomplete: true },
+                    { type: ApplicationCommandOptionType.Integer, name: "count", description: "Count", autocomplete: true },
+                    { type: ApplicationCommandOptionType.Number, name: "amount", description: "Amount", autocomplete: true },
+                ],
+            },
+            guards: [() => { throw new Error("Not during startup"); }],
             async autocomplete() { throw new Error("Not during startup"); },
             async run() {},
         })

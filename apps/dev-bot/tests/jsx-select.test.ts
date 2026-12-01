@@ -1,15 +1,19 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ActionRowBuilder, StringSelectMenuBuilder } from "@discordjs/builders";
 import { InteractionDispatcher } from "@hyperion-js/core";
-import { ComponentType } from "discord.js";
+import {
+    type APIActionRowComponent,
+    type APIComponentInMessageActionRow,
+    type APIStringSelectComponent,
+    ComponentType,
+} from "discord.js";
 import {
     createChatInputInteraction,
     createSelectInteraction,
 } from "../../../tests/fixtures/interactions.ts";
 import { createDevClient, createDevRoot } from "./support/dev-root.ts";
 
-test("JSX string selects preserve builder identity, personalized defaults, and exact-ID/type dispatch", async t => {
+test("JSX string selects preserve API data, personalized defaults, and exact-ID/type dispatch", async t => {
     const root = await createDevRoot(
         t,
         "select",
@@ -24,8 +28,8 @@ test("JSX string selects preserve builder identity, personalized defaults, and e
     const client = await createDevClient(t, root);
     await client.commands.load(root);
     const handler = client.selectMenus.get("jsx.priority");
-    assert.ok(handler?.builder instanceof StringSelectMenuBuilder);
-    const template = handler.builder?.toJSON(false);
+    assert.ok(handler?.template);
+    const template = structuredClone(handler.template);
     const dispatcher = new InteractionDispatcher(client);
 
     for (const priority of ["low", "high"]) {
@@ -46,21 +50,21 @@ test("JSX string selects preserve builder identity, personalized defaults, and e
                 "components" in payload &&
                 Array.isArray(payload.components),
         );
-        const row: unknown = payload.components[0];
-        assert.ok(row instanceof ActionRowBuilder);
-        const menu = row.components[0];
-        assert.ok(menu instanceof StringSelectMenuBuilder);
-        assert.notEqual(menu, handler.builder);
-        assert.equal(menu.toJSON().disabled, false);
+        const row = payload
+            .components[0] as APIActionRowComponent<APIComponentInMessageActionRow>;
+        assert.equal(row.type, ComponentType.ActionRow);
+        const menu = row.components[0] as APIStringSelectComponent;
+        assert.equal(menu.type, ComponentType.StringSelect);
+        assert.notEqual(menu, handler.template);
+        assert.equal(menu.disabled, false);
         assert.deepEqual(
-            menu
-                .toJSON()
-                .options.filter(option => option.default)
+            menu.options
+                .filter(option => option.default)
                 .map(option => option.value),
             [priority],
         );
     }
-    assert.deepEqual(handler.builder?.toJSON(false), template);
+    assert.deepEqual(handler.template, template);
 
     for (const values of [["high"], []]) {
         const fixture = createSelectInteraction(ComponentType.StringSelect, {
@@ -86,5 +90,5 @@ test("JSX string selects preserve builder identity, personalized defaults, and e
     assert.equal(unmatched.update.mock.callCount(), 0);
     assert.equal(unmatched.reply.mock.callCount(), 0);
     assert.equal(wrongType.update.mock.callCount(), 0);
-    assert.deepEqual(handler.builder?.toJSON(false), template);
+    assert.deepEqual(handler.template, template);
 });

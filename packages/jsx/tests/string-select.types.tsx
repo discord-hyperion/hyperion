@@ -1,11 +1,12 @@
 import type {
-    ActionRowBuilder,
-    StringSelectMenuBuilder,
-} from "@discordjs/builders";
-import type {
     InteractionReplyOptions,
     InteractionUpdateOptions,
 } from "discord.js";
+import type {
+    APIActionRowComponent,
+    APIComponentInMessageActionRow,
+    APIStringSelectComponent,
+} from "discord-api-types/v10";
 import {
     ActionRow,
     renderComponents,
@@ -30,17 +31,16 @@ const view = (
         <StringSelect.Option label="High" value="high" description="Urgent" />
     </StringSelect>
 );
-renderStringSelect(view) satisfies StringSelectMenuBuilder;
+renderStringSelect(view) satisfies APIStringSelectComponent;
 const components = renderComponents(<ActionRow>{view}</ActionRow>);
-components satisfies ActionRowBuilder[];
+components satisfies APIActionRowComponent<APIComponentInMessageActionRow>[];
 ({ components }) satisfies InteractionReplyOptions;
 ({ components }) satisfies InteractionUpdateOptions;
 
 type MenuProps = Parameters<typeof StringSelect>[0];
 type OptionProps = Parameters<typeof StringSelect.Option>[0];
-const missingId = { children: [] };
-// @ts-expect-error Menus need custom IDs.
-missingId satisfies MenuProps;
+// Params templates may omit customId.
+({ children: [] }) satisfies MenuProps;
 // The same StringSelect serves modals, where `required` applies.
 ({ customId: "priority", required: true }) satisfies MenuProps;
 const numericId = { customId: "priority", id: 1 };

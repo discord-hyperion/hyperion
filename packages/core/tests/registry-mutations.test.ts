@@ -3,12 +3,6 @@ import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { type TestContext, test } from "node:test";
 import { pathToFileURL } from "node:url";
-import {
-    ChatInputCommandBuilder,
-    ChatInputCommandSubcommandBuilder,
-    ChatInputCommandSubcommandGroupBuilder,
-    UserContextCommandBuilder,
-} from "@discordjs/builders";
 import { ApplicationCommandType, Collection, REST } from "discord.js";
 import { createChatInputInteraction } from "../../../tests/fixtures/interactions.ts";
 import {
@@ -24,10 +18,8 @@ import {
 import { createTempRoot } from "./support/temp-root.ts";
 
 const library = new URL("../src/index.ts", import.meta.url).href;
-const builders = import.meta.resolve("@discordjs/builders");
 const credentials = { applicationId: "123", token: "fake-token" };
 const imports = `import { defineCommand, defineParentCommand, defineSubcommand, defineSubcommandGroup, defineGuard } from ${JSON.stringify(library)};
-import { ChatInputCommandBuilder, ChatInputCommandSubcommandBuilder, ChatInputCommandSubcommandGroupBuilder } from ${JSON.stringify(builders)};
 export const calls = [];
 const guards = [ctx => {
     calls.push("factory");
@@ -36,15 +28,15 @@ const guards = [ctx => {
 }];`;
 const parentSource = `${imports}
 export default defineParentCommand({
-    builder: new ChatInputCommandBuilder().setDescription("Tickets"), guards,
+    command: { description: "Tickets" }, guards,
 })`;
 const groupSource = `${imports}
 export default defineSubcommandGroup({
-    builder: new ChatInputCommandSubcommandGroupBuilder().setDescription("Settings"), guards,
+    command: { description: "Settings" }, guards,
 })`;
 const leafSource = (name: string) => `${imports}
 export default defineSubcommand({
-    builder: new ChatInputCommandSubcommandBuilder().setName(${JSON.stringify(name)}).setDescription("Action"), guards,
+    command: { name: ${JSON.stringify(name)}, description: "Action" }, guards,
     async run(ctx) { ctx.interaction.events.push("handler"); await ctx.interaction.reply("done"); },
 })`;
 
@@ -113,9 +105,10 @@ const shape = (body: readonly Payload[]): unknown[] =>
 
 const standaloneCommand = (name = "ping") =>
     defineCommand({
-        builder: new ChatInputCommandBuilder()
-            .setName(name)
-            .setDescription("Standalone"),
+        command: {
+            name,
+            description: "Standalone",
+        },
         run: async () => {},
     });
 
@@ -204,8 +197,8 @@ test("deleting the last grouped leaf omits the unused group and keeps its defini
     assert.deepEqual(shape(bodies[0] ?? []), [["ticket", [["close", []]]]]);
     assert.equal(registry.resolveGroup("ticket", "settings"), group);
     assert.equal(registry.parents.get("ticket"), parent);
-    assert.equal(group.builder.options.length, 0);
-    assert.equal(parent.builder.options.length, 0);
+    assert.equal("options" in group.command, false);
+    assert.equal("options" in parent.command, false);
     assertLazy();
 });
 
@@ -236,13 +229,11 @@ test("replacement parent and group definitions are used by registration and disp
         });
     };
     const ReplacementParent = defineParentCommand({
-        builder: new ChatInputCommandBuilder().setDescription("New parent"),
+        command: { description: "New parent" },
         guards: [factory("parent")],
     });
     const ReplacementGroup = defineSubcommandGroup({
-        builder: new ChatInputCommandSubcommandGroupBuilder().setDescription(
-            "New group",
-        ),
+        command: { description: "New group" },
         guards: [factory("group")],
     });
     const parent = ReplacementParent;
@@ -342,7 +333,7 @@ test("standalone slash and context-menu commands can be inserted with Collection
     const registry = new CommandRegistry();
     const slash = standaloneCommand("inspect");
     const InspectUser = defineCommand({
-        builder: new UserContextCommandBuilder().setName("Inspect"),
+        command: { type: ApplicationCommandType.User, name: "Inspect" },
         run: async () => {},
     });
     const menu = InspectUser;
@@ -360,10 +351,13 @@ test("standalone slash and context-menu commands can be inserted with Collection
     const { bodies } = captureRest(t);
 
     await registry.register(credentials);
-    assert.deepEqual(bodies[0], [
-        slash.builder.toJSON(),
-        menu.builder.toJSON(),
-    ]);
+    assert.deepEqual(
+        bodies[0]?.map(entry => [entry.name, entry.type]),
+        [
+            ["inspect", ApplicationCommandType.ChatInput],
+            ["Inspect", ApplicationCommandType.User],
+        ],
+    );
 });
 
 test("reinserting discovered leaves retains ancestry and uses current Collection order", async t => {
@@ -430,9 +424,7 @@ for (const group of [undefined, "settings"]) {
     test(`a new ${group ? "grouped" : "direct"} leaf under a formatted key has no discovered ancestry`, async t => {
         const { registry, assertLazy } = await fixture(t);
         const ManualLeaf = defineSubcommand({
-            builder: new ChatInputCommandSubcommandBuilder()
-                .setName("manual")
-                .setDescription("Manual"),
+            command: { name: "manual", description: "Manual" },
             run: async _ctx => {},
         });
         const manual = ManualLeaf;
@@ -455,12 +447,14 @@ for (const group of [undefined, "settings"]) {
     });
 }
 
-test("mutating builders changes the payload without rekeying discovered handlers", async t => {
+test("mutating command declarations changes the payload without rekeying discovered handlers", async t => {
     const { registry, view, assertLazy } = await fixture(t);
     const standalone = standaloneCommand();
     registry.set("ping", standalone);
-    view.builder.setName("renamed").setDescription("Updated leaf");
-    standalone.builder.setName("pong");
+    (view.command as { name: string; description: string }).name = "renamed";
+    (view.command as { name: string; description: string }).description =
+        "Updated leaf";
+    (standalone.command as { name: string }).name = "pong";
 
     assert.equal(
         registry.resolveSubcommand("ticket", "view", "settings"),

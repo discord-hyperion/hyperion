@@ -14,14 +14,30 @@ const { source } = selectMenuKind;
 const fixture = (t: TestContext) =>
     createHandlerRoot(t, "hyperion-select-menus-", "select-menus");
 
-const userSource = (id: string) =>
+const entitySource = (
+    type:
+        | ComponentType.UserSelect
+        | ComponentType.RoleSelect
+        | ComponentType.MentionableSelect
+        | ComponentType.ChannelSelect,
+    id: string,
+    extraTemplate = "",
+) =>
     source(id)
-        .replaceAll("StringSelectMenuBuilder", "UserSelectMenuBuilder")
-        .replace('.addOptions({ label: "Blue", value: "blue" })', "")
-        .replace(
-            "componentType: 3",
-            `componentType: ${ComponentType.UserSelect}`,
-        );
+        .replace(`type: ${ComponentType.StringSelect}`, `type: ${type}`)
+        .replace('options: [{ label: "Blue", value: "blue" }],', extraTemplate);
+
+const userSource = (id: string, extraTemplate = "") =>
+    entitySource(ComponentType.UserSelect, id, extraTemplate);
+
+const roleSource = (id: string, extraTemplate = "") =>
+    entitySource(ComponentType.RoleSelect, id, extraTemplate);
+
+const channelSource = (id: string, extraTemplate = "") =>
+    entitySource(ComponentType.ChannelSelect, id, extraTemplate);
+
+const mentionableSource = (id: string, extraTemplate = "") =>
+    entitySource(ComponentType.MentionableSelect, id, extraTemplate);
 
 test("loads all supported selects together without REST registration", async t => {
     const { root, directory } = await fixture(t);
@@ -77,7 +93,7 @@ test("loads all supported selects together without REST registration", async t =
         ComponentType.RoleSelect,
     );
     assert.equal(
-        client.selectMenus.get("user.choose")?.builder?.toJSON().type,
+        client.selectMenus.build("user.choose").type,
         ComponentType.UserSelect,
     );
     assert.equal(put.mock.callCount(), 0);
@@ -108,10 +124,7 @@ test("invalid user select limits retain source context and previous handlers", a
 
     await writeFile(
         path.join(directory, "invalid.mjs"),
-        userSource("invalid").replace(
-            '.setCustomId("invalid")',
-            '.setCustomId("invalid").setMaxValues(26)',
-        ),
+        userSource("invalid", "maxValues: 26,"),
     );
 
     await assert.rejects(registry.load(root), error => {
@@ -124,22 +137,6 @@ test("invalid user select limits retain source context and previous handlers", a
 
     assert.equal(registry.get("valid"), original);
 });
-
-const roleSource = (id: string) =>
-    userSource(id)
-        .replaceAll("UserSelectMenuBuilder", "RoleSelectMenuBuilder")
-        .replace(
-            `componentType: ${ComponentType.UserSelect}`,
-            `componentType: ${ComponentType.RoleSelect}`,
-        );
-
-const channelSource = (id: string) =>
-    userSource(id)
-        .replaceAll("UserSelectMenuBuilder", "ChannelSelectMenuBuilder")
-        .replace(
-            `componentType: ${ComponentType.UserSelect}`,
-            `componentType: ${ComponentType.ChannelSelect}`,
-        );
 
 test("duplicate channel IDs preserve previously loaded handlers", async t => {
     const { root, directory } = await fixture(t);
@@ -162,7 +159,7 @@ test("duplicate channel IDs preserve previously loaded handlers", async t => {
     assert.equal(registry.get("shared"), original);
 });
 
-for (const setting of ["setMaxValues(26)", "setChannelTypes(999)"]) {
+for (const setting of ["maxValues: 26,", "channelTypes: [999],"]) {
     test(`invalid channel ${setting} retains source context and previous handlers`, async t => {
         const { root, directory } = await fixture(t);
 
@@ -177,10 +174,7 @@ for (const setting of ["setMaxValues(26)", "setChannelTypes(999)"]) {
 
         await writeFile(
             path.join(directory, "invalid.mjs"),
-            channelSource("invalid").replace(
-                '.setCustomId("invalid")',
-                `.setCustomId("invalid").${setting}`,
-            ),
+            channelSource("invalid", setting),
         );
 
         await assert.rejects(registry.load(root), error => {
@@ -223,10 +217,7 @@ test("invalid role limits retain source context and previous handlers", async t 
 
     await writeFile(
         path.join(directory, "invalid.mjs"),
-        roleSource("invalid").replace(
-            '.setCustomId("invalid")',
-            '.setCustomId("invalid").setMaxValues(26)',
-        ),
+        roleSource("invalid", "maxValues: 26,"),
     );
 
     await assert.rejects(registry.load(root), error => {
@@ -239,14 +230,6 @@ test("invalid role limits retain source context and previous handlers", async t 
 
     assert.equal(registry.get("valid"), original);
 });
-
-const mentionableSource = (id: string) =>
-    userSource(id)
-        .replaceAll("UserSelectMenuBuilder", "MentionableSelectMenuBuilder")
-        .replace(
-            `componentType: ${ComponentType.UserSelect}`,
-            `componentType: ${ComponentType.MentionableSelect}`,
-        );
 
 test("duplicate mentionable IDs preserve previously loaded handlers", async t => {
     const { root, directory } = await fixture(t);
@@ -283,10 +266,7 @@ test("invalid mentionable limits retain source context and previous handlers", a
 
     await writeFile(
         path.join(directory, "invalid.mjs"),
-        mentionableSource("invalid").replace(
-            '.setCustomId("invalid")',
-            '.setCustomId("invalid").setMaxValues(26)',
-        ),
+        mentionableSource("invalid", "maxValues: 26,"),
     );
 
     await assert.rejects(registry.load(root), error => {

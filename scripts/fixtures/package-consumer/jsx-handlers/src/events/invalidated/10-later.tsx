@@ -9,6 +9,6 @@ export default defineEvent({
                 <Embed.Title>10</Embed.Title>
             </Embed>,
         );
-        ctx.client.emit("consumer:jsx", embed.toJSON().title);
+        ctx.client.emit("consumer:jsx", embed.title);
     },
 });

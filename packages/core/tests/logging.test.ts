@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { test } from "node:test";
-import { ChatInputCommandBuilder } from "@discordjs/builders";
 import { Client, REST } from "discord.js";
 import { createChatInputInteraction } from "../../../tests/fixtures/interactions.ts";
 import { HyperionClient } from "../src/client/index.ts";
@@ -126,9 +125,10 @@ test("command context gets a correlated logger and completion timing", async t =
 
     t.after(() => client.destroy());
     const LoggedCommand = defineCommand({
-        builder: new ChatInputCommandBuilder()
-            .setName("ping")
-            .setDescription("Ping"),
+        command: {
+            name: "ping",
+            description: "Ping",
+        },
         run: async ctx => {
             ctx.logger.debug({ checkpoint: "ready" }, "Handler checkpoint");
             await ctx.interaction.reply("Pong!");
@@ -170,9 +170,10 @@ test("errors stay visible at error level and users still receive error responses
 
     t.after(() => client.destroy());
     const BrokenCommand = defineCommand({
-        builder: new ChatInputCommandBuilder()
-            .setName("ping")
-            .setDescription("Ping"),
+        command: {
+            name: "ping",
+            description: "Ping",
+        },
         run: async () => {
             throw new Error("Handler failed");
         },

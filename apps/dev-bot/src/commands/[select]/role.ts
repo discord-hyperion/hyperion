@@ -1,20 +1,19 @@
-import {
-    ActionRowBuilder,
-    ChatInputCommandSubcommandBuilder,
-} from "@discordjs/builders";
 import { defineSubcommand } from "@hyperion-js/core";
+import { ComponentType } from "discord.js";
 
 export default defineSubcommand({
-    builder: new ChatInputCommandSubcommandBuilder()
-        .setName("role")
-        .setDescription("Try a role select menu."),
+    command: {
+        name: "role",
+        description: "Try a role select menu.",
+    },
     run: async ctx => {
         await ctx.reply({
             content: "Choose a role.",
             components: [
-                new ActionRowBuilder().addComponents(
-                    ctx.client.selectMenus.build("role.choose"),
-                ),
+                {
+                    type: ComponentType.ActionRow,
+                    components: [ctx.client.selectMenus.build("role.choose")],
+                },
             ],
         });
     },

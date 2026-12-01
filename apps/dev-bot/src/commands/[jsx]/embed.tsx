@@ -1,4 +1,3 @@
-import { ChatInputCommandSubcommandBuilder } from "@discordjs/builders";
 import { defineSubcommand } from "@hyperion-js/core";
 import {
     Bold,
@@ -10,9 +9,10 @@ import {
 } from "@hyperion-js/jsx";
 
 export default defineSubcommand({
-    builder: new ChatInputCommandSubcommandBuilder()
-        .setName("embed")
-        .setDescription("Show an embed authored with Hyperion JSX."),
+    command: {
+        name: "embed",
+        description: "Show an embed authored with Hyperion JSX.",
+    },
     ephemeral: false,
     run: async ctx => {
         const embed = renderEmbed(

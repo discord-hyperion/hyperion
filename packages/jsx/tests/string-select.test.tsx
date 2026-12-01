@@ -1,13 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import {
-    ActionRowBuilder,
-    disableValidators,
-    enableValidators,
-    isValidationEnabled,
-    StringSelectMenuBuilder,
-    StringSelectMenuOptionBuilder,
-} from "@discordjs/builders";
+import { ComponentType } from "discord-api-types/v10";
 import {
     ActionRow,
     Bold,
@@ -28,18 +21,18 @@ const menu = (children: Child = option(), customId = "priority") => (
     <StringSelect customId={customId}>{children}</StringSelect>
 );
 
-const fails = (run: () => unknown, native = false) =>
+const fails = (run: () => unknown, withCause = false) =>
     assert.throws(run, error => {
         assert.ok(error instanceof JSXRenderError);
 
-        if (native) {
+        if (withCause) {
             assert.ok(error.cause instanceof Error);
         }
 
         return true;
     });
 
-test("renders native single/multiple string selects with literal option metadata", () => {
+test("renders string selects with literal option metadata as Discord API data", () => {
     const actual = renderStringSelect(
         <StringSelect
             customId="priority"
@@ -63,33 +56,51 @@ test("renders native single/multiple string selects with literal option metadata
             />
         </StringSelect>,
     );
-    const expected = new StringSelectMenuBuilder()
-        .setCustomId("priority")
-        .setPlaceholder("Choose *priority*")
-        .setMinValues(0)
-        .setMaxValues(2)
-        .setDisabled(false)
-        .addOptions(
-            new StringSelectMenuOptionBuilder()
-                .setLabel("Low *literal*")
-                .setValue("low")
-                .setDescription("No escaping _here_")
-                .setDefault(false)
-                .setEmoji({ name: "✅" }),
-            new StringSelectMenuOptionBuilder()
-                .setLabel("High")
-                .setValue("high")
-                .setDefault(true)
-                .setEmoji({ id: "123456789012345678", animated: true }),
-        );
-    assert.ok(actual instanceof StringSelectMenuBuilder);
-    assert.deepEqual(actual.toJSON(), expected.toJSON());
+    assert.deepEqual(actual, {
+        type: ComponentType.StringSelect,
+        custom_id: "priority",
+        placeholder: "Choose *priority*",
+        min_values: 0,
+        max_values: 2,
+        disabled: false,
+        options: [
+            {
+                label: "Low *literal*",
+                value: "low",
+                description: "No escaping _here_",
+                default: false,
+                emoji: { name: "✅" },
+            },
+            {
+                label: "High",
+                value: "high",
+                default: true,
+                emoji: { id: "123456789012345678", animated: true },
+            },
+        ],
+    });
     const rows = renderComponents(<ActionRow>{menu()}</ActionRow>);
-    assert.ok(rows[0] instanceof ActionRowBuilder);
-    assert.ok(rows[0].components[0] instanceof StringSelectMenuBuilder);
+    assert.equal(rows[0]?.type, ComponentType.ActionRow);
+    assert.equal(rows[0]?.components[0]?.type, ComponentType.StringSelect);
 });
 
-test("omitted and undefined props preserve native omissions, false values and zero", () => {
+test("renderStringSelect allows omitting customId for params templates, while ActionRow requires it", () => {
+    const template = renderStringSelect(
+        <StringSelect>{option()}</StringSelect>,
+    );
+
+    assert.equal(Object.hasOwn(template, "custom_id"), false);
+    assert.equal(template.options.length, 1);
+    fails(() =>
+        renderComponents(
+            <ActionRow>
+                <StringSelect>{option()}</StringSelect>
+            </ActionRow>,
+        ),
+    );
+});
+
+test("omitted and undefined props preserve omissions, false values and zero", () => {
     for (const flag of [undefined, false, true]) {
         const actual = renderStringSelect(
             <StringSelect
@@ -107,7 +118,7 @@ test("omitted and undefined props preserve native omissions, false values and ze
                     emoji={undefined}
                 />
             </StringSelect>,
-        ).toJSON();
+        );
         assert.equal(actual.disabled, flag);
         assert.equal(actual.options[0]?.default, flag);
         assert.equal(Object.hasOwn(actual, "placeholder"), false);
@@ -122,7 +133,7 @@ test("omitted and undefined props preserve native omissions, false values and ze
         <StringSelect customId="priority" minValues={0} placeholder="">
             {option()}
         </StringSelect>,
-    ).toJSON();
+    );
     assert.equal(zero.min_values, 0);
     assert.equal(zero.placeholder, "");
 });
@@ -158,13 +169,13 @@ test("components/options evaluate once per render and retain mapped option order
     const second = renderStringSelect(tree);
     assert.equal(calls, 2);
     assert.deepEqual(
-        first.toJSON().options.map(value => value.value),
+        first.options.map(value => value.value),
         ["high", "low"],
     );
     assert.notEqual(first, second);
     assert.notEqual(first.options[0], second.options[0]);
-    first.options[0]?.setLabel("Changed");
-    assert.equal(second.options[0]?.toJSON().label, "high");
+    if (first.options[0]) first.options[0].label = "Changed";
+    assert.equal(second.options[0]?.label, "high");
 });
 
 test("emoji data is independent of application objects and later renders", () => {
@@ -175,8 +186,8 @@ test("emoji data is independent of application objects and later renders", () =>
     const first = renderStringSelect(tree);
     emoji.name = "🔄";
     const second = renderStringSelect(tree);
-    assert.deepEqual(first.options[0]?.toJSON().emoji, { name: "✅" });
-    assert.deepEqual(second.options[0]?.toJSON().emoji, { name: "🔄" });
+    assert.deepEqual(first.options[0]?.emoji, { name: "✅" });
+    assert.deepEqual(second.options[0]?.emoji, { name: "🔄" });
     assert.equal(Object.isFrozen(emoji), false);
 });
 
@@ -205,10 +216,7 @@ test("duplicate option values show both paths without echoing supplied data", ()
         <ActionRow>{menu(option("low"), "second")}</ActionRow>,
     ]);
     assert.equal(rows.length, 2);
-    assert.deepEqual(
-        renderStringSelect(menu()).toJSON(),
-        renderStringSelect(menu()).toJSON(),
-    );
+    assert.deepEqual(renderStringSelect(menu()), renderStringSelect(menu()));
 });
 
 for (const order of ["button-first", "select-first"] as const) {
@@ -243,10 +251,7 @@ for (const order of ["button-first", "select-first"] as const) {
 test("duplicate menu IDs are rejected while separate renders may reuse them", () => {
     const row = <ActionRow>{menu()}</ActionRow>;
     fails(() => renderComponents([row, row]));
-    assert.deepEqual(
-        renderComponents(row)[0]?.toJSON(),
-        renderComponents(row)[0]?.toJSON(),
-    );
+    assert.deepEqual(renderComponents(row)[0], renderComponents(row)[0]);
 });
 
 for (const [name, view] of [
@@ -279,11 +284,15 @@ for (const [name, view] of [
             }),
         ),
     ],
+    ["raw option", menu({ label: "Low", value: "low" } as unknown as Child)],
     [
-        "option builder",
-        menu(new StringSelectMenuOptionBuilder() as unknown as Child),
+        "raw menu",
+        {
+            type: ComponentType.StringSelect,
+            custom_id: "priority",
+            options: [],
+        } as unknown as Child,
     ],
-    ["menu builder", new StringSelectMenuBuilder() as unknown as Child],
     ["promise", Promise.resolve(null) as unknown as Child],
 ] as const) {
     test(`rejects ${name} with structural context`, () => {
@@ -354,6 +363,12 @@ for (const [name, view] of [
         </StringSelect>,
     ],
     [
+        "non-integer minimum",
+        <StringSelect customId="priority" minValues={0.5}>
+            {option()}
+        </StringSelect>,
+    ],
+    [
         "minimum exceeds options",
         <StringSelect customId="priority" minValues={2}>
             {option()}
@@ -390,7 +405,7 @@ for (const [name, view] of [
         ),
     ],
 ] as const) {
-    test(`delegates ${name} to native validation with original causes`, () => {
+    test(`rejects ${name} with original causes`, () => {
         fails(() => renderStringSelect(view), true);
     });
 }
@@ -420,7 +435,7 @@ test("metadata rejects non-string values rather than coercing them", () => {
     );
 });
 
-test("native validation owns row cardinality and mixing constraints", () => {
+test("row validation enforces cardinality and mixing constraints", () => {
     fails(
         () =>
             renderComponents(
@@ -443,70 +458,4 @@ test("native validation owns row cardinality and mixing constraints", () => {
             ),
         true,
     );
-});
-
-test("does not introduce extra native-schema rules for fractional/default/count gaps", () => {
-    const data = renderStringSelect(
-        <StringSelect customId="priority" minValues={0.5} maxValues={1.5}>
-            <StringSelect.Option label="Low" value="low" default />
-            <StringSelect.Option label="High" value="high" default />
-        </StringSelect>,
-    ).toJSON();
-    assert.equal(data.min_values, 0.5);
-    assert.equal(data.max_values, 1.5);
-    assert.equal(data.options.filter(option => option.default).length, 2);
-    assert.equal(
-        renderStringSelect(
-            <StringSelect customId="priority" maxValues={25}>
-                {option()}
-            </StringSelect>,
-        ).toJSON().max_values,
-        25,
-    );
-});
-
-test("global validation settings retain structural and uniqueness checks", () => {
-    const enabled = isValidationEnabled();
-    disableValidators();
-    try {
-        assert.equal(
-            renderStringSelect(menu([], "")).toJSON().options.length,
-            0,
-        );
-        assert.equal(
-            renderComponents(
-                <ActionRow>
-                    {menu()}
-                    <Button customId="a" style="primary">
-                        A
-                    </Button>
-                </ActionRow>,
-            ).length,
-            1,
-        );
-        fails(() => renderStringSelect(menu([option(), option()])));
-        fails(() =>
-            renderStringSelect(
-                menu(
-                    <Button customId="a" style="primary">
-                        A
-                    </Button>,
-                ),
-            ),
-        );
-        fails(() =>
-            renderComponents([
-                <ActionRow>{menu()}</ActionRow>,
-                <ActionRow>
-                    <Button customId="priority" style="primary">
-                        A
-                    </Button>
-                </ActionRow>,
-            ]),
-        );
-    } finally {
-        if (enabled) {
-            enableValidators();
-        }
-    }
 });

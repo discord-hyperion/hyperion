@@ -1,12 +1,7 @@
-import {
-    ChatInputCommandBuilder,
-    ChatInputCommandSubcommandBuilder,
-    UserContextCommandBuilder,
-} from "@discordjs/builders";
 import type { StandardSchemaV1 } from "@standard-schema/spec";
-import type {
+import {
     ApplicationCommandType,
-    ChatInputCommandInteraction,
+    type ChatInputCommandInteraction,
 } from "discord.js";
 import { exactType } from "../../../tests/fixtures/type-assertions.ts";
 import {
@@ -61,9 +56,7 @@ export const inferredInputContracts = (
     passthrough satisfies CommandInputOptions<RawSchema>;
 
     const TodoCommand = defineCommand({
-        builder: new ChatInputCommandBuilder()
-            .setName("todo")
-            .setDescription("Todo"),
+        command: { name: "todo", description: "Todo" },
         input,
         guards: [
             ctx => {
@@ -101,9 +94,7 @@ export const inferredInputContracts = (
     });
 
     const TodoSubcommand = defineSubcommand({
-        builder: new ChatInputCommandSubcommandBuilder()
-            .setName("todo")
-            .setDescription("Todo"),
+        command: { name: "todo", description: "Todo" },
         input,
         run: async ctx => {
             const [issues, value] = ctx.input;
@@ -116,29 +107,28 @@ export const inferredInputContracts = (
     registry.set("todo", TodoCommand);
     registry.set("tools todo", TodoSubcommand);
     ({
-        builder: new ChatInputCommandBuilder(),
+        command: { name: "todo", description: "Todo" },
         input,
     }) satisfies CommandOptions<typeof input>;
     ({
-        builder: new ChatInputCommandSubcommandBuilder(),
+        command: { name: "todo", description: "Todo" },
         input,
     }) satisfies SubcommandOptions<typeof input>;
+    const missingInput = { command: { name: "todo", description: "Todo" } };
     // @ts-expect-error A typed definition requires the input object.
-    ({ builder: new ChatInputCommandBuilder() }) satisfies CommandOptions<
-        typeof input
-    >;
+    missingInput satisfies CommandOptions<typeof input>;
     ({
-        builder: new ChatInputCommandBuilder(),
+        command: { name: "todo", description: "Todo" },
         // @ts-expect-error Schema-free commands cannot configure input.
         input,
     }) satisfies CommandOptions;
     ({
         // @ts-expect-error Input definitions describe chat-input commands.
-        builder: new UserContextCommandBuilder(),
+        command: { name: "Inspect", type: ApplicationCommandType.User },
         input,
     }) satisfies CommandOptions<typeof input>;
     ({
-        builder: new UserContextCommandBuilder(),
+        command: { name: "Inspect", type: ApplicationCommandType.User },
         // @ts-expect-error Context-menu commands do not accept input definitions.
         input,
     }) satisfies CommandOptions<ApplicationCommandType.User>;

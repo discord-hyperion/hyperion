@@ -3,12 +3,6 @@ import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { type TestContext, test } from "node:test";
 import {
-    ChatInputCommandBuilder,
-    ChatInputCommandSubcommandBuilder,
-    ChatInputCommandSubcommandGroupBuilder,
-    UserContextCommandBuilder,
-} from "@discordjs/builders";
-import {
     ApplicationCommandOptionType,
     ApplicationCommandType,
     Collection,
@@ -26,28 +20,29 @@ import {
     defineSubcommandGroup,
     HyperionClient,
     InteractionDispatcher,
+    type SubcommandGroupData,
 } from "../src/index.ts";
 import { parseCommandPath } from "../src/registries/parse-command-path.ts";
 import { createTempRoot } from "./support/temp-root.ts";
 
 const library = new URL("../src/index.ts", import.meta.url).href;
-const builders = import.meta.resolve("@discordjs/builders");
+const discord = import.meta.resolve("discord.js");
 const imports = `import { defineCommand, defineParentCommand, defineSubcommand, defineSubcommandGroup, defineGuard } from ${JSON.stringify(library)};
-import { ChatInputCommandBuilder, ChatInputCommandSubcommandBuilder, ChatInputCommandSubcommandGroupBuilder, UserContextCommandBuilder } from ${JSON.stringify(builders)};`;
+import { ApplicationCommandOptionType, ApplicationCommandType } from ${JSON.stringify(discord)};`;
 const parentSource = (guards = "") => `${imports}
-export default defineParentCommand({ builder: new ChatInputCommandBuilder().setDescription("Tickets"), ${guards} });`;
+export default defineParentCommand({ command: { description: "Tickets" }, ${guards} });`;
 const groupSource = (extra = "", guards = "", tail = "") => `${imports}
-const group = defineSubcommandGroup({ builder: new ChatInputCommandSubcommandGroupBuilder().setDescription("Settings")${extra}, ${guards} });
+const group = defineSubcommandGroup({ command: { description: "Settings"${extra ? `, ${extra}` : ""} }, ${guards} });
 ${tail}
 export default group;`;
 const leafSource = (name = "view", guards = "", methods = "") => `${imports}
 export default defineSubcommand({
-    builder: new ChatInputCommandSubcommandBuilder().setName(${JSON.stringify(name)}).setDescription("Action"), ${guards}
+    command: { name: ${JSON.stringify(name)}, description: "Action" }, ${guards}
     async run(ctx) { ctx.interaction.events?.push("handler"); await ctx.interaction.reply("done"); },
     ${methods}
 });`;
 const manualChild =
-    '.addSubcommands(child => child.setName("manual").setDescription("Manual"))';
+    'options: [{ type: ApplicationCommandOptionType.Subcommand, name: "manual", description: "Manual" }]';
 const credentials = { applicationId: "123", token: "fake-token" };
 
 const fixture = async (t: TestContext) => {
@@ -75,59 +70,54 @@ const fixture = async (t: TestContext) => {
 };
 
 const createGroup = (
-    builder = new ChatInputCommandSubcommandGroupBuilder().setDescription(
-        "Settings",
-    ),
-) => defineSubcommandGroup({ builder });
+    command: SubcommandGroupData = { description: "Settings" },
+) => defineSubcommandGroup({ command });
 
-test("group definitions retain a native builder without an executable handler", () => {
-    const builder = new ChatInputCommandSubcommandGroupBuilder().setDescription(
-        "Settings",
-    );
-    const group = createGroup(builder);
-    assert.equal(group.builder, builder);
+test("group definitions retain plain declarations without an executable handler", () => {
+    const command: SubcommandGroupData = { description: "Settings" };
+    const group = createGroup(command);
+    assert.equal(group.command, command);
     assert.equal("run" in group, false);
     assert.deepEqual(group.guards, []);
     assert.ok(Object.isFrozen(group.guards));
     assert.throws(() =>
-        createGroup(
-            new ChatInputCommandSubcommandGroupBuilder()
-                .setDescription("Settings")
-                .addSubcommands(child =>
-                    child.setName("manual").setDescription("Manual"),
-                ),
-        ),
+        createGroup({
+            description: "Settings",
+            options: [
+                {
+                    type: ApplicationCommandOptionType.Subcommand,
+                    name: "manual",
+                    description: "Manual",
+                },
+            ],
+        } as unknown as SubcommandGroupData),
     );
     for (const wrong of [
-        new ChatInputCommandBuilder(),
-        new ChatInputCommandSubcommandBuilder(),
-        new UserContextCommandBuilder(),
+        { type: ApplicationCommandOptionType.Subcommand, description: "Sub" },
+        { type: ApplicationCommandType.User, name: "Inspect" },
         { options: [], toJSON: () => ({ description: "Settings" }) },
+        new Map(),
     ]) {
         assert.throws(
-            () =>
-                createGroup(
-                    wrong as unknown as ChatInputCommandSubcommandGroupBuilder,
-                ),
+            () => createGroup(wrong as unknown as SubcommandGroupData),
             TypeError,
         );
     }
 });
 
-test("compose preserves native metadata and localizations in a fresh builder each time", () => {
-    const builder = new ChatInputCommandSubcommandGroupBuilder()
-        .setDescription("Manage settings")
-        .setNameLocalizations({ "en-US": "settings", fr: "parametres" })
-        .setDescriptionLocalizations({
+test("compose preserves metadata and localizations in a fresh option payload each time", () => {
+    const command: SubcommandGroupData = {
+        description: "Manage settings",
+        nameLocalizations: { "en-US": "settings", fr: "parametres" },
+        descriptionLocalizations: {
             "en-US": "Manage settings",
             fr: "Gerer les parametres",
-        });
-    const group = createGroup(builder);
+        },
+    };
+    const group = createGroup(command);
     const createLeaf = (name: string) =>
         defineSubcommand({
-            builder: new ChatInputCommandSubcommandBuilder()
-                .setName(name)
-                .setDescription("Action"),
+            command: { name, description: "Action" },
             run: async () => {},
         });
     const view = createLeaf("view");
@@ -135,50 +125,64 @@ test("compose preserves native metadata and localizations in a fresh builder eac
     const children = Object.freeze([view, update]);
     const first = group.compose("settings", children);
     const second = group.compose("settings", children);
-    assert.ok(first instanceof ChatInputCommandSubcommandGroupBuilder);
-    assert.notEqual(first, builder);
     assert.notEqual(first, second);
-    assert.deepEqual(first.toJSON(), {
-        ...builder.toJSON(false),
+    assert.deepEqual(first, {
+        type: ApplicationCommandOptionType.SubcommandGroup,
         name: "settings",
-        options: children.map(child => child.builder.toJSON()),
+        description: "Manage settings",
+        nameLocalizations: { "en-US": "settings", fr: "parametres" },
+        descriptionLocalizations: {
+            "en-US": "Manage settings",
+            fr: "Gerer les parametres",
+        },
+        options: [
+            {
+                type: ApplicationCommandOptionType.Subcommand,
+                name: "view",
+                description: "Action",
+            },
+            {
+                type: ApplicationCommandOptionType.Subcommand,
+                name: "update",
+                description: "Action",
+            },
+        ],
     });
-    assert.deepEqual(second.toJSON(), first.toJSON());
-    assert.deepEqual(group.compose("settings", [update]).toJSON().options, [
-        update.builder.toJSON(),
+    assert.deepEqual(second, first);
+    assert.deepEqual(group.compose("settings", [update]).options, [
+        {
+            type: ApplicationCommandOptionType.Subcommand,
+            name: "update",
+            description: "Action",
+        },
     ]);
-    assert.deepEqual(
-        first.toJSON().options,
-        children.map(child => child.builder.toJSON()),
-    );
-    assert.deepEqual(builder.options, []);
-    assert.equal(builder.toJSON(false).name, undefined);
+    assert.equal("options" in command, false);
+    assert.equal(command.name, undefined);
     assert.throws(() => group.compose("settings", []));
-    builder.setName("other");
+    (command as { name?: string }).name = "other";
     assert.throws(() => group.compose("settings", children));
-    assert.deepEqual(builder.options, []);
+    assert.equal("options" in command, false);
 });
 
-for (const setter of ["setNameLocalizations", "setDescriptionLocalizations"]) {
+for (const field of ["nameLocalizations", "descriptionLocalizations"]) {
     for (const localizations of [
         { "en-US": 123 },
         { "not-a-locale": "settings" },
     ]) {
-        test(`native validation rejects malformed ${setter}: ${JSON.stringify(localizations)}`, async t => {
+        test(`eager validation rejects malformed ${field}: ${JSON.stringify(localizations)}`, async t => {
             const { root, add } = await fixture(t);
 
             const source = await add(
                 "[ticket]/{invalid}/index.mjs",
-                groupSource(`.${setter}(${JSON.stringify(localizations)})`),
+                groupSource(`${field}: ${JSON.stringify(localizations)}`),
             );
 
             await add("[ticket]/{invalid}/view.mjs", leafSource());
             const registry = new CommandRegistry();
-            await registry.load(root);
             t.mock.method(REST.prototype, "get", async () => []);
             const put = t.mock.method(REST.prototype, "put", async () => []);
 
-            await assert.rejects(registry.register(credentials), error => {
+            await assert.rejects(registry.load(root), error => {
                 assert.ok(error instanceof Error);
                 assert.ok(error.cause instanceof Error);
                 assert.ok(error.message.includes(source));
@@ -313,7 +317,7 @@ for (const scenario of [
             case "name":
                 await add(
                     "[ticket]/{wrong}/index.mjs",
-                    groupSource('.setName("different")'),
+                    groupSource('name: "different"'),
                 );
 
                 await add("[ticket]/{wrong}/view.mjs", leafSource());
@@ -328,7 +332,11 @@ for (const scenario of [
             case "after-super":
                 await add(
                     "[ticket]/{manual}/index.mjs",
-                    groupSource("", "", `group.builder${manualChild};`),
+                    groupSource(
+                        "",
+                        "",
+                        'group.command.options = [{ type: ApplicationCommandOptionType.Subcommand, name: "manual", description: "Manual" }];',
+                    ),
                 );
 
                 await add("[ticket]/{manual}/view.mjs", leafSource());
@@ -353,7 +361,7 @@ for (const scenario of [
             case "context-menu":
                 await add(
                     "[ticket]/{settings}/inspect.mjs",
-                    `${imports} export default defineCommand({ builder: new UserContextCommandBuilder().setName("Inspect"), async run() {} });`,
+                    `${imports} export default defineCommand({ command: { type: ApplicationCommandType.User, name: "Inspect" }, async run() {} });`,
                 );
 
                 break;
@@ -411,22 +419,22 @@ test("successful reload replaces parents, groups, and leaves together", async t 
     );
 });
 
-test("registration composes fresh native groups with metadata and never accumulates children", async t => {
+test("registration composes fresh groups with metadata and never accumulates children", async t => {
     const { root, add } = await fixture(t);
     await add("[ticket]/close.mjs", leafSource("close"));
 
     await add(
         "[ticket]/{localized}/index.mjs",
         groupSource(
-            '.setNameLocalizations({ "en-US": "localized" }).setDescriptionLocalizations({ "en-US": "Settings" })',
+            'nameLocalizations: { "en-US": "localized" }, descriptionLocalizations: { "en-US": "Settings" }',
         ),
     );
 
     await add(
         "[ticket]/{localized}/search.mjs",
         leafSource("search").replace(
-            '.setDescription("Action")',
-            '.setDescription("Action").addStringOptions(option => option.setName("query").setDescription("Query").setAutocomplete(true))',
+            'description: "Action"',
+            'description: "Action", options: [{ type: ApplicationCommandOptionType.String, name: "query", description: "Query", autocomplete: true }]',
         ),
     );
 
@@ -434,7 +442,6 @@ test("registration composes fresh native groups with metadata and never accumula
     await registry.load(root);
     const group = registry.resolveGroup("ticket", "localized");
     assert.ok(group);
-    const attach = t.mock.method(group.builder, "addSubcommands");
     const bodies: unknown[] = [];
     t.mock.method(REST.prototype, "get", async () => []);
     t.mock.method(
@@ -478,31 +485,49 @@ test("registration composes fresh native groups with metadata and never accumula
             ?.options?.[0]?.autocomplete,
         true,
     );
-    assert.equal(attach.mock.callCount(), 0);
     for (const definition of registry.groups.values()) {
-        assert.equal(definition.builder.options.length, 0);
+        assert.equal("options" in definition.command, false);
     }
-    assert.equal(registry.parents.get("ticket")?.builder.options.length, 0);
+    const ticketParent = registry.parents.get("ticket");
+    assert.ok(ticketParent);
+    assert.equal("options" in ticketParent.command, false);
+});
+
+test("eager discovery validation rejects an oversized group before REST", async t => {
+    const { root, add, parentFile, groupFile, leafFile } = await fixture(t);
+
+    for (let index = 0; index < 25; index++) {
+        await add(
+            `[ticket]/{settings}/child-${index}.mjs`,
+            leafSource(`child-${index}`),
+        );
+    }
+
+    const registry = new CommandRegistry();
+    t.mock.method(REST.prototype, "get", async () => []);
+    const put = t.mock.method(REST.prototype, "put", async () => []);
+
+    await assert.rejects(registry.load(root), error => {
+        assert.ok(error instanceof Error);
+        assert.ok(error.cause instanceof Error);
+        assert.ok(error.message.includes(parentFile));
+        assert.ok(error.message.includes(groupFile));
+        assert.ok(error.message.includes(leafFile));
+
+        return true;
+    });
+
+    assert.equal(put.mock.callCount(), 0);
 });
 
 for (const scenario of [
-    "oversized",
     "invalid-group",
     "invalid-leaf",
     "mutated-group",
     "mutated-parent",
 ] as const) {
-    test(`complete native validation blocks REST for ${scenario} and retains source diagnostics`, async t => {
-        const { root, add, parentFile, groupFile, leafFile } = await fixture(t);
-
-        if (scenario === "oversized") {
-            for (let index = 0; index < 25; index++) {
-                await add(
-                    `[ticket]/{settings}/child-${index}.mjs`,
-                    leafSource(`child-${index}`),
-                );
-            }
-        }
+    test(`registration validation blocks REST for ${scenario} and retains source diagnostics`, async t => {
+        const { root, parentFile, groupFile, leafFile } = await fixture(t);
 
         const registry = new CommandRegistry();
         await registry.load(root);
@@ -512,23 +537,31 @@ for (const scenario of [
         assert.ok(group && parent && leaf);
 
         if (scenario === "invalid-group") {
-            group.builder.setDescription("");
+            (group.command as { description: string }).description = "";
         }
 
         if (scenario === "invalid-leaf") {
-            leaf.builder.setDescription("");
+            (leaf.command as { description: string }).description = "";
         }
 
         if (scenario === "mutated-group") {
-            group.builder.addSubcommands(child =>
-                child.setName("manual").setDescription("Manual"),
-            );
+            (group.command as Record<string, unknown>).options = [
+                {
+                    type: ApplicationCommandOptionType.Subcommand,
+                    name: "manual",
+                    description: "Manual",
+                },
+            ];
         }
 
         if (scenario === "mutated-parent") {
-            parent.builder.addSubcommands(child =>
-                child.setName("manual").setDescription("Manual"),
-            );
+            (parent.command as Record<string, unknown>).options = [
+                {
+                    type: ApplicationCommandOptionType.Subcommand,
+                    name: "manual",
+                    description: "Manual",
+                },
+            ];
         }
 
         t.mock.method(REST.prototype, "get", async () => []);
@@ -545,18 +578,10 @@ for (const scenario of [
             });
         }
         assert.equal(put.mock.callCount(), 0);
-        assert.equal(
-            group.builder.options.length,
-            scenario === "mutated-group" ? 1 : 0,
-        );
-        assert.equal(
-            parent.builder.options.length,
-            scenario === "mutated-parent" ? 1 : 0,
-        );
 
         if (scenario === "invalid-group" || scenario === "invalid-leaf") {
-            group.builder.setDescription("Settings");
-            leaf.builder.setDescription("Action");
+            (group.command as { description: string }).description = "Settings";
+            (leaf.command as { description: string }).description = "Action";
             await registry.register(credentials);
             assert.equal(put.mock.callCount(), 1);
         }

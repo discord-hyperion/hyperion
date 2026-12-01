@@ -1,37 +1,34 @@
 # Modals
 
-A modal handler runs when a user submits a Discord modal form. Hyperion routes each submission to the handler matching the modal's custom ID. See the discord.js guide on [modals](https://discordjs.guide/legacy/interactions/modals) for an overview of Discord modal builders.
+A modal handler runs when a user submits a Discord modal form. Hyperion routes each submission to the handler matching the modal's custom ID. See the discord.js guide on [modals](https://discordjs.guide/legacy/interactions/modals) for an overview of Discord modals.
 
 ## Defining a modal handler
 
-Place modal handlers in `src/modals/`. The modal builder is the handler's template:
+Place modal handlers in `src/modals/`. The `template` holds plain discord.js or Discord API modal data:
 
 ```ts
 // src/modals/submit-feedback.ts
-import {
-    LabelBuilder,
-    ModalBuilder,
-    TextInputBuilder,
-} from "@discordjs/builders";
 import { defineModal } from "@hyperion-js/core";
-import { TextInputStyle } from "discord.js";
+import { ComponentType, TextInputStyle } from "discord.js";
 
 export default defineModal({
-    builder: new ModalBuilder()
-        .setCustomId("feedback.submit")
-        .setTitle("Feedback")
-        .addLabelComponents(
-            new LabelBuilder()
-                .setLabel("Your feedback")
-                .setTextInputComponent(
-                    new TextInputBuilder()
-                        .setCustomId("feedback.message")
-                        .setStyle(TextInputStyle.Paragraph),
-                ),
-        ),
+    template: {
+        customId: "feedback.submit",
+        title: "Feedback",
+        components: [
+            {
+                type: ComponentType.Label,
+                label: "Your feedback",
+                component: {
+                    type: ComponentType.TextInput,
+                    customId: "feedback.message",
+                    style: TextInputStyle.Paragraph,
+                },
+            },
+        ],
+    },
     run: async ctx => {
-        const message =
-            ctx.interaction.components.getTextInputValue("feedback.message");
+        const message = ctx.values["feedback.message"];
 
         await ctx.reply(
             `Thanks! You submitted ${message.length} characters of feedback.`,
@@ -40,11 +37,13 @@ export default defineModal({
 });
 ```
 
+When a modal declares a discord.js camelCase `template`, Hyperion infers `ctx.values` keyed by each modal control's `customId` (`string` for text inputs, `readonly OptionValue[]` for string selects and checkbox groups, `readonly string[]` for entity selects, `readonly Attachment[]` for file uploads, `OptionValue` or `OptionValue | null` for radio groups, and `boolean` for checkboxes). Raw Discord API templates (including JSX `renderModal()` output) and untemplated handlers omit `ctx.values`.
+
 Modal handlers accept these options:
 
 | Option      | Purpose                                                                                                       |
 | ----------- | ------------------------------------------------------------------------------------------------------------- |
-| `builder`   | Optional form template. Its custom ID becomes the handler's custom ID.                                        |
+| `template`  | Optional form template. Its custom ID becomes the handler's custom ID (omit for `params`).                    |
 | `customId`  | Fixed custom ID to match when you do not provide a template.                                                  |
 | `params`    | Typed parameter definition for dynamic custom IDs. See [Passing data with params](#passing-data-with-params). |
 | `defer`     | Optional automatic `deferReply()` (`true`) or `deferUpdate()` (`"update"`) after guards.                      |
@@ -53,7 +52,7 @@ Modal handlers accept these options:
 | `guards`    | Checks that run before `run()`. See [Guards](guards.md).                                                      |
 | `run`       | Function executed on each submission.                                                                         |
 
-`builder` is optional even when using `input`—Hyperion reads modal controls directly from the submitted interaction—but keeping a template next to the schema keeps modal-control custom IDs and validation rules in one file.
+`template` is optional even when using `input`—Hyperion reads modal controls directly from the submitted interaction—but keeping a template next to the schema keeps modal-control custom IDs and validation rules in one file.
 
 ## Showing the modal
 
@@ -77,7 +76,7 @@ Instead of reading submitted modal controls manually from `ctx.interaction.compo
 ```ts fragment
 // todoForm has the custom ID "todo.create", which becomes the handler's custom ID.
 export default defineModal({
-    builder: todoForm,
+    template: todoForm,
     input: {
         schema: v.object({
             title: v.pipe(v.string(), v.trim(), v.minLength(1)),
@@ -87,15 +86,12 @@ export default defineModal({
         const [issues, value] = ctx.input;
 
         if (issues) {
-            await ctx.interaction.reply({
-                content: issues.map(issue => issue.message).join("\n"),
-                flags: MessageFlags.Ephemeral,
-            });
+            await ctx.reply(issues.map(issue => issue.message).join("\n"));
 
             return;
         }
 
-        await ctx.interaction.reply(`Created "${value.title}".`);
+        await ctx.reply(`Created "${value.title}".`);
     },
 });
 ```
@@ -125,7 +121,7 @@ export const renameTicketFormId = defineParams({
 
 export default defineModal({
     params: renameTicketFormId,
-    builder: renameForm, // Must have custom ID "ticket.rename-form"
+    template: renameForm, // Must omit customId; params supplies it
     input,
     guards: [paramOwner("owner")],
     run: async ctx => {

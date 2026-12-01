@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ModalBuilder } from "@discordjs/builders";
 import { HyperionClient, InteractionDispatcher } from "@hyperion-js/core";
-import { ComponentType } from "discord.js";
+import {
+    type APIModalInteractionResponseCallbackData,
+    ComponentType,
+} from "discord.js";
 import {
     createChatInputInteraction,
     createModalInteraction,
@@ -28,8 +30,8 @@ test("JSX modal discovery, fresh opening and exact-ID submission preserve the sh
     const handler = client.modals.get("todo.create");
     const dispatcher = new InteractionDispatcher(client);
     assert.ok(handler);
-    const template = handler.builder?.toJSON(false);
-    const opened: ModalBuilder[] = [];
+    const template = structuredClone(handler.template);
+    const opened: APIModalInteractionResponseCallbackData[] = [];
 
     for (let attempt = 0; attempt < 2; attempt++) {
         const fixture = createChatInputInteraction({
@@ -45,15 +47,15 @@ test("JSX modal discovery, fresh opening and exact-ID submission preserve the sh
         assert.equal(fixture.reply.mock.callCount(), 0);
         assert.equal(fixture.deferReply.mock.callCount(), 0);
         assert.equal(fixture.showModal.mock.callCount(), 1);
-        const builder = fixture.showModal.mock.calls[0]?.arguments[0];
-        assert.ok(builder instanceof ModalBuilder);
-        assert.notEqual(builder, handler.builder);
-        assert.equal(builder.toJSON().custom_id, handler.customId);
-        opened.push(builder);
+        const modal = fixture.showModal.mock.calls[0]
+            ?.arguments[0] as APIModalInteractionResponseCallbackData;
+        assert.notEqual(modal, handler.template);
+        assert.equal(modal.custom_id, handler.customId);
+        opened.push(modal);
     }
 
     assert.notEqual(opened[0], opened[1]);
-    assert.deepEqual(handler.builder?.toJSON(false), template);
+    assert.deepEqual(handler.template, template);
 
     const submitted = createModalInteraction({
         customId: "todo.create",
@@ -92,7 +94,7 @@ test("JSX modal discovery, fresh opening and exact-ID submission preserve the sh
             "Received a todo name of 22 characters and description of 19 characters. This demo does not store submissions.",
         allowedMentions: { parse: [] },
     });
-    assert.deepEqual(handler.builder?.toJSON(false), template);
+    assert.deepEqual(handler.template, template);
     assert.ok(
         records.every(
             line =>

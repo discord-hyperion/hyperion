@@ -1,11 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import {
-    ChannelSelectMenuBuilder,
-    MentionableSelectMenuBuilder,
-    RoleSelectMenuBuilder,
-    UserSelectMenuBuilder,
-} from "@discordjs/builders";
+import { ComponentType } from "discord-api-types/v10";
 import {
     ActionRow,
     Button,
@@ -45,7 +40,7 @@ const form = (...controls: unknown[]) => (
     </Modal>
 );
 
-test("entity selects render native builders with their defaults in a row", () => {
+test("entity selects render Discord API data with their defaults in a row", () => {
     const rows = renderComponents([
         <ActionRow>
             <UserSelect
@@ -74,28 +69,23 @@ test("entity selects render native builders with their defaults in a row", () =>
             />
         </ActionRow>,
     ]);
-    const builders = rows.map(row => row.components[0]);
-    const json = rows.map(row => row.toJSON().components[0]);
+    const controls = rows.map(row => row.components[0]);
 
-    assert.ok(builders[0] instanceof UserSelectMenuBuilder);
-    assert.ok(builders[1] instanceof RoleSelectMenuBuilder);
-    assert.ok(builders[2] instanceof MentionableSelectMenuBuilder);
-    assert.ok(builders[3] instanceof ChannelSelectMenuBuilder);
-    assert.deepEqual(json, [
+    assert.deepEqual(controls, [
         {
-            type: 5,
+            type: ComponentType.UserSelect,
             custom_id: "assignee",
             placeholder: "Pick someone",
             max_values: 2,
             default_values: [{ id: "1", type: "user" }],
         },
         {
-            type: 6,
+            type: ComponentType.RoleSelect,
             custom_id: "roles",
             default_values: [{ id: "2", type: "role" }],
         },
         {
-            type: 7,
+            type: ComponentType.MentionableSelect,
             custom_id: "notify",
             default_values: [
                 { id: "3", type: "user" },
@@ -103,7 +93,7 @@ test("entity selects render native builders with their defaults in a row", () =>
             ],
         },
         {
-            type: 8,
+            type: ComponentType.ChannelSelect,
             custom_id: "channel",
             default_values: [{ id: "5", type: "channel" }],
             channel_types: [0],
@@ -171,25 +161,23 @@ test("message renders reject duplicate IDs, uploads, and malformed defaults", ()
 });
 
 test("required passes through in messages, where Discord ignores it", () => {
-    const [json] = renderComponents(
+    const [select] = renderComponents(
         <ActionRow>
             <UserSelect customId="pick" required={false} />
         </ActionRow>,
-    ).map(row => row.toJSON().components[0] as { required?: boolean });
+    ).map(row => row.components[0] as { required?: boolean });
 
-    assert.equal(json?.required, false);
+    assert.equal(select?.required, false);
 });
 
 test("modal labels hold every modal control", () => {
     const controlsOf = (view: ReturnType<typeof form>) =>
-        renderModal(view)
-            .toJSON()
-            .components.map(
-                // Every rendered child here is a label.
-                label =>
-                    (label as unknown as { component: Record<string, unknown> })
-                        .component,
-            );
+        renderModal(view).components.map(
+            // Every rendered child here is a label.
+            label =>
+                (label as unknown as { component: Record<string, unknown> })
+                    .component,
+        );
     // A modal holds at most five components, so the controls use two forms.
     const first = controlsOf(
         form(
@@ -230,11 +218,15 @@ test("modal labels hold every modal control", () => {
     });
 });
 
-test("modal renders reject disabled selects, duplicate IDs, and extra controls", () => {
+test("modal renders reject disabled selects, missing control customId, duplicate IDs, and extra controls", () => {
     fails(
         () => renderModal(form(<UserSelect customId="pick" disabled />)),
         /Modal\.children\[0\]\.Label\.UserSelect\.disabled$/,
         /Modals can't contain disabled components/,
+    );
+    fails(
+        () => renderModal(form(<UserSelect />)),
+        /Modal\.children\[0\]\.Label\.UserSelect\.customId$/,
     );
     fails(
         () =>

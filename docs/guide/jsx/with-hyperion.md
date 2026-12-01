@@ -3,8 +3,8 @@
 `@hyperion-js/jsx` integrates directly with `@hyperion-js/core` so you can author handler templates and message responses in `.tsx` files. Configure TypeScript first by following [JSX setup](../jsx.md#setup).
 
 Choose between a handler template and inline JSX based on how much the control varies:
-- **Handler `builder` template + `build()`:** Render a shared template (`renderButton()`, `render*Select()`, `renderModal()`) and stamp out copies with `client.*.build()` when the control or form looks the same everywhere, optionally appending `params`.
-- **Inline JSX:** Omit `builder` (passing `customId` or `params` on the handler) and render JSX at the call site (`renderComponents()`, `renderMessage()`, `renderModal()`) when labels, options, `disabled` state, pre-filled values, or layout messages vary per message or user.
+- **Handler `template` + `build()`:** Render a shared template (`renderButton()`, `render*Select()`, `renderModal()`) and stamp out copies with `client.*.build()` when the control or form looks the same everywhere, optionally appending `params`.
+- **Inline JSX:** Omit `template` (passing `customId` or `params` on the handler) and render JSX at the call site (`renderComponents()`, `renderMessage()`, `renderModal()`) when labels, options, `disabled` state, pre-filled values, or layout messages vary per message or user.
 
 ## Writing handlers as `.tsx` files
 
@@ -12,7 +12,7 @@ Hyperion discovers `.tsx` handler files alongside `.ts` files in every handler f
 
 ## Buttons and menus as templates
 
-Use `renderButton()` to define a button handler's `builder` template in JSX:
+Use `renderButton()` to define a button handler's `template` in JSX:
 
 ```tsx
 // src/buttons/refresh-profile.tsx
@@ -20,7 +20,7 @@ import { defineButton } from "@hyperion-js/core";
 import { Button, renderButton } from "@hyperion-js/jsx";
 
 export default defineButton({
-    builder: renderButton(
+    template: renderButton(
         <Button customId="profile.refresh" style="primary">
             Refresh
         </Button>,
@@ -31,26 +31,25 @@ export default defineButton({
 });
 ```
 
-The button's `customId` becomes the handler's custom ID, so you define it once. Call `ctx.client.buttons.build()` from a command or handler to get an independent copy of the shared template (see [Sending the button](../buttons.md#sending-the-button)):
+The button's `customId` becomes the handler's custom ID, so you define it once. Call `ctx.client.buttons.build()` from a command or handler to get an independent Discord API copy of the shared template (see [Sending the button](../buttons.md#sending-the-button)):
 
 ```ts fragment
-import { ActionRowBuilder } from "@discordjs/builders";
-
-await ctx.interaction.reply({
+await ctx.reply({
     content: "Your profile",
     components: [
-        new ActionRowBuilder().addComponents(
-            ctx.client.buttons.build("profile.refresh"),
-        ),
+        {
+            type: ComponentType.ActionRow,
+            components: [ctx.client.buttons.build("profile.refresh")],
+        },
     ],
 });
 ```
 
-Select-menu templates work the same way using the renderer matching `componentType`: `renderStringSelect()`, `renderUserSelect()`, `renderRoleSelect()`, `renderMentionableSelect()`, or `renderChannelSelect()`. The rendered builder must match the handler's `componentType` or startup loading fails. See [Buttons](../buttons.md) and [Select menus](../select-menus.md) for routing and guards.
+Select-menu templates work the same way using `renderStringSelect()`, `renderUserSelect()`, `renderRoleSelect()`, `renderMentionableSelect()`, or `renderChannelSelect()`. Hyperion infers the handler's menu kind from `template.type`, so omit `componentType` when providing a template. JSX templates render raw Discord API data rather than camelCase discord.js data, so use `ctx.interaction.values` or `input` in `run()` (camelCase object templates provide typed `ctx.values`). See [Buttons](../buttons.md) and [Select menus](../select-menus.md) for routing and guards.
 
 ## Controls that carry data
 
-When a handler uses [custom-ID params](../custom-ids.md), set the JSX template's `customId` to the `params` route (`params.id`). Calling `build()` appends the encoded values to each copy:
+When a handler uses [custom-ID params](../custom-ids.md), omit `customId` on the JSX template. Calling `build()` fills in the encoded custom ID on each copy:
 
 ```tsx
 // src/buttons/close-ticket.tsx
@@ -66,11 +65,7 @@ export const closeTicketId = defineParams({
 
 export default defineButton({
     params: closeTicketId,
-    builder: renderButton(
-        <Button customId={closeTicketId.id} style="danger">
-            Close
-        </Button>,
-    ),
+    template: renderButton(<Button style="danger">Close</Button>),
     run: async ctx => {
         const [issues, params] = ctx.params;
 
@@ -114,11 +109,11 @@ const TodoForm = () => (
 );
 
 export default defineModal({
-    builder: renderModal(<TodoForm />),
+    template: renderModal(<TodoForm />),
     run: async ctx => {
         const name = ctx.interaction.components.getTextInputValue("name");
 
-        await ctx.interaction.reply(`Created "${name}".`);
+        await ctx.reply(`Created "${name}".`);
     },
 });
 ```
@@ -129,11 +124,11 @@ Show a copy of the template from a command or component handler:
 await ctx.interaction.showModal(ctx.client.modals.build("todo.create"));
 ```
 
-To show a pre-filled form for one user, call `renderModal(<TodoForm initialName={...} />)` directly (see [Pre-filled forms](modals.md#pre-filled-forms)) and pass that builder to `showModal()`. Keep the `<Modal>` `customId` (or encoded `params` string) matching the registered handler's route so the submission still routes to it. You can combine JSX modal templates with [typed input](../input.md) and custom-ID params; see [Modals](../modals.md).
+To show a pre-filled form for one user, call `renderModal(<TodoForm initialName={...} />)` directly (see [Pre-filled forms](modals.md#pre-filled-forms)) and pass that payload to `showModal()`. Keep the `<Modal>` `customId` (or encoded `params` string) matching the registered handler's route so the submission still routes to it. You can combine JSX modal templates with [typed input](../input.md) and custom-ID params; see [Modals](../modals.md).
 
 ## Layout messages
 
-Buttons and select menus inside a [layout message](layout-messages.md) route to your Hyperion handlers like any other component. Because `@hyperion-js/jsx` rejects prebuilt `@discordjs/builders` instances as JSX children (`JSXRenderError`), do not call `client.*.build()` inside `renderMessage()` or `renderComponents()`. Instead, render JSX `<Button>` or select elements directly with the handler's fixed `customId` or the params encoder function:
+Buttons and select menus inside a [layout message](layout-messages.md) route to your Hyperion handlers like any other component. Because `@hyperion-js/jsx` accepts only JSX elements as children (`JSXRenderError`), do not pass `client.*.build()` results into `renderMessage()` or `renderComponents()`. Instead, render JSX `<Button>` or select elements directly with the handler's fixed `customId` or the params encoder function:
 
 ```tsx fragment
 const message = renderMessage(

@@ -1,16 +1,11 @@
 import {
-    LabelBuilder,
-    ModalBuilder,
-    TextInputBuilder,
-} from "@discordjs/builders";
-import {
     defineInput,
     defineModal,
     defineParams,
     type ModalContext,
     paramOwner,
 } from "@hyperion-js/core";
-import { TextInputStyle } from "discord.js";
+import { ComponentType, TextInputStyle } from "discord.js";
 import * as v from "valibot";
 import { ticketSchema } from "../buttons/close-ticket.ts";
 
@@ -42,19 +37,21 @@ export type RenameTicketContext = ModalContext<RenameTicketSpec>;
 export default defineModal({
     params: renameTicketForm,
     // The form stays with the handler because `input` reads its text-input IDs.
-    builder: new ModalBuilder()
-        .setCustomId(renameTicketForm.id)
-        .setTitle("Rename ticket")
-        .addLabelComponents(
-            new LabelBuilder()
-                .setLabel("New title")
-                .setTextInputComponent(
-                    new TextInputBuilder()
-                        .setCustomId("title")
-                        .setStyle(TextInputStyle.Short)
-                        .setMaxLength(100),
-                ),
-        ),
+    template: {
+        title: "Rename ticket",
+        components: [
+            {
+                type: ComponentType.Label,
+                label: "New title",
+                component: {
+                    type: ComponentType.TextInput,
+                    customId: "title",
+                    style: TextInputStyle.Short,
+                    maxLength: 100,
+                },
+            },
+        ],
+    },
     input,
     // The submission is a separate interaction, so ownership is checked again.
     guards: [paramOwner("owner", "Only the ticket's author can rename it.")],

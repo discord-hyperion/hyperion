@@ -2,10 +2,6 @@ import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { type TestContext, test } from "node:test";
-import {
-    MessageContextCommandBuilder,
-    UserContextCommandBuilder,
-} from "@discordjs/builders";
 import { ApplicationCommandType, DiscordAPIError, REST } from "discord.js";
 import {
     CommandRegistry,
@@ -16,40 +12,18 @@ import { createHandlerRoot } from "./support/temp-root.ts";
 
 const commandModule = new URL("../src/commands/command.ts", import.meta.url)
     .href;
-const buildersModule = import.meta.resolve("@discordjs/builders");
+const discordModule = import.meta.resolve("discord.js");
 
-test("native context-menu builders serialize the fixed types declared by Hyperion", () => {
-    const user = new UserContextCommandBuilder({
-        name: "Inspect",
-        type: ApplicationCommandType.Message,
-    });
-    const message = new MessageContextCommandBuilder({
-        name: "Inspect",
-        type: ApplicationCommandType.User,
-    });
-
-    for (const validate of [false, true]) {
-        assert.equal(user.toJSON(validate).type, ApplicationCommandType.User);
-        assert.equal(
-            message.toJSON(validate).type,
-            ApplicationCommandType.Message,
-        );
-    }
-});
 const source = (type: CommandType, name = "inspect", extra = "") => {
-    const builder =
+    const commandData =
         type === ApplicationCommandType.ChatInput
-            ? "ChatInputCommandBuilder"
-            : type === ApplicationCommandType.User
-              ? "UserContextCommandBuilder"
-              : "MessageContextCommandBuilder";
+            ? `{ name: ${JSON.stringify(name)}, description: "Inspect" }`
+            : `{ type: ${type}, name: ${JSON.stringify(name)} }`;
 
     return `
         import { defineCommand } from ${JSON.stringify(commandModule)};
-        import { ${builder} } from ${JSON.stringify(buildersModule)};
         export default defineCommand({
-            builder: new ${builder}().setName(${JSON.stringify(name)})
-                    ${type === ApplicationCommandType.ChatInput ? '.setDescription("Inspect")' : ""}, ...{ ${extra} },
+            command: ${commandData}, ...{ ${extra} },
             async run() {},
         })
     `;
@@ -115,9 +89,8 @@ test("context names preserve capitalization and spaces", async t => {
     const registry = new CommandRegistry();
     await registry.load(root);
     assert.equal(
-        registry
-            .resolve("Inspect User", ApplicationCommandType.User)
-            ?.builder.toJSON().name,
+        registry.resolve("Inspect User", ApplicationCommandType.User)?.command
+            .name,
         "Inspect User",
     );
     assert.equal(
@@ -126,15 +99,12 @@ test("context names preserve capitalization and spaces", async t => {
     );
 });
 
-test("a builder payload without a type defaults to chat-input commands", async t => {
+test("a command declaration without a type defaults to chat-input commands", async t => {
     const { root, directory } = await fixture(t);
 
     await writeFile(
         path.join(directory, "slash.mjs"),
-        source(ApplicationCommandType.ChatInput).replace(
-            "new ChatInputCommandBuilder()",
-            'Object.assign(new ChatInputCommandBuilder(), { toJSON: () => ({ name: "inspect", description: "Inspect" }) })',
-        ),
+        source(ApplicationCommandType.ChatInput),
     );
 
     const registry = new CommandRegistry();
@@ -174,18 +144,25 @@ for (const type of [
 
 for (const [label, contents] of [
     [
-        "builder serialization failure",
-        source(ApplicationCommandType.User).replace(
-            "new UserContextCommandBuilder()",
-            'Object.assign(new UserContextCommandBuilder(), { toJSON: () => { throw new Error("Builder failed"); } })',
-        ),
+        "non-plain command declaration",
+        `
+            import { defineCommand } from ${JSON.stringify(commandModule)};
+            export default defineCommand({
+                command: { name: "inspect", toJSON: () => ({}) },
+                async run() {},
+            });
+        `,
     ],
     [
         "unsupported command type",
-        source(ApplicationCommandType.Message).replace(
-            "new MessageContextCommandBuilder()",
-            'Object.assign(new MessageContextCommandBuilder(), { toJSON: () => ({ name: "inspect", type: 4 }) })',
-        ),
+        `
+            import { defineCommand } from ${JSON.stringify(commandModule)};
+            import { ApplicationCommandType } from ${JSON.stringify(discordModule)};
+            export default defineCommand({
+                command: { name: "inspect", type: ApplicationCommandType.PrimaryEntryPoint },
+                async run() {},
+            });
+        `,
     ],
 ] as const) {
     test(`${label} rejects initialization with the source and original cause`, async t => {
@@ -321,7 +298,7 @@ for (const contextsOnly of [false, true]) {
     });
 }
 
-test("invalid context builders retain serialization source and prevent REST calls", async t => {
+test("invalid context declarations retain source context and prevent REST calls", async t => {
     const { root, directory } = await fixture(t);
 
     await writeFile(
@@ -342,10 +319,7 @@ test("invalid context builders retain serialization source and prevent REST call
         }),
         error => {
             assert.ok(error instanceof Error);
-            assert.match(
-                error.message,
-                /Failed to serialize command builder.*invalid.mjs/,
-            );
+            assert.match(error.message, /invalid\.mjs/);
             assert.ok(error.cause instanceof Error);
 
             return true;

@@ -1,6 +1,6 @@
 # Select menus
 
-Select-menu handlers work like [button handlers](buttons.md), except they also require a `componentType` option identifying which kind of menu the handler accepts. Handlers in `src/select-menus/` match message select menus only; select menus inside a modal are handled by the [modal handler](modals.md). See the discord.js guide on [select menus](https://discordjs.guide/legacy/interactive-components/select-menus) for an overview of Discord's menu types.
+Select-menu handlers work like [button handlers](buttons.md). When you provide a `template`, Hyperion infers the menu kind from `template.type`; without a template, pass `componentType` explicitly. Handlers in `src/select-menus/` match message select menus only; select menus inside a modal are handled by the [modal handler](modals.md). See the discord.js guide on [select menus](https://discordjs.guide/legacy/interactive-components/select-menus) for an overview of Discord's menu types.
 
 ## Defining a string select menu
 
@@ -8,61 +8,64 @@ Place select-menu handlers in `src/select-menus/`:
 
 ```ts
 // src/select-menus/choose-colour.ts
-import { StringSelectMenuBuilder } from "@discordjs/builders";
 import { defineSelectMenu } from "@hyperion-js/core";
 import { ComponentType } from "discord.js";
 
 export default defineSelectMenu({
-    componentType: ComponentType.StringSelect,
-    builder: new StringSelectMenuBuilder()
-        .setCustomId("colour.choose")
-        .setPlaceholder("Choose a colour")
-        .addOptions(
+    template: {
+        type: ComponentType.StringSelect,
+        customId: "colour.choose",
+        placeholder: "Choose a colour",
+        options: [
             { label: "Blue", value: "blue" },
             { label: "Green", value: "green" },
-        ),
+        ],
+    },
     run: async ctx => {
         await ctx.interaction.update({
-            content: `You chose ${ctx.interaction.values[0]}.`,
+            content: `You chose ${ctx.values[0]}.`,
         });
     },
 });
 ```
 
+With a discord.js camelCase `StringSelect` template, `ctx.values` is typed as a readonly array of the declared option values (`readonly ("blue" | "green")[]`). Select-menu handlers without a camelCase string-select template omit `ctx.values`; read `ctx.interaction.values` or the resolved entity collections (`users`, `roles`, `channels`) instead.
+
 Select-menu handlers accept these options:
 
-| Option          | Purpose                                                                                                     |
-| --------------- | ----------------------------------------------------------------------------------------------------------- |
-| `componentType` | Required menu type from `ComponentType`.                                                                    |
-| `builder`       | Optional menu template. Its custom ID becomes the handler's custom ID.                                      |
-| `customId`      | Fixed custom ID to match when you do not provide a template.                                                |
-| `params`        | Typed parameter definition for dynamic custom IDs. See [Data in custom IDs](custom-ids.md).                 |
-| `defer`         | Optional automatic `deferReply()` (`true`) or `deferUpdate()` (`"update"`) after guards.                    |
-| `ephemeral`     | Default visibility for `ctx.reply()` and reply deferrals (`true` by default).                               |
-| `input`         | Optional schema to validate selected values. See [Validating selected values](#validating-selected-values). |
-| `guards`        | Checks that run before `run()`. See [Guards](guards.md).                                                    |
-| `run`           | Function executed when a user makes a selection.                                                            |
+| Option          | Purpose                                                                                                          |
+| --------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `template`      | Optional menu template. Supplies both `componentType` (from `template.type`) and `customId` (omit for `params`). |
+| `componentType` | Required menu type from `ComponentType` when you do not provide a template (omit when `template` is set).        |
+| `customId`      | Fixed custom ID to match when you do not provide a template.                                                     |
+| `params`        | Typed parameter definition for dynamic custom IDs. See [Data in custom IDs](custom-ids.md).                      |
+| `defer`         | Optional automatic `deferReply()` (`true`) or `deferUpdate()` (`"update"`) after guards.                         |
+| `ephemeral`     | Default visibility for `ctx.reply()` and reply deferrals (`true` by default).                                    |
+| `input`         | Optional schema to validate selected values. See [Validating selected values](#validating-selected-values).      |
+| `guards`        | Checks that run before `run()`. See [Guards](guards.md).                                                         |
+| `run`           | Function executed when a user makes a selection.                                                                 |
 
-Set either `builder` or `customId`, never both. Dispatch matches both the custom ID and `componentType`, and all five select-menu types share `client.selectMenus`, so every select-menu handler must have a unique custom ID across all menu types.
+Set either `template` or `customId` + `componentType`, never both. Dispatch matches both the custom ID and the menu type, and all five select-menu types share `client.selectMenus`, so every select-menu handler must have a unique custom ID across all menu types.
 
 ## User, role, mentionable, and channel menus
 
-Set `componentType` to match the menu type you want to handle, and Hyperion narrows `ctx.interaction` to that menu type:
+Set `template.type` (or `componentType` without a template) to match the menu kind you want to handle, and Hyperion narrows `ctx.interaction` to that menu type:
 
-| `ComponentType`                   | Builder                        | Value passed to `ctx.input`                 |
-| --------------------------------- | ------------------------------ | ------------------------------------------- |
-| `ComponentType.StringSelect`      | `StringSelectMenuBuilder`      | Selected option value strings               |
-| `ComponentType.UserSelect`        | `UserSelectMenuBuilder`        | Selected user snowflake ID strings          |
-| `ComponentType.RoleSelect`        | `RoleSelectMenuBuilder`        | Selected role snowflake ID strings          |
-| `ComponentType.MentionableSelect` | `MentionableSelectMenuBuilder` | Selected user and role snowflake ID strings |
-| `ComponentType.ChannelSelect`     | `ChannelSelectMenuBuilder`     | Selected channel snowflake ID strings       |
+| `ComponentType`                   | Value passed to `ctx.input`                 |
+| --------------------------------- | ------------------------------------------- |
+| `ComponentType.StringSelect`      | Selected option value strings               |
+| `ComponentType.UserSelect`        | Selected user snowflake ID strings          |
+| `ComponentType.RoleSelect`        | Selected role snowflake ID strings          |
+| `ComponentType.MentionableSelect` | Selected user and role snowflake ID strings |
+| `ComponentType.ChannelSelect`     | Selected channel snowflake ID strings       |
 
 ```ts fragment
 export default defineSelectMenu({
-    componentType: ComponentType.UserSelect,
-    builder: new UserSelectMenuBuilder()
-        .setCustomId("user.choose")
-        .setPlaceholder("Choose a user"),
+    template: {
+        type: ComponentType.UserSelect,
+        customId: "user.choose",
+        placeholder: "Choose a user",
+    },
     run: async ctx => {
         const names = ctx.interaction.users.map(user => user.username);
 
@@ -75,15 +78,16 @@ export default defineSelectMenu({
 
 ## Sending a menu
 
-Select-menu templates work the same way as [button templates](buttons.md#sending-the-button): call `ctx.client.selectMenus.build()` to get a fresh copy of the shared template:
+Select-menu templates work the same way as [button templates](buttons.md#sending-the-button): call `ctx.client.selectMenus.build()` to get a fresh Discord API copy of the shared template:
 
 ```ts fragment
-await ctx.interaction.reply({
+await ctx.reply({
     content: "Pick a colour.",
     components: [
-        new ActionRowBuilder().addComponents(
-            ctx.client.selectMenus.build("colour.choose"),
-        ),
+        {
+            type: ComponentType.ActionRow,
+            components: [ctx.client.selectMenus.build("colour.choose")],
+        },
     ],
 });
 ```

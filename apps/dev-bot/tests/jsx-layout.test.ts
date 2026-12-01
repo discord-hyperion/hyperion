@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ContainerBuilder } from "@discordjs/builders";
 import { InteractionDispatcher } from "@hyperion-js/core";
-import { MessageFlags } from "discord.js";
+import {
+    type APIContainerComponent,
+    ComponentType,
+    MessageFlags,
+} from "discord.js";
 import { createChatInputInteraction } from "../../../tests/fixtures/interactions.ts";
 import { createDevClient, createDevRoot } from "./support/dev-root.ts";
 
@@ -37,7 +40,7 @@ test("JSX layout command replies with a private layout message", async t => {
 
     const payload = fixture.reply.mock.calls[0]?.arguments[0] as {
         flags: number;
-        components: ContainerBuilder[];
+        components: APIContainerComponent[];
         content?: string;
     };
     assert.equal(
@@ -46,9 +49,9 @@ test("JSX layout command replies with a private layout message", async t => {
     );
     assert.equal(payload.content, undefined);
     assert.equal(payload.components.length, 1);
-    assert.ok(payload.components[0] instanceof ContainerBuilder);
+    assert.equal(payload.components[0]?.type, ComponentType.Container);
 
-    const json = JSON.stringify(payload.components[0]?.toJSON());
+    const json = JSON.stringify(payload.components[0]);
     assert.match(json, /## Hello, Caller/);
     assert.match(json, /avatar\.png/);
 });

@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { mock, type TestContext, test } from "node:test";
-import { ChatInputCommandBuilder } from "@discordjs/builders";
 import {
     MessageFlags,
     PermissionFlagsBits,
@@ -34,9 +33,10 @@ const guardedCommand = (
     execute = async (_ctx: CommandContext) => {},
 ) =>
     defineCommand({
-        builder: new ChatInputCommandBuilder()
-            .setName("test")
-            .setDescription("Test"),
+        command: {
+            name: "test",
+            description: "Test",
+        },
         guards,
         run: execute,
     });

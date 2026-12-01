@@ -37,6 +37,7 @@ for (const [name, handler] of [
 
                 return { id: "msg-1" } as never;
             },
+            options: {} as never,
             input: [issues, undefined],
         });
 

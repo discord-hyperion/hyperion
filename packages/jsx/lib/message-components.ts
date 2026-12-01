@@ -1,24 +1,29 @@
 import type {
-    ChannelSelectMenuBuilder,
-    CustomIdButtonStyle,
-    PrimaryButtonBuilder,
-    StringSelectMenuOptionBuilder,
-} from "@discordjs/builders";
+    APIMessageComponentEmoji,
+    ButtonStyle,
+    ChannelType,
+} from "discord-api-types/v10";
 import { type Child, primitive } from "./runtime.ts";
+
+type InteractiveButtonStyle =
+    | ButtonStyle.Primary
+    | ButtonStyle.Secondary
+    | ButtonStyle.Success
+    | ButtonStyle.Danger;
 
 type ButtonProps = {
     children?: Child;
-    emoji?: Parameters<PrimaryButtonBuilder["setEmoji"]>[0];
+    emoji?: APIMessageComponentEmoji;
     disabled?: boolean | undefined;
 } & (
     | {
-          customId: string;
+          customId?: string | undefined;
           style:
               | "primary"
               | "secondary"
               | "success"
               | "danger"
-              | CustomIdButtonStyle;
+              | InteractiveButtonStyle;
           url?: never;
       }
     | { url: string; customId?: never; style?: never }
@@ -37,11 +42,12 @@ export const Button = primitive<ButtonProps>("Button", [
 ]);
 
 /**
- * Props every select menu shares. `disabled` is for messages and `required` for
- * modals; rendering rejects each in the other place.
+ * Props every select menu shares. `customId` may be omitted only in standalone
+ * template renderers; message rows and modals require it. `disabled` is for
+ * messages and `required` for modals.
  */
 type SelectProps = {
-    customId: string;
+    customId?: string | undefined;
     placeholder?: string | undefined;
     minValues?: number | undefined;
     maxValues?: number | undefined;
@@ -68,9 +74,7 @@ export const StringSelect = Object.assign(
             label: string;
             value: string;
             description?: string | undefined;
-            emoji?:
-                | Parameters<StringSelectMenuOptionBuilder["setEmoji"]>[0]
-                | undefined;
+            emoji?: APIMessageComponentEmoji | undefined;
             default?: boolean | undefined;
             children?: never;
         }>("StringSelect.Option", [
@@ -105,11 +109,6 @@ export const MentionableSelect = primitive<
 export const ChannelSelect = primitive<
     SelectProps & {
         defaultChannels?: readonly string[] | undefined;
-        channelTypes?:
-            | readonly Exclude<
-                  Parameters<ChannelSelectMenuBuilder["addChannelTypes"]>[0],
-                  readonly unknown[]
-              >[]
-            | undefined;
+        channelTypes?: readonly ChannelType[] | undefined;
     }
 >("ChannelSelect", [...selectProps, "defaultChannels", "channelTypes"]);

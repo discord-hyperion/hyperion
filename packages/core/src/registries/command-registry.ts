@@ -15,6 +15,10 @@ import {
 import { ParentCommand } from "../commands/parent-command.ts";
 import { Subcommand } from "../commands/subcommand.ts";
 import { SubcommandGroup } from "../commands/subcommand-group.ts";
+import {
+    serializeCommandData,
+    validateCommandPayload,
+} from "../util/declaration.ts";
 import { commandChanges } from "./command-changes.ts";
 import { discoverHandlerFiles, loadHandler } from "./load-modules.ts";
 import { classifyCommandPath } from "./parse-command-path.ts";
@@ -173,10 +177,22 @@ const commandEntries = (state: CommandState, loading = false) => {
     return entries;
 };
 
+const serializeStandalone = (command: AnyCommand, validate = true) => {
+    const body = serializeCommandData(
+        command.command as unknown as Record<string, unknown>,
+    );
+
+    if (validate) {
+        validateCommandPayload(body);
+    }
+
+    return body;
+};
+
 const serializeEntry = (
     entry: RegistrationEntry,
     metadata: CommandState["metadata"],
-    validate?: boolean,
+    validate = true,
 ) => {
     const definitions: CommandDefinition[] =
         entry.kind === "command"
@@ -192,7 +208,7 @@ const serializeEntry = (
     try {
         const body =
             entry.kind === "command"
-                ? entry.command.builder.toJSON(validate)
+                ? serializeStandalone(entry.command, validate)
                 : entry.command.serialize(
                       entry.name,
                       entry.subcommands,
@@ -208,7 +224,7 @@ const serializeEntry = (
             .map(definition => metadata.get(definition)?.source)
             .filter(source => source !== undefined);
         throw new Error(
-            `Failed to serialize command builder in ${sources.map(source => `"${source}"`).join(", ")}: ${cause instanceof Error ? cause.message : String(cause)}`,
+            `Failed to serialize command declaration in ${sources.map(source => `"${source}"`).join(", ")}: ${cause instanceof Error ? cause.message : String(cause)}`,
             { cause },
         );
     }
@@ -395,11 +411,11 @@ export class CommandRegistry extends Collection<string, CommandHandler> {
                     throw new TypeError("Expected an executable command.");
                 }
 
-                const data = command.builder.toJSON(false);
+                const data = command.command as Record<string, unknown>;
 
-                if (typeof data.name !== "string") {
+                if (typeof data.name !== "string" || data.name === "") {
                     throw new TypeError(
-                        "Commands must provide a named builder.",
+                        "Commands must provide a named declaration.",
                     );
                 }
 
@@ -421,7 +437,7 @@ export class CommandRegistry extends Collection<string, CommandHandler> {
                         command.commandType
                 ) {
                     throw new TypeError(
-                        "Command builder type must match its handler's command type.",
+                        "Command declaration type must match its handler's command type.",
                     );
                 }
 
@@ -467,10 +483,9 @@ export class CommandRegistry extends Collection<string, CommandHandler> {
             }
         }
 
+        // Validate every discovered command declaration eagerly at discovery.
         for (const entry of commandEntries(state, true)) {
-            if (entry.kind === "parent") {
-                serializeEntry(entry, metadata, false);
-            }
+            serializeEntry(entry, metadata, true);
         }
 
         this.clear();

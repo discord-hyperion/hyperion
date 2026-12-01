@@ -15,7 +15,6 @@ import { createTempRoot } from "./support/temp-root.ts";
 
 const commandModule = new URL("../src/commands/command.ts", import.meta.url)
     .href;
-const buildersModule = import.meta.resolve("@discordjs/builders");
 
 const local = {
     type: 1,
@@ -185,11 +184,11 @@ const loadRegistry = async (t: TestContext, prefix: string) => {
         path.join(directory, "ping.mjs"),
         `
             import { defineCommand } from ${JSON.stringify(commandModule)};
-            import { ChatInputCommandBuilder } from ${JSON.stringify(buildersModule)};
             export default defineCommand({
-                builder: new ChatInputCommandBuilder()
-                    .setName("ping")
-                    .setDescription("Pong"),
+                command: {
+                    name: "ping",
+                    description: "Pong",
+                },
                 async run() {},
             });
         `,

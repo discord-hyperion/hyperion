@@ -1,15 +1,14 @@
-import { ChatInputCommandSubcommandBuilder } from "@discordjs/builders";
 import { defineSubcommand } from "@hyperion-js/core";
 import { cooldowns } from "../../database.ts";
 
 const durationMs = 10_000;
 
 export default defineSubcommand({
-    builder: new ChatInputCommandSubcommandBuilder()
-        .setName("sqlite")
-        .setDescription(
+    command: {
+        name: "sqlite",
+        description:
             "Try a 10-second cooldown stored in SQLite, which survives restarts.",
-        ),
+    },
     ephemeral: false,
     run: async ctx => {
         const { user } = ctx.interaction;

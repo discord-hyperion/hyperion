@@ -1,14 +1,18 @@
 import {
-    ChannelSelectMenuBuilder,
-    MentionableSelectMenuBuilder,
-    RoleSelectMenuBuilder,
-    UserSelectMenuBuilder,
-} from "@discordjs/builders";
+    type APIChannelSelectComponent,
+    type APIMentionableSelectComponent,
+    type APIRoleSelectComponent,
+    type APISelectMenuDefaultValue,
+    type APIUserSelectComponent,
+    type ChannelType,
+    ComponentType,
+    SelectMenuDefaultValueType,
+} from "discord-api-types/v10";
 import { JSXRenderError } from "./error.ts";
 import type { Node } from "./runtime.ts";
 
-/** Where a select is rendered: an action row in a message, or a label in a modal. */
-export type Placement = "message" | "modal";
+/** Where a select is rendered: a standalone template, a message row, or a modal label. */
+export type Placement = "template" | "message" | "modal";
 
 export const selectNames = new Set([
     "StringSelect",
@@ -18,13 +22,13 @@ export const selectNames = new Set([
     "ChannelSelect",
 ]);
 
-type SelectBuilder = {
-    setCustomId: (customId: string) => unknown;
-    setPlaceholder: (placeholder: string) => unknown;
-    setMinValues: (minValues: number) => unknown;
-    setMaxValues: (maxValues: number) => unknown;
-    setDisabled: (disabled?: boolean) => unknown;
-    setRequired: (required?: boolean) => unknown;
+export type SelectBaseData = {
+    custom_id?: string;
+    placeholder?: string;
+    min_values?: number;
+    max_values?: number;
+    disabled?: boolean;
+    required?: boolean;
 };
 
 export const plainString = (node: Node, prop: string) => {
@@ -58,26 +62,30 @@ const ids = (node: Node, prop: string): string[] => {
 };
 
 /**
- * Apply the props every select shares. Discord rejects `disabled` in modals; it
- * ignores `required` in messages, so that passes through.
+ * Build the shared select props. Standalone templates may omit `customId`;
+ * message rows and modals require it. Discord rejects `disabled` in modals and
+ * ignores `required` in messages, so `required` passes through.
  */
-export const applySelectProps = (
-    menu: SelectBuilder,
+export const buildSelectBase = (
     node: Node,
     placement: Placement,
-) => {
-    menu.setCustomId(plainString(node, "customId"));
+): SelectBaseData => {
+    const base: SelectBaseData = {};
+
+    if (placement !== "template" || node.props.customId !== undefined) {
+        base.custom_id = plainString(node, "customId");
+    }
 
     if (node.props.placeholder !== undefined) {
-        menu.setPlaceholder(plainString(node, "placeholder"));
+        base.placeholder = plainString(node, "placeholder");
     }
 
     if (node.props.minValues !== undefined) {
-        menu.setMinValues(node.props.minValues as number);
+        base.min_values = node.props.minValues as number;
     }
 
     if (node.props.maxValues !== undefined) {
-        menu.setMaxValues(node.props.maxValues as number);
+        base.max_values = node.props.maxValues as number;
     }
 
     if (node.props.disabled !== undefined) {
@@ -88,96 +96,122 @@ export const applySelectProps = (
             );
         }
 
-        menu.setDisabled(node.props.disabled as boolean);
+        base.disabled = node.props.disabled as boolean;
     }
 
     if (node.props.required !== undefined) {
-        menu.setRequired(node.props.required as boolean);
+        base.required = node.props.required as boolean;
     }
+
+    return base;
 };
 
-const buildEntitySelect = (node: Node, placement: Placement) => {
+export type EntitySelectComponent =
+    | APIUserSelectComponent
+    | APIRoleSelectComponent
+    | APIMentionableSelectComponent
+    | APIChannelSelectComponent;
+
+/** Build a user, role, mentionable, or channel select without validating it. */
+export const buildSelect = (
+    node: Node,
+    placement: Placement,
+): EntitySelectComponent => {
+    const base = buildSelectBase(node, placement);
     const has = (prop: string) => node.props[prop] !== undefined;
 
     switch (node.name) {
         case "UserSelect": {
-            const menu = new UserSelectMenuBuilder();
-
-            applySelectProps(menu, node, placement);
+            const menu: Omit<APIUserSelectComponent, "custom_id"> &
+                SelectBaseData = {
+                type: ComponentType.UserSelect,
+                ...base,
+            };
 
             if (has("defaultUsers")) {
-                menu.setDefaultUsers(ids(node, "defaultUsers"));
+                menu.default_values = ids(node, "defaultUsers").map(id => ({
+                    id,
+                    type: SelectMenuDefaultValueType.User,
+                }));
             }
 
-            return menu;
+            return menu as APIUserSelectComponent;
         }
 
         case "RoleSelect": {
-            const menu = new RoleSelectMenuBuilder();
-
-            applySelectProps(menu, node, placement);
+            const menu: Omit<APIRoleSelectComponent, "custom_id"> &
+                SelectBaseData = {
+                type: ComponentType.RoleSelect,
+                ...base,
+            };
 
             if (has("defaultRoles")) {
-                menu.setDefaultRoles(ids(node, "defaultRoles"));
+                menu.default_values = ids(node, "defaultRoles").map(id => ({
+                    id,
+                    type: SelectMenuDefaultValueType.Role,
+                }));
             }
 
-            return menu;
+            return menu as APIRoleSelectComponent;
         }
 
         case "MentionableSelect": {
-            const menu = new MentionableSelectMenuBuilder();
-
-            applySelectProps(menu, node, placement);
+            const menu: Omit<APIMentionableSelectComponent, "custom_id"> &
+                SelectBaseData = {
+                type: ComponentType.MentionableSelect,
+                ...base,
+            };
+            const defaults: APISelectMenuDefaultValue<
+                | SelectMenuDefaultValueType.User
+                | SelectMenuDefaultValueType.Role
+            >[] = [];
 
             if (has("defaultUsers")) {
-                menu.addDefaultUsers(ids(node, "defaultUsers"));
+                for (const id of ids(node, "defaultUsers")) {
+                    defaults.push({
+                        id,
+                        type: SelectMenuDefaultValueType.User,
+                    });
+                }
             }
 
             if (has("defaultRoles")) {
-                menu.addDefaultRoles(ids(node, "defaultRoles"));
+                for (const id of ids(node, "defaultRoles")) {
+                    defaults.push({
+                        id,
+                        type: SelectMenuDefaultValueType.Role,
+                    });
+                }
             }
 
-            return menu;
+            if (defaults.length > 0) {
+                menu.default_values = defaults;
+            }
+
+            return menu as APIMentionableSelectComponent;
         }
 
         default: {
-            const menu = new ChannelSelectMenuBuilder();
-
-            applySelectProps(menu, node, placement);
+            const menu: Omit<APIChannelSelectComponent, "custom_id"> &
+                SelectBaseData = {
+                type: ComponentType.ChannelSelect,
+                ...base,
+            };
 
             if (has("defaultChannels")) {
-                menu.setDefaultChannels(ids(node, "defaultChannels"));
+                menu.default_values = ids(node, "defaultChannels").map(id => ({
+                    id,
+                    type: SelectMenuDefaultValueType.Channel,
+                }));
             }
 
             if (has("channelTypes")) {
-                menu.setChannelTypes(
-                    structuredClone(node.props.channelTypes) as Extract<
-                        Parameters<
-                            ChannelSelectMenuBuilder["setChannelTypes"]
-                        >[0],
-                        unknown[]
-                    >,
-                );
+                menu.channel_types = structuredClone(
+                    node.props.channelTypes,
+                ) as ChannelType[];
             }
 
-            return menu;
+            return menu as APIChannelSelectComponent;
         }
-    }
-};
-
-/** Build a user, role, mentionable, or channel select without serializing it. */
-export const buildSelect = (node: Node, placement: Placement) => {
-    try {
-        return buildEntitySelect(node, placement);
-    } catch (cause) {
-        if (cause instanceof JSXRenderError) {
-            throw cause;
-        }
-
-        throw new JSXRenderError(
-            node.path,
-            `Native ${node.name} construction failed.`,
-            { cause },
-        );
     }
 };

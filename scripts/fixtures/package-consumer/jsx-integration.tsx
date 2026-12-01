@@ -1,9 +1,5 @@
 import assert from "node:assert/strict";
 import {
-    StringSelectMenuBuilder,
-    UserSelectMenuBuilder,
-} from "@discordjs/builders";
-import {
     HyperionClient,
     InteractionDispatcher,
     type ReplyPayload,
@@ -107,13 +103,13 @@ try {
     assert.equal(client.commands.parents.size, 1);
     const modal = client.modals.get("consumer.modal");
     assert.ok(modal);
-    assert.equal(
-        client.modals.build(modal.customId).toJSON().custom_id,
-        modal.customId,
-    );
+    assert.equal(client.modals.build(modal.customId).custom_id, modal.customId);
     const buttonHandler = client.buttons.get("consumer.refresh");
     assert.ok(buttonHandler);
-    assert.equal(buttonHandler.builder?.toJSON().custom_id, "consumer.refresh");
+    assert.equal(
+        client.buttons.build("consumer.refresh").custom_id,
+        "consumer.refresh",
+    );
     const updates: unknown[] = [];
     const click = {
         type: InteractionType.MessageComponent,
@@ -135,8 +131,11 @@ try {
     );
     assert.deepEqual(updates, [{ content: "Refreshed" }]);
     const selectHandler = client.selectMenus.get("consumer.priority");
-    assert.ok(selectHandler?.builder instanceof StringSelectMenuBuilder);
-    assert.equal(selectHandler.componentType, ComponentType.StringSelect);
+    assert.equal(selectHandler?.componentType, ComponentType.StringSelect);
+    assert.equal(
+        client.selectMenus.build("consumer.priority").type,
+        ComponentType.StringSelect,
+    );
     const selections: unknown[] = [];
     const selection = {
         type: InteractionType.MessageComponent,
@@ -160,8 +159,11 @@ try {
     );
     assert.deepEqual(selections, [{ content: "Priority: high" }]);
     const assignee = client.selectMenus.get("consumer.assignee");
-    assert.ok(assignee?.builder instanceof UserSelectMenuBuilder);
-    assert.equal(assignee.componentType, ComponentType.UserSelect);
+    assert.equal(assignee?.componentType, ComponentType.UserSelect);
+    assert.equal(
+        client.selectMenus.build("consumer.assignee").type,
+        ComponentType.UserSelect,
+    );
 
     const replies: unknown[] = [];
     const submission = {

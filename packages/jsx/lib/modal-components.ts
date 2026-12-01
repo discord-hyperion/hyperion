@@ -1,15 +1,13 @@
-import type { FileUploadBuilder, TextInputBuilder } from "@discordjs/builders";
+import type { FileUploadType, TextInputStyle } from "discord-api-types/v10";
 import { type Child, primitive } from "./runtime.ts";
 
 type Children = { children?: Child };
-type InputStyle = Parameters<TextInputBuilder["setStyle"]>[0];
 
 export const Modal = Object.assign(
-    primitive<Children & { customId: string; title: string }>("Modal", [
-        "children",
-        "customId",
-        "title",
-    ]),
+    primitive<Children & { customId?: string | undefined; title: string }>(
+        "Modal",
+        ["children", "customId", "title"],
+    ),
     {
         Label: primitive<Children & { text: string; description?: string }>(
             "Modal.Label",
@@ -17,7 +15,7 @@ export const Modal = Object.assign(
         ),
         TextInput: primitive<{
             customId: string;
-            style?: "short" | "paragraph" | InputStyle;
+            style?: "short" | "paragraph" | TextInputStyle;
             required?: boolean;
             placeholder?: string;
             value?: string;
@@ -38,12 +36,7 @@ export const Modal = Object.assign(
             minValues?: number | undefined;
             maxValues?: number | undefined;
             required?: boolean | undefined;
-            fileTypes?:
-                | readonly Exclude<
-                      Parameters<FileUploadBuilder["addFileTypes"]>[0],
-                      readonly unknown[]
-                  >[]
-                | undefined;
+            fileTypes?: readonly FileUploadType[] | undefined;
         }>("Modal.FileUpload", [
             "customId",
             "minValues",

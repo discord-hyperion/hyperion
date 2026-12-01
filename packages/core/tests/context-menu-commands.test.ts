@@ -1,10 +1,5 @@
 import assert from "node:assert/strict";
 import { mock, test } from "node:test";
-import {
-    ChatInputCommandBuilder,
-    MessageContextCommandBuilder,
-    UserContextCommandBuilder,
-} from "@discordjs/builders";
 import { ApplicationCommandType, Events, MessageFlags } from "discord.js";
 import {
     createMessageContextInteraction,
@@ -32,7 +27,10 @@ const userCommand = (
     >[] = [],
 ) =>
     defineCommand({
-        builder: new UserContextCommandBuilder().setName("Inspect"),
+        command: {
+            type: ApplicationCommandType.User,
+            name: "Inspect",
+        },
         guards,
         run: execute,
     });
@@ -46,7 +44,10 @@ const messageCommand = (
     >[] = [],
 ) =>
     defineCommand({
-        builder: new MessageContextCommandBuilder().setName("Inspect"),
+        command: {
+            type: ApplicationCommandType.Message,
+            name: "Inspect",
+        },
         guards,
         run: execute,
     });
@@ -230,9 +231,10 @@ for (const type of [
                 ? messageCommand(execute)
                 : userCommand(execute);
         const Slash = defineCommand({
-            builder: new ChatInputCommandBuilder()
-                .setName("inspect")
-                .setDescription("Inspect"),
+            command: {
+                name: "inspect",
+                description: "Inspect",
+            },
             run: async () => {
                 throw new Error("Not a slash invocation");
             },

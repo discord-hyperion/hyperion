@@ -1,11 +1,17 @@
-import type {
-    ChannelSelectMenuBuilder,
-    MentionableSelectMenuBuilder,
-    RoleSelectMenuBuilder,
-    StringSelectMenuBuilder,
-    UserSelectMenuBuilder,
-} from "@discordjs/builders";
-import { ComponentType, type MappedInteractionTypes } from "discord.js";
+import {
+    type APIChannelSelectComponent,
+    type APIMentionableSelectComponent,
+    type APIRoleSelectComponent,
+    type APIStringSelectComponent,
+    type APIUserSelectComponent,
+    type ChannelSelectMenuComponentData,
+    ComponentType,
+    type MappedInteractionTypes,
+    type MentionableSelectMenuComponentData,
+    type RoleSelectMenuComponentData,
+    type StringSelectMenuComponentData,
+    type UserSelectMenuComponentData,
+} from "discord.js";
 import type {
     CommandInputDefinition,
     CommandInputSchema,
@@ -19,7 +25,7 @@ import {
 } from "../util/handler-response.ts";
 import { validateInput } from "../util/validate-input.ts";
 import { type ParamsDefinition, validateParams } from "./custom-id-params.ts";
-import { handlerCustomId } from "./handler-options.ts";
+import { handlerCustomId, type Template } from "./handler-options.ts";
 import type {
     AnyInputDefinition,
     EmptySpec,
@@ -32,7 +38,6 @@ import type {
     KnownKeys,
     NoResolve,
     ParamsContext,
-    RouteOptions,
     SpecInput,
     SpecParams,
 } from "./handler-spec.ts";
@@ -52,19 +57,113 @@ const selectMenuTypes: readonly unknown[] = [
     ComponentType.ChannelSelect,
 ];
 
-type SelectMenuBuilders = {
-    [ComponentType.ChannelSelect]: ChannelSelectMenuBuilder;
-    [ComponentType.StringSelect]: StringSelectMenuBuilder;
-    [ComponentType.UserSelect]: UserSelectMenuBuilder;
-    [ComponentType.RoleSelect]: RoleSelectMenuBuilder;
-    [ComponentType.MentionableSelect]: MentionableSelectMenuBuilder;
+type CamelCaseSelectDataByType = {
+    [ComponentType.StringSelect]: StringSelectMenuComponentData & {
+        custom_id?: never;
+        min_values?: never;
+        max_values?: never;
+    };
+    [ComponentType.UserSelect]: UserSelectMenuComponentData & {
+        custom_id?: never;
+        default_values?: never;
+        min_values?: never;
+        max_values?: never;
+    };
+    [ComponentType.RoleSelect]: RoleSelectMenuComponentData & {
+        custom_id?: never;
+        default_values?: never;
+        min_values?: never;
+        max_values?: never;
+    };
+    [ComponentType.MentionableSelect]: MentionableSelectMenuComponentData & {
+        custom_id?: never;
+        default_values?: never;
+        min_values?: never;
+        max_values?: never;
+    };
+    [ComponentType.ChannelSelect]: ChannelSelectMenuComponentData & {
+        custom_id?: never;
+        channel_types?: never;
+        default_values?: never;
+        min_values?: never;
+        max_values?: never;
+    };
 };
+
+type RawApiSelectDataByType = {
+    [ComponentType.StringSelect]: APIStringSelectComponent & {
+        customId?: never;
+    };
+    [ComponentType.UserSelect]: APIUserSelectComponent & { customId?: never };
+    [ComponentType.RoleSelect]: APIRoleSelectComponent & { customId?: never };
+    [ComponentType.MentionableSelect]: APIMentionableSelectComponent & {
+        customId?: never;
+    };
+    [ComponentType.ChannelSelect]: APIChannelSelectComponent & {
+        customId?: never;
+    };
+};
+
+/** Literal select-menu template for one kind: camelCase discord.js data or raw Discord API data. */
+export type SelectMenuTemplate<Type extends SelectMenuType = SelectMenuType> =
+    Type extends SelectMenuType
+        ? CamelCaseSelectDataByType[Type] | RawApiSelectDataByType[Type]
+        : never;
+
+/** Params select-menu template for one kind: omits `customId` because the params route supplies it. */
+export type ParamsSelectMenuTemplate<
+    Type extends SelectMenuType = SelectMenuType,
+> = Type extends SelectMenuType
+    ?
+          | (Omit<CamelCaseSelectDataByType[Type], "customId"> & {
+                customId?: never;
+                custom_id?: never;
+            })
+          | (Omit<RawApiSelectDataByType[Type], "custom_id"> & {
+                custom_id?: string;
+                customId?: never;
+            })
+    : never;
+
+type AnySelectMenuTemplate = SelectMenuTemplate | ParamsSelectMenuTemplate;
+
+type IsRawApiSelectTemplate<TemplateData> =
+    "custom_id" extends keyof TemplateData
+        ? true
+        : "min_values" extends keyof TemplateData
+          ? true
+          : "max_values" extends keyof TemplateData
+            ? true
+            : false;
+
+/** Typed `ctx.values` inferred from a camelCase string-select template, or `undefined`. */
+export type SelectTemplateValues<TemplateData> =
+    IsRawApiSelectTemplate<TemplateData> extends true
+        ? undefined
+        : TemplateData extends {
+                readonly type: ComponentType.StringSelect;
+                readonly options: readonly (infer Option extends {
+                    readonly value: string;
+                })[];
+            }
+          ? [Option] extends [never]
+              ? undefined
+              : string extends Option["value"]
+                ? undefined
+                : readonly Option["value"][]
+          : undefined;
+
+const isRawApiSelectTemplate = (template: Template) =>
+    "custom_id" in template ||
+    "min_values" in template ||
+    "max_values" in template;
 
 /** The keys a select-menu handler's type argument may set. */
 export type SelectMenuSpec = {
     componentType?: SelectMenuType;
     params?: ParamsDefinition;
     input?: AnyInputDefinition;
+    values?: readonly string[];
 };
 
 type SpecType<Spec> = Spec extends {
@@ -73,27 +172,46 @@ type SpecType<Spec> = Spec extends {
     ? Type
     : ComponentType.StringSelect;
 
-/** The context guards and input resolvers see: params, never input. */
-type SelectMenuParamsContext<
+type SpecValues<Spec> = Spec extends {
+    values: infer Values extends readonly string[];
+}
+    ? Values
+    : undefined;
+
+type ValuesContext<Values> = Values extends readonly string[]
+    ? { readonly values: Values }
+    : unknown;
+
+/** The context guards and input resolvers see: params and typed values, never input. */
+type SelectMenuBaseContext<
     Type extends SelectMenuType = ComponentType.StringSelect,
     Params extends ParamsDefinition | undefined = undefined,
-> = InteractionContext<MappedInteractionTypes[Type]> & ParamsContext<Params>;
+    Values extends readonly string[] | undefined = undefined,
+> = InteractionContext<MappedInteractionTypes[Type]> &
+    ParamsContext<Params> &
+    ValuesContext<Values>;
 
 export type SelectMenuInputDefinition<
     Type extends SelectMenuType = ComponentType.StringSelect,
     Params extends ParamsDefinition | undefined = undefined,
-> = CommandInputDefinition<SelectMenuParamsContext<Type, Params>>;
+    Values extends readonly string[] | undefined = undefined,
+> = CommandInputDefinition<SelectMenuBaseContext<Type, Params, Values>>;
 
 /** A select-menu type argument: known keys, and input whose resolver accepts the context. */
 export type ValidSelectMenuSpec<Spec> = SelectMenuSpec &
     KnownKeys<Spec, SelectMenuSpec> & {
-        input?: SelectMenuInputDefinition<SpecType<Spec>, SpecParams<Spec>>;
+        input?: SelectMenuInputDefinition<
+            SpecType<Spec>,
+            SpecParams<Spec>,
+            SpecValues<Spec>
+        >;
     };
 
 /** The context for a spec the caller built, so its keys are already known. */
-type SelectMenuContextOf<Spec> = SelectMenuParamsContext<
+type SelectMenuContextOf<Spec> = SelectMenuBaseContext<
     SpecType<Spec>,
-    SpecParams<Spec>
+    SpecParams<Spec>,
+    SpecValues<Spec>
 > &
     InputContext<SpecInput<Spec>>;
 
@@ -103,33 +221,77 @@ export type SelectMenuContext<
 
 type SelectMenuRun<Spec> = (ctx: SelectMenuContextOf<Spec>) => HandlerResult;
 
+type SelectRouteOptions<
+    Params,
+    Type extends SelectMenuType,
+    TemplateData,
+> = Params extends ParamsDefinition
+    ?
+          | {
+                params: Params;
+                customId?: never;
+                template: TemplateData & ParamsSelectMenuTemplate;
+                componentType?: never;
+            }
+          | {
+                params: Params;
+                customId?: never;
+                template?: never;
+                componentType: Type;
+            }
+    :
+          | {
+                customId: string;
+                params?: never;
+                template?: never;
+                componentType: Type;
+            }
+          | {
+                template: TemplateData & SelectMenuTemplate;
+                params?: never;
+                customId?: never;
+                componentType?: never;
+            };
+
 export type SelectMenuHandlerOptions<Spec extends SelectMenuSpec = EmptySpec> =
     {
-        componentType: SpecType<Spec>;
         /** Defer a reply (`true`) or source-message update (`"update"`) after guards. */
         defer?: HandlerDefer;
         /** Default visibility for responses and reply deferrals; defaults to `true`. */
         ephemeral?: boolean;
-        /** Guards run before input, so they see params but never `ctx.input`. */
+        /** Guards run before input, so they see params and typed values, never `ctx.input`. */
         guards?: readonly GuardProvider<
-            SelectMenuParamsContext<SpecType<Spec>, SpecParams<Spec>>
+            SelectMenuBaseContext<
+                SpecType<Spec>,
+                SpecParams<Spec>,
+                SpecValues<Spec>
+            >
         >[];
     } & InputOptions<
         SpecInput<Spec>,
-        SelectMenuInputDefinition<SpecType<Spec>, SpecParams<Spec>>
+        SelectMenuInputDefinition<
+            SpecType<Spec>,
+            SpecParams<Spec>,
+            SpecValues<Spec>
+        >
     > &
-        RouteOptions<SpecParams<Spec>, SelectMenuBuilders[SpecType<Spec>]>;
+        SelectRouteOptions<
+            SpecParams<Spec>,
+            SpecType<Spec>,
+            SelectMenuTemplate<SpecType<Spec>>
+        >;
 
 export class SelectMenuHandler<Spec extends SelectMenuSpec = EmptySpec> {
-    readonly builder: SelectMenuBuilders[SpecType<Spec>] | undefined;
+    readonly template: AnySelectMenuTemplate | undefined;
     readonly componentType: SpecType<Spec>;
+    readonly hasTypedValues: boolean;
     readonly params: ParamsDefinition | undefined;
     /** The exact custom ID, or the route for a params handler. */
     readonly customId: string;
     readonly defer: HandlerDefer;
     readonly ephemeral: boolean;
     readonly guards: readonly GuardProvider<
-        SelectMenuParamsContext<SpecType<Spec>, SpecParams<Spec>>
+        InteractionContext<MappedInteractionTypes[SpecType<Spec>]>
     >[];
 
     readonly input: AnyInputDefinition | undefined;
@@ -142,21 +304,42 @@ export class SelectMenuHandler<Spec extends SelectMenuSpec = EmptySpec> {
             run: SelectMenuRun<Spec>;
         },
     ) {
-        if (!selectMenuTypes.includes(options.componentType)) {
-            throw new TypeError(
-                "Select menu handlers require a select componentType.",
-            );
-        }
+        const raw = options as Record<string, unknown>;
+        const template = raw.template as Template | undefined;
 
         this.params = validateParams(options.params);
         this.customId = handlerCustomId(
             "Select menu",
-            options.customId,
+            raw.customId,
             this.params,
-            options.builder,
+            template,
         );
-        this.componentType = options.componentType;
-        this.builder = options.builder;
+
+        if (template !== undefined && raw.componentType !== undefined) {
+            throw new TypeError(
+                "Select menu handlers with a template take their componentType from the template; remove componentType.",
+            );
+        }
+
+        const resolvedType =
+            template !== undefined
+                ? (template as Record<string, unknown>).type
+                : raw.componentType;
+
+        if (!selectMenuTypes.includes(resolvedType)) {
+            throw new TypeError(
+                template !== undefined
+                    ? "Select menu templates must have a select component type."
+                    : "Select menu handlers require a select componentType.",
+            );
+        }
+
+        this.componentType = resolvedType as SpecType<Spec>;
+        this.template = template as AnySelectMenuTemplate | undefined;
+        this.hasTypedValues =
+            template !== undefined &&
+            this.componentType === ComponentType.StringSelect &&
+            !isRawApiSelectTemplate(template);
 
         const response = validateResponseOptions<HandlerDefer>(
             "Select menu handlers",
@@ -170,7 +353,14 @@ export class SelectMenuHandler<Spec extends SelectMenuSpec = EmptySpec> {
             options.input as SelectMenuInputDefinition | undefined,
         );
 
-        this.guards = freezeGuards("Select menu", options.guards);
+        this.guards = freezeGuards(
+            "Select menu",
+            options.guards as
+                | readonly GuardProvider<
+                      InteractionContext<MappedInteractionTypes[SpecType<Spec>]>
+                  >[]
+                | undefined,
+        );
 
         this.#run = options.run;
     }
@@ -180,47 +370,73 @@ export class SelectMenuHandler<Spec extends SelectMenuSpec = EmptySpec> {
     }
 }
 
+type ResolvedSelectType<
+    Type extends SelectMenuType,
+    TemplateData,
+> = TemplateData extends { readonly type: infer Kind extends SelectMenuType }
+    ? Kind
+    : Type;
+
 type DefinedSelectMenuSpec<
     Type extends SelectMenuType,
+    TemplateData,
     Params,
     Schema extends CommandInputSchema | undefined,
     Result,
 > = InferredSpec<{
-    componentType: Type;
+    componentType: ResolvedSelectType<Type, TemplateData>;
     params: Params;
+    values: SelectTemplateValues<TemplateData>;
     input: InferredInput<
         Schema,
         Result,
-        SelectMenuParamsContext<Type, Params & (ParamsDefinition | undefined)>
+        SelectMenuBaseContext<
+            ResolvedSelectType<Type, TemplateData>,
+            Params & (ParamsDefinition | undefined),
+            SelectTemplateValues<TemplateData>
+        >
     >;
 }>;
 
 /**
- * Defines a select-menu handler. The menu kind, params, and input are inferred,
- * and so is every context type.
+ * Defines a select-menu handler. With a `template`, the menu kind comes from
+ * `template.type` and camelCase string selects infer typed `ctx.values`.
+ * Without a template, pass `componentType`.
  */
 export const defineSelectMenu = <
-    const Type extends SelectMenuType,
+    const Type extends SelectMenuType = ComponentType.StringSelect,
+    const TemplateData extends AnySelectMenuTemplate | undefined = undefined,
     Params extends ParamsDefinition | undefined = undefined,
     Schema extends CommandInputSchema | undefined = undefined,
     Result = NoResolve,
 >(
     options: {
-        componentType: Type;
         params?: Params;
         defer?: HandlerDefer;
         ephemeral?: boolean;
         input?: HandlerInput<
             Schema,
             Result,
-            SelectMenuParamsContext<Type, Params>
+            SelectMenuBaseContext<
+                ResolvedSelectType<Type, TemplateData>,
+                Params,
+                SelectTemplateValues<TemplateData>
+            >
         >;
         guards?: readonly GuardProvider<
-            SelectMenuParamsContext<Type, Params>
+            SelectMenuBaseContext<
+                ResolvedSelectType<Type, TemplateData>,
+                Params,
+                SelectTemplateValues<TemplateData>
+            >
         >[];
-        run: SelectMenuRun<DefinedSelectMenuSpec<Type, Params, Schema, Result>>;
-    } & RouteOptions<NoInfer<Params>, SelectMenuBuilders[Type]>,
-): SelectMenuHandler<DefinedSelectMenuSpec<Type, Params, Schema, Result>> => {
+        run: SelectMenuRun<
+            DefinedSelectMenuSpec<Type, TemplateData, Params, Schema, Result>
+        >;
+    } & SelectRouteOptions<NoInfer<Params>, Type, TemplateData>,
+): SelectMenuHandler<
+    DefinedSelectMenuSpec<Type, TemplateData, Params, Schema, Result>
+> => {
     if (typeof options?.run !== "function") {
         throw new TypeError(
             "Select menu handlers must provide a run() function.",
@@ -230,7 +446,7 @@ export const defineSelectMenu = <
     // The options match the inferred spec; TypeScript can't relate the two
     // forms while the type parameters are still generic.
     const handler = new SelectMenuHandler<
-        DefinedSelectMenuSpec<Type, Params, Schema, Result>
+        DefinedSelectMenuSpec<Type, TemplateData, Params, Schema, Result>
     >(options as never);
 
     Object.freeze(handler);

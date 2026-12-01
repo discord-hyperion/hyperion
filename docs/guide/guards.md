@@ -8,16 +8,16 @@ Commands, buttons, select menus, and modals accept a `guards` array:
 
 ```ts
 // src/commands/shutdown.ts
-import { ChatInputCommandBuilder } from "@discordjs/builders";
 import { defineCommand, ownerOnly } from "@hyperion-js/core";
 
 export default defineCommand({
-    builder: new ChatInputCommandBuilder()
-        .setName("shutdown")
-        .setDescription("Stop the bot."),
+    command: {
+        name: "shutdown",
+        description: "Stop the bot.",
+    },
     guards: [ownerOnly],
     run: async ctx => {
-        await ctx.interaction.reply("Shutting down.");
+        await ctx.reply("Shutting down.");
         await ctx.client.destroy();
     },
 });
@@ -168,7 +168,7 @@ export const threadsOnly = defineGuard<InteractionContext>({
   ];
   ```
 
-  Both accept any discord.js `PermissionResolvable` (`"ManageMessages"`, `PermissionFlagsBits`, or bigints), pass when the member or bot has `Administrator`, and fail closed outside a server. Rejection messages are generated when the guard is created and list every requested permission, not only the missing ones (for example, `"You need the Manage Messages permission to use this."` or `"I need the Manage Messages permission here."`). For slash commands, you can also call `setDefaultMemberPermissions()` on the builder to hide the command in Discord's UI while keeping the guard for runtime enforcement.
+  Both accept any discord.js `PermissionResolvable` (`"ManageMessages"`, `PermissionFlagsBits`, or bigints), pass when the member or bot has `Administrator`, and fail closed outside a server. Rejection messages are generated when the guard is created and list every requested permission, not only the missing ones (for example, `"You need the Manage Messages permission to use this."` or `"I need the Manage Messages permission here."`). For slash commands, you can also set `defaultMemberPermissions` on `command` to hide the command in Discord's UI while keeping the guard for runtime enforcement.
 
 - **`cooldown()`.** Rejects interactions while a key is on cooldown. You pass your own `Collection<string, number>` so multiple handlers can share one table. Wrap `cooldown()` in a factory to key it per user—a static key would apply a single shared cooldown to every user:
 

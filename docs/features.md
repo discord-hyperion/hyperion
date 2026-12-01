@@ -9,14 +9,6 @@ implemented item links a guide page.
 
 ## Planned
 
-- [ ] Data declarations ([ADR 0010](adr/0010-declarations-are-discordjs-data-not-builders.md)).
-  - `command` and `template` take discord.js data instead of builders.
-  - Typed `ctx.options`, `ctx.values`, and autocomplete focus inferred from the
-    declaration.
-  - Params templates omit their custom ID; `componentType` only without a
-    template.
-  - JSX renders Discord API data.
-
 - [ ] More JSX components.
   - Premium buttons.
   - Radio groups, checkbox groups, and checkboxes for modals (blocked: the pinned
@@ -48,10 +40,12 @@ implemented item links a guide page.
 ## Implemented
 
 - Chat-input commands, subcommands, subcommand groups, context-menu commands,
-  and deployment that skips unchanged commands. See [commands](guide/commands.md).
-- Autocomplete routing. See [autocomplete](guide/autocomplete.md).
-- Button, select-menu, and modal handlers with templates and `build()`; a
-  template's custom ID is its handler's. See
+  typed `ctx.options` from discord.js data declarations, and deployment that
+  skips unchanged commands. See [commands](guide/commands.md).
+- Autocomplete routing with typed `ctx.focused` and partial `ctx.options`. See
+  [autocomplete](guide/autocomplete.md).
+- Button, select-menu, and modal handlers with discord.js data templates,
+  `build()`, and typed `ctx.values`. See
   [buttons](guide/buttons.md), [select menus](guide/select-menus.md), and
   [modals](guide/modals.md).
 - Typed custom-ID params. See [custom IDs](guide/custom-ids.md).

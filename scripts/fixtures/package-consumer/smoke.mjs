@@ -1,37 +1,55 @@
 import assert from "node:assert/strict";
 import {
-    ChatInputCommandBuilder,
-    ModalBuilder,
-    PrimaryButtonBuilder,
-} from "@discordjs/builders";
-import {
     CommandRegistry,
     defineButton,
     defineModal,
     HyperionClient,
 } from "@hyperion-js/core";
-import { Client, Events } from "discord.js";
+import {
+    ButtonStyle,
+    Client,
+    ComponentType,
+    Events,
+    TextInputStyle,
+} from "discord.js";
 
 const ExampleButton = defineButton({
-    builder: new PrimaryButtonBuilder()
-        .setCustomId("button")
-        .setLabel("Button"),
+    template: {
+        type: ComponentType.Button,
+        style: ButtonStyle.Primary,
+        customId: "button",
+        label: "Button",
+    },
     run: async () => {},
 });
 const ExampleModal = defineModal({
-    builder: new ModalBuilder().setCustomId("modal").setTitle("Modal"),
+    template: {
+        customId: "modal",
+        title: "Modal",
+        components: [
+            {
+                type: ComponentType.Label,
+                label: "Note",
+                component: {
+                    type: ComponentType.TextInput,
+                    customId: "note",
+                    style: TextInputStyle.Short,
+                },
+            },
+        ],
+    },
     run: async () => {},
 });
-assert.ok(ExampleButton.builder instanceof PrimaryButtonBuilder);
-assert.ok(ExampleModal.builder instanceof ModalBuilder);
+assert.equal(ExampleButton.customId, "button");
+assert.equal(ExampleModal.customId, "modal");
 assert.ok(HyperionClient.prototype instanceof Client);
 const registry = new CommandRegistry();
 await registry.load(new URL("./handlers/", import.meta.url));
 const command = registry.resolve("ping");
 assert.equal(typeof command?.run, "function");
-assert.ok(command.builder instanceof ChatInputCommandBuilder);
+assert.equal(command.command.name, "ping");
 console.log(
-    "public imports, discovered Command, command/button/modal builders, Discord Client identity: PASS",
+    "public imports, discovered Command, command/button/modal declarations, Discord Client identity: PASS",
 );
 
 const client = await HyperionClient.create({

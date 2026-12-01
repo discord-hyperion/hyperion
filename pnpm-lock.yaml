@@ -217,9 +217,6 @@ importers:
       '@changesets/cli':
         specifier: 3.0.3
         version: 3.0.3
-      '@discordjs/builders':
-        specifier: 2.0.0-dev.1792497873-5050a3b54
-        version: 2.0.0-dev.1792497873-5050a3b54
       '@types/node':
         specifier: ^26.6.5
         version: 26.6.5
@@ -238,9 +235,6 @@ importers:
 
   apps/dev-bot:
     dependencies:
-      '@discordjs/builders':
-        specifier: 2.0.0-dev.1792497873-5050a3b54
-        version: 2.0.0-dev.1792497873-5050a3b54
       '@hyperion-js/core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -309,9 +303,6 @@ importers:
         specifier: ^13.2.0
         version: 13.2.0
     devDependencies:
-      '@discordjs/builders':
-        specifier: 2.0.0-dev.1792497873-5050a3b54
-        version: 2.0.0-dev.1792497873-5050a3b54
       discord.js:
         specifier: 15.0.0-dev.1792497873-5050a3b54
         version: 15.0.0-dev.1792497873-5050a3b54
@@ -324,10 +315,9 @@ importers:
       '@discordjs/formatters':
         specifier: 1.0.0-dev.1792497873-5050a3b54
         version: 1.0.0-dev.1792497873-5050a3b54
-    devDependencies:
-      '@discordjs/builders':
-        specifier: 2.0.0-dev.1792497873-5050a3b54
-        version: 2.0.0-dev.1792497873-5050a3b54
+      discord-api-types:
+        specifier: ^0.38.54
+        version: 0.38.57
 
   packages/sqlite:
     dependencies:
@@ -554,10 +544,6 @@ packages:
   '@clack/prompts@1.8.1':
     resolution: {integrity: sha512-dlT1m5e/0yUL0kRNcQn7yGLVThkgbB0Ga/1AmfDDC/8ik6AIiSf2QLQO2zPYvefsHP0aFgxO93cVLCCfDp7kzQ==}
     engines: {node: '>= 20.12.0'}
-
-  '@discordjs/builders@2.0.0-dev.1792497873-5050a3b54':
-    resolution: {integrity: sha512-OWE7z5Ve3LzqBWTXqZ17VEYfvDj0nulTpWGJgAEb+/HozHXoTsdxjuf9ygW3acwzYXHjyS/x7u9UZh8HU8iwjA==}
-    engines: {node: '>=24.17.0'}
 
   '@discordjs/collection@3.0.0-dev.1792497873-5050a3b54':
     resolution: {integrity: sha512-9MnCB1Yf9hwPCWYIAPuYXkI+oa9HUj5xPwU4ipRLtg92SnA3OG2uYsxfbVbdU91hdt98IC9+U1TEGRwjgiHIVQ==}
@@ -2995,9 +2981,6 @@ packages:
   trough@2.2.0:
     resolution: {integrity: sha512-tmMpK00BjZiUyVyvrBK7knerNgmgvcV/KLVyuma/SC+TQN167GrMRciANTz09+k3zW8L8t60jWO1GpfkZdjTaw==}
 
-  ts-mixer@6.0.4:
-    resolution: {integrity: sha512-ufKpbmrugz5Aou4wcr5Wc1UUFWOLhq+Fm6qa6P0w0K5Qw2yhaUoiWszhCVuNQyNwrlGiscHOmqYoAox1PtvgjA==}
-
   tslib@2.8.1:
     resolution: {integrity: sha512-oJFu94HQb+KVduSUQL7wnpmqnfmLsOA/nAh6b6EH0wCEoK0/mPeXU6c3wKDV83MkOuHPRHtSXKKU99IBazS/2w==}
 
@@ -3382,14 +3365,6 @@ snapshots:
       fast-string-width: 3.0.2
       fast-wrap-ansi: 0.2.2
       sisteransi: 1.0.5
-
-  '@discordjs/builders@2.0.0-dev.1792497873-5050a3b54':
-    dependencies:
-      '@discordjs/util': 2.0.0-dev.1792497873-5050a3b54
-      discord-api-types: 0.38.57
-      ts-mixer: 6.0.4
-      tslib: 2.8.1
-      zod: 4.6.7
 
   '@discordjs/collection@3.0.0-dev.1792497873-5050a3b54': {}
 
@@ -5824,8 +5799,6 @@ snapshots:
   trim-lines@3.0.1: {}
 
   trough@2.2.0: {}
-
-  ts-mixer@6.0.4: {}
 
   tslib@2.8.1: {}
 

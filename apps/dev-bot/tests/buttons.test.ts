@@ -46,16 +46,13 @@ test("development profile command and button complete the async refresh flow", a
     assert.equal(reply.mock.callCount(), 1);
     const payload = reply.mock.calls[0]?.arguments[0] as {
         flags: number;
-        components: { toJSON(): unknown }[];
+        components: unknown[];
     };
     assert.equal(payload.flags, MessageFlags.Ephemeral);
-    assert.match(
-        JSON.stringify(payload.components[0]?.toJSON()),
-        /profile.refresh/,
-    );
+    assert.match(JSON.stringify(payload.components[0]), /profile.refresh/);
 
     const button = client.buttons.get("profile.refresh");
-    const template = button?.builder?.toJSON(false);
+    const template = structuredClone(button?.template);
     const fixture = interaction();
     Object.assign(fixture.interaction, { customId: "profile.refresh" });
     await dispatcher.dispatch(fixture.interaction);
@@ -70,5 +67,5 @@ test("development profile command and button complete the async refresh flow", a
     assert.equal(edited.content, "Profile refreshed: Refreshed user");
     assert.equal(fixture.reply.mock.callCount(), 0);
     assert.equal(fixture.followUp.mock.callCount(), 0);
-    assert.deepEqual(button?.builder?.toJSON(false), template);
+    assert.deepEqual(button?.template, template);
 });

@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import { mock, type TestContext, test } from "node:test";
-import { PrimaryButtonBuilder } from "@discordjs/builders";
-import { Collection, Events, InteractionType, MessageFlags } from "discord.js";
+import {
+    ButtonStyle,
+    Collection,
+    ComponentType,
+    Events,
+    InteractionType,
+    MessageFlags,
+} from "discord.js";
 import { createButtonInteraction } from "../../../tests/fixtures/interactions.ts";
 import { type ButtonContext, defineButton } from "../src/components/index.ts";
 import {
@@ -36,9 +42,12 @@ const testButton = (
     guards: readonly GuardProvider<ButtonContext>[] = [],
 ) =>
     defineButton({
-        builder: new PrimaryButtonBuilder()
-            .setCustomId("refresh")
-            .setLabel("Refresh"),
+        template: {
+            type: ComponentType.Button,
+            style: ButtonStyle.Primary,
+            customId: "refresh",
+            label: "Refresh",
+        },
         guards,
         run: execute,
     });

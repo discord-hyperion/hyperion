@@ -1,16 +1,20 @@
-import type { TextInputBuilder } from "@discordjs/builders";
+import {
+    type APIModalInteractionResponseCallbackData,
+    TextInputStyle,
+} from "discord-api-types/v10";
 import { Modal, renderModal } from "../lib/index.ts";
 
-const nativeStyle: Parameters<TextInputBuilder["setStyle"]>[0] = 2;
+const nativeStyle: TextInputStyle = TextInputStyle.Paragraph;
 renderModal(
     <Modal customId="id" title="Title">
         <Modal.Label text="Name">
             <Modal.TextInput customId="name" style={nativeStyle} />
         </Modal.Label>
     </Modal>,
-);
-// @ts-expect-error Modal routing IDs are explicit.
-const missingId = <Modal title="Title" />;
+) satisfies APIModalInteractionResponseCallbackData;
+
+// Params templates may omit customId on Modal.
+const templateModal = <Modal title="Title" />;
 // @ts-expect-error Text input IDs are explicit.
 const missingInputId = <Modal.TextInput />;
 // @ts-expect-error No numeric ID API is exposed.
@@ -26,7 +30,7 @@ const children = <Modal.TextInput customId="id" children="value" />;
 // @ts-expect-error Submission schemas are outside the authoring API.
 const schema = <Modal customId="id" title="Title" schema={{}} />;
 void [
-    missingId,
+    templateModal,
     missingInputId,
     numericId,
     invalidStyle,

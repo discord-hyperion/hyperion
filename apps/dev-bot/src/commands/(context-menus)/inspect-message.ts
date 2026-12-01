@@ -1,8 +1,11 @@
-import { MessageContextCommandBuilder } from "@discordjs/builders";
 import { defineCommand } from "@hyperion-js/core";
+import { ApplicationCommandType } from "discord.js";
 
 export default defineCommand({
-    builder: new MessageContextCommandBuilder().setName("Inspect"),
+    command: {
+        type: ApplicationCommandType.Message,
+        name: "Inspect",
+    },
     run: async ctx => {
         const message = ctx.interaction.targetMessage;
 

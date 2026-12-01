@@ -1,6 +1,6 @@
 # Modals
 
-Describe a Discord modal form with `<Modal>` and render it into a `ModalBuilder` with `renderModal()`:
+Describe a Discord modal form with `<Modal>` and render it into Discord API modal data with `renderModal()`:
 
 ```tsx
 import { Modal, renderModal } from "@hyperion-js/jsx";
@@ -52,7 +52,7 @@ const TodoForm = ({ initialName = "" }: TodoFormProps) => (
 const form = renderModal(<TodoForm initialName="Review the change" />);
 ```
 
-Each call to `renderModal()` builds a fresh `ModalBuilder`, so one user's pre-filled values never carry over to another user's form. Fetch dynamic defaults before rendering and pass them in as props.
+Each call to `renderModal()` returns a fresh Discord API modal object, so one user's pre-filled values never carry over to another user's form. Fetch dynamic defaults before rendering and pass them in as props. `<Modal>` may omit `customId` when rendered as a `params` template for `@hyperion-js/core`.
 
 ## Select menus and file uploads
 
@@ -91,9 +91,8 @@ Modals accept the same select components used in messages (see [Select menus](me
 ## Rules and limits
 
 - Handle modal submissions with `@hyperion-js/core`'s [Modals](../modals.md) handler and typed input, or directly via discord.js (see the discord.js guide on [modals](https://discordjs.guide/legacy/interactions/modals)).
-- Each `<Modal.Label>` wraps one modal control. `@hyperion-js/jsx` enforces unique modal-control `customId` values across all control kinds within a form even though native builders do not.
+- Each `<Modal.Label>` wraps one modal control. `@hyperion-js/jsx` enforces unique modal-control `customId` values across all control kinds within a form.
 - A modal holds at most five top-level labels and text displays combined.
-- Radio groups and checkboxes do not have JSX components yet because `@discordjs/builders` does not expose builders for them yet.
 - Re-check permissions when handling the modal submission.
 
 If you use `@hyperion-js/core`, a modal handler can store your JSX form as its [template](with-hyperion.md#forms-as-templates), or return to the [JSX guide](../jsx.md).

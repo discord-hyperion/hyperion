@@ -1,11 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import {
-    disableValidators,
-    EmbedBuilder,
-    enableValidators,
-    isValidationEnabled,
-} from "@discordjs/builders";
+import type { APIEmbed } from "discord-api-types/v10";
 import {
     Bold,
     Br,
@@ -33,9 +28,9 @@ const description = (value: Child) =>
         <Embed>
             <Embed.Description>{value}</Embed.Description>
         </Embed>,
-    ).toJSON().description;
+    ).description;
 
-test("renders every embed section into an identical native builder", () => {
+test("renders every embed section into Discord API data", () => {
     const view = (
         <Embed color={0x57f287} url="https://example.com" timestamp={0}>
             <Embed.Title>{"*literal*"}</Embed.Title>
@@ -57,28 +52,28 @@ test("renders every embed section into an identical native builder", () => {
             <Embed.Thumbnail url="https://example.com/thumb.png" />
         </Embed>
     );
-    const expected = new EmbedBuilder()
-        .setColor(0x57f287)
-        .setURL("https://example.com")
-        .setTimestamp(0)
-        .setTitle("*literal*")
-        .setDescription("**Hello**\nworld")
-        .addFields({ name: "_Status_", value: "Ready", inline: true })
-        .setAuthor({
+    const expected: APIEmbed = {
+        color: 0x57f287,
+        url: "https://example.com",
+        timestamp: new Date(0).toISOString(),
+        title: "*literal*",
+        description: "**Hello**\nworld",
+        fields: [{ name: "_Status_", value: "Ready", inline: true }],
+        author: {
             name: "*author*",
             url: "https://example.com",
             icon_url: "attachment://author.png",
-        })
-        .setFooter({ text: "*footer*", icon_url: "attachment://footer.png" })
-        .setImage("attachment://image.png")
-        .setThumbnail("https://example.com/thumb.png");
+        },
+        footer: { text: "*footer*", icon_url: "attachment://footer.png" },
+        image: { url: "attachment://image.png" },
+        thumbnail: { url: "https://example.com/thumb.png" },
+    };
     const result = renderEmbed(view);
 
-    assert.ok(result instanceof EmbedBuilder);
-    assert.deepEqual(result.toJSON(), expected.toJSON());
+    assert.deepEqual(result, expected);
 });
 
-test("defers components and reevaluates them with independent builders and readonly props", () => {
+test("defers components and reevaluates them with independent objects and readonly props", () => {
     let calls = 0;
     const data = { title: "First" };
     const View = (props: { data: typeof data }) => {
@@ -102,10 +97,10 @@ test("defers components and reevaluates them with independent builders and reado
     const first = renderEmbed(view);
     data.title = "Second";
     const second = renderEmbed(view);
-    first.setTitle("Modified");
+    first.title = "Modified";
 
     assert.equal(calls, 2);
-    assert.equal(second.toJSON().title, "Second");
+    assert.equal(second.title, "Second");
 });
 
 test("flattens fragments/arrays, omits boolean/nullish children and preserves zero and keys", () => {
@@ -126,7 +121,7 @@ test("flattens fragments/arrays, omits boolean/nullish children and preserves ze
     );
 
     assert.deepEqual(
-        result.toJSON().fields?.map(field => field.value),
+        result.fields?.map(field => field.value),
         ["0", "1"],
     );
     assert.equal(
@@ -344,7 +339,7 @@ test("rejects each duplicate singleton and permits multiple fields", () => {
     }
 });
 
-test("wraps native failures with causes and contextual paths without echoing private text", () => {
+test("wraps validation failures with causes and contextual paths without echoing private text", () => {
     const secret = "private".repeat(1_000);
 
     assert.throws(
@@ -391,38 +386,6 @@ test("wraps native failures with causes and contextual paths without echoing pri
     );
 });
 
-test("respects the SDK validator setting but retains structural checks", () => {
-    const enabled = isValidationEnabled();
-
-    try {
-        disableValidators();
-        assert.equal(
-            renderEmbed(
-                <Embed>
-                    <Embed.Description>{"x".repeat(5_000)}</Embed.Description>
-                </Embed>,
-            ).toJSON().description?.length,
-            5_000,
-        );
-        assert.throws(
-            () =>
-                renderEmbed(
-                    <Embed>
-                        <Embed.Title>x</Embed.Title>
-                        <Embed.Title>y</Embed.Title>
-                    </Embed>,
-                ),
-            JSXRenderError,
-        );
-    } finally {
-        if (enabled) {
-            enableValidators();
-        } else {
-            disableValidators();
-        }
-    }
-});
-
 test("contains thrown components, rejects asynchronous/unsupported children and bounds recursion", () => {
     const original = new Error("private component failure");
     const Broken = () => {
@@ -456,7 +419,7 @@ test("contains thrown components, rejects asynchronous/unsupported children and 
         Promise.resolve("x"),
         Promise.reject(new Error("async failure")),
         {},
-        new EmbedBuilder(),
+        { title: "Raw object" },
     ]) {
         assert.throws(
             () => renderEmbed(jsx(Embed, { children: value })),
@@ -476,46 +439,32 @@ test("production and development automatic factories share the same description 
     );
     const root = jsxs(Embed, { children: [title] });
 
-    assert.equal(renderEmbed(root).toJSON().title, "development");
+    assert.equal(renderEmbed(root).title, "development");
 });
 
-test("plain metadata and fragment prop checks survive disabled native validation", () => {
-    const enabled = isValidationEnabled();
-
-    try {
-        disableValidators();
-        assert.throws(
-            () =>
-                renderEmbed(
-                    jsx(Embed, {
-                        children: jsx(Embed.Author, {
-                            name: jsx(Bold, { children: "private" }),
-                        }),
+test("rejects formatted author names, footer text, and unsupported fragment props", () => {
+    assert.throws(
+        () =>
+            renderEmbed(
+                jsx(Embed, {
+                    children: jsx(Embed.Author, {
+                        name: jsx(Bold, { children: "private" }),
                     }),
-                ),
-            /Author name must be plain text/,
-        );
-        assert.throws(
-            () =>
-                renderEmbed(
-                    jsx(Embed, {
-                        children: jsx(Embed.Footer, {
-                            text: jsx(Bold, { children: "private" }),
-                        }),
+                }),
+            ),
+        /Author name must be plain text/,
+    );
+    assert.throws(
+        () =>
+            renderEmbed(
+                jsx(Embed, {
+                    children: jsx(Embed.Footer, {
+                        text: jsx(Bold, { children: "private" }),
                     }),
-                ),
-            /Footer text must be plain text/,
-        );
-    } finally {
-        if (enabled) {
-            enableValidators();
-        } else {
-            disableValidators();
-        }
-    }
-});
-
-test("rejects unsupported fragment props", () => {
+                }),
+            ),
+        /Footer text must be plain text/,
+    );
     assert.throws(
         () =>
             renderEmbed(

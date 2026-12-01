@@ -7,7 +7,7 @@ Hyperion initializes your bot in two phases: `HyperionClient.create()` loads, va
 ```text
 HyperionClient.create(options)
   1. Discover   scan src/{commands,buttons,select-menus,modals,events}
-  2. Validate   check exports, builders, routes (fail fast)
+  2. Validate   check exports, declarations, routes (fail fast)
   3. Deploy     diff & push commands (when commands option is set)
   4. Ready      attach dispatcher ─▶ call client.login(token)
 ```
@@ -72,7 +72,7 @@ Commands, subcommands, context-menu commands, buttons, select menus, and modals 
 
 ```ts fragment
 export default defineCommand({
-    builder,
+    command,
     defer: true, // Calls deferReply() using the handler's ephemeral (true by default)
     ephemeral: false, // Defers publicly and defaults ctx.reply() to public
     input,

@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { mock, type TestContext, test } from "node:test";
-import { ChatInputCommandBuilder } from "@discordjs/builders";
 import {
     ApplicationCommandOptionType,
     type AutocompleteFocusedOption,
@@ -25,15 +24,18 @@ const testCommand = (
     run: (ctx: CommandContext) => Promise<void> = async () => {},
 ) =>
     defineCommand({
-        builder: new ChatInputCommandBuilder()
-            .setName("search")
-            .setDescription("Test autocomplete")
-            .addStringOptions(option =>
-                option
-                    .setName("query")
-                    .setDescription("Search")
-                    .setAutocomplete(true),
-            ),
+        command: {
+            name: "search",
+            description: "Test autocomplete",
+            options: [
+                {
+                    type: ApplicationCommandOptionType.String,
+                    name: "query",
+                    description: "Search",
+                    autocomplete: true,
+                },
+            ],
+        },
         guards,
         autocomplete: complete,
         run,
@@ -120,9 +122,10 @@ for (const missing of ["command", "hook", "response"]) {
 
         if (missing === "hook") {
             const NoAutocomplete = defineCommand({
-                builder: new ChatInputCommandBuilder()
-                    .setName("search")
-                    .setDescription("No hook"),
+                command: {
+                    name: "search",
+                    description: "No hook",
+                },
                 run: async () => {
                     throw new Error("Not command execution");
                 },
@@ -358,15 +361,13 @@ test("malformed optional autocomplete hooks retain source context and the previo
     await mkdir(path.join(root, "src", "commands"), { recursive: true });
     const commandModule = new URL("../src/commands/command.ts", import.meta.url)
         .href;
-    const buildersModule = import.meta.resolve("@discordjs/builders");
 
     await writeFile(
         path.join(root, "src", "commands", "broken.mjs"),
         `
         import { defineCommand } from ${JSON.stringify(commandModule)};
-        import { ChatInputCommandBuilder } from ${JSON.stringify(buildersModule)};
         export default defineCommand({
-            builder: new ChatInputCommandBuilder().setName("broken").setDescription("Broken"),
+            command: { name: "broken", description: "Broken" },
             autocomplete: 42,
             async run() {},
         });

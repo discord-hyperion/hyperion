@@ -8,8 +8,8 @@ Add a confirmation button to a `/todo delete` command so nothing is deleted unti
 
    ```ts fragment
    // src/buttons/delete-todo.ts
-   import { DangerButtonBuilder } from "@discordjs/builders";
    import { defineButton, defineParams, paramOwner } from "@hyperion-js/core";
+   import { ButtonStyle, ComponentType } from "discord.js";
    import * as v from "valibot";
    import { todos } from "../database.ts";
 
@@ -20,14 +20,16 @@ Add a confirmation button to a `/todo delete` command so nothing is deleted unti
    });
    ```
 
-2. Add the button handler in the same file, using `builder` for the confirmation button template and `paramOwner("owner")` to reject other users:
+2. Add the button handler in the same file, using `template` (without `customId`) for the confirmation button and `paramOwner("owner")` to reject other users:
 
    ```ts fragment
    export default defineButton({
        params: deleteTodoId,
-       builder: new DangerButtonBuilder()
-           .setCustomId(deleteTodoId.id)
-           .setLabel("Delete"),
+       template: {
+           type: ComponentType.Button,
+           style: ButtonStyle.Danger,
+           label: "Delete",
+       },
        guards: [paramOwner("owner", "Only you can delete your todo.")],
        run: async ctx => {
            const [issues, params] = ctx.params;
@@ -59,17 +61,15 @@ Add a confirmation button to a `/todo delete` command so nothing is deleted unti
 3. In `/todo delete`, build a copy of the button with the todo ID and requesting user ID, and send it in an ephemeral reply:
 
    ```ts fragment
-   // Import ActionRowBuilder from "@discordjs/builders", MessageFlags from "discord.js",
-   // and deleteTodoId from "../buttons/delete-todo.ts".
+   // Import ComponentType from "discord.js" and deleteTodoId from "../buttons/delete-todo.ts".
    const button = ctx.client.buttons.build(deleteTodoId, {
        todoId: id,
        owner: ctx.interaction.user.id,
    });
 
-   await ctx.interaction.reply({
+   await ctx.reply({
        content: `Delete "${todo.title}"? This cannot be undone.`,
-       components: [new ActionRowBuilder().addComponents(button)],
-       flags: MessageFlags.Ephemeral,
+       components: [{ type: ComponentType.ActionRow, components: [button] }],
    });
    ```
 
@@ -77,7 +77,7 @@ Add a confirmation button to a `/todo delete` command so nothing is deleted unti
 
 ## Verifying it works
 
-Run `/todo delete` and click Delete. The message should update to `"Deleted."` and remove the todo from storage. To verify the guard, temporarily remove `flags: MessageFlags.Ephemeral` and ask another user to click the button: they should receive the ephemeral rejection `"Only you can delete your todo."`, and the todo should remain intact.
+Run `/todo delete` and click Delete. The message should update to `"Deleted."` and remove the todo from storage. To verify the guard, temporarily pass `ephemeral: false` to `ctx.reply()` and ask another user to click the button: they should receive the ephemeral rejection `"Only you can delete your todo."`, and the todo should remain intact.
 
 > [!WARNING]
 > Do not add, remove, or reorder `keys` after sending buttons to Discord, because existing buttons will decode incorrectly. Use a new route `id` instead, as explained in [Changing params later](custom-ids.md#changing-params-later).

@@ -7,7 +7,7 @@ import type {
 import { copyTemplate, type Template } from "../components/handler-options.ts";
 
 type TemplatedHandler = {
-    readonly builder?: Template | undefined;
+    readonly template?: Template | undefined;
     readonly params?: ParamsDefinition | undefined;
 };
 
@@ -15,16 +15,17 @@ const sameKeys = (left: readonly string[], right: readonly string[]) =>
     left.length === right.length && left.every((key, i) => key === right[i]);
 
 /**
- * A fresh copy of a handler's template with its custom ID set: a literal ID, or
- * a params definition and its values. The template itself never changes.
+ * A fresh Discord API copy of a handler's template with its custom ID set: a
+ * literal ID, or a params definition and its values. The template itself never
+ * changes.
  */
-export const buildTemplate = <Handler extends TemplatedHandler>(
+export const buildTemplate = <Result, Handler extends TemplatedHandler>(
     name: string,
     literal: Collection<string, Handler>,
     routes: Collection<string, Handler>,
     target: string | CustomIdParams,
     values?: ParamValues<readonly string[]>,
-) => {
+): Result => {
     let handler: Handler | undefined;
     let customId: string;
 
@@ -57,13 +58,11 @@ export const buildTemplate = <Handler extends TemplatedHandler>(
         customId = target(values ?? {});
     }
 
-    if (!handler.builder) {
+    if (!handler.template) {
         throw new Error(
             `The ${name} handler for "${handler.params?.id ?? customId}" has no template.`,
         );
     }
 
-    return copyTemplate(handler.builder, customId) as NonNullable<
-        Handler["builder"]
-    >;
+    return copyTemplate<Result>(handler.template, customId);
 };

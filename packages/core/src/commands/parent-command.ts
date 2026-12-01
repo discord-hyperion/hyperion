@@ -1,55 +1,80 @@
 import {
-    ChatInputCommandBuilder,
-    type ChatInputCommandSubcommandGroupBuilder,
-} from "@discordjs/builders";
+    ApplicationCommandOptionType,
+    type ApplicationCommandSubGroupData,
+    ApplicationCommandType,
+    type ChatInputApplicationCommandData,
+    type RESTPostAPIChatInputApplicationCommandsJSONBody,
+} from "discord.js";
 import { freezeGuards } from "../guards/guard.ts";
 import type { GuardProvider } from "../guards/index.ts";
+import {
+    assertPlainDeclaration,
+    serializeCommandData,
+    validateCommandPayload,
+} from "../util/declaration.ts";
 import type { CommandContext } from "./command.ts";
 import type { Subcommand } from "./subcommand.ts";
 
+/** Parent command metadata; the `[parent]` folder supplies `name` and children. */
+export type ParentCommandData = Omit<
+    ChatInputApplicationCommandData,
+    "name" | "options" | "type"
+> & {
+    name?: string;
+    options?: never;
+    type?: ApplicationCommandType.ChatInput;
+};
+
 export type ParentCommandOptions = {
-    builder: ChatInputCommandBuilder;
+    command: ParentCommandData;
     guards?: readonly GuardProvider<CommandContext>[];
 };
 
 export class ParentCommand {
-    readonly builder: ChatInputCommandBuilder;
+    readonly command: ParentCommandData;
     readonly guards: readonly GuardProvider<CommandContext>[];
 
     constructor(options: ParentCommandOptions) {
-        if (!(options.builder instanceof ChatInputCommandBuilder)) {
-            throw new TypeError(
-                "Parent commands require a ChatInputCommandBuilder.",
-            );
+        assertPlainDeclaration(options.command, "Parent command data");
+
+        const raw = options.command as Record<string, unknown>;
+
+        if (
+            raw.type !== undefined &&
+            raw.type !== ApplicationCommandType.ChatInput
+        ) {
+            throw new TypeError("Parent commands must be chat-input commands.");
         }
 
-        if (options.builder.options.length > 0) {
+        if (raw.options !== undefined) {
             throw new TypeError(
                 "Parent commands cannot define options or subcommands directly. Define subcommands in files under the parent folder.",
             );
         }
 
-        this.builder = options.builder;
+        this.command = options.command;
         this.guards = freezeGuards("Command", options.guards);
     }
 
     serialize(
         name: string,
         subcommands: readonly Subcommand[],
-        validate?: boolean,
-        groups: readonly ChatInputCommandSubcommandGroupBuilder[] = [],
-    ) {
-        if (this.builder.options.length > 0) {
+        validate = true,
+        groups: readonly ApplicationCommandSubGroupData[] = [],
+    ): RESTPostAPIChatInputApplicationCommandsJSONBody {
+        const raw = this.command as Record<string, unknown>;
+
+        if (raw.options !== undefined) {
             throw new TypeError(
                 "Parent commands cannot define options or subcommands directly. Define subcommands in files under the parent folder.",
             );
         }
 
-        const configuredName = this.builder.toJSON(false).name;
+        const configuredName = this.command.name;
 
         if (configuredName !== undefined && configuredName !== name) {
             throw new TypeError(
-                `Parent builder name "${configuredName}" must match folder name "${name}".`,
+                `Parent command name "${configuredName}" must match folder name "${name}".`,
             );
         }
 
@@ -59,18 +84,24 @@ export class ParentCommand {
             );
         }
 
-        this.builder.setName(name);
+        const payload = serializeCommandData({
+            ...this.command,
+            name,
+            type: ApplicationCommandType.ChatInput,
+            options: [
+                ...subcommands.map(subcommand => ({
+                    ...subcommand.command,
+                    type: ApplicationCommandOptionType.Subcommand,
+                })),
+                ...groups,
+            ],
+        });
 
-        try {
-            this.builder.addSubcommands(
-                ...subcommands.map(subcommand => subcommand.builder),
-            );
-            this.builder.addSubcommandGroups(...groups);
-
-            return this.builder.toJSON(validate);
-        } finally {
-            this.builder.spliceOptions(0, this.builder.options.length);
+        if (validate) {
+            validateCommandPayload(payload);
         }
+
+        return payload as unknown as RESTPostAPIChatInputApplicationCommandsJSONBody;
     }
 }
 

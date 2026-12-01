@@ -16,8 +16,7 @@
         "prepack": "pnpm build"
     },
     "peerDependencies": {
-        "discord.js": "15.0.0-dev.1792497873-5050a3b54",
-        "@discordjs/builders": "2.0.0-dev.1792497873-5050a3b54"
+        "discord.js": "15.0.0-dev.1792497873-5050a3b54"
     },
     "dependencies": {
         "@standard-schema/spec": "^1.1.0",
@@ -27,7 +26,6 @@
     },
     "devDependencies": {
         "discord.js": "15.0.0-dev.1792497873-5050a3b54",
-        "@discordjs/builders": "2.0.0-dev.1792497873-5050a3b54",
         "valibot": "^1.5.0"
     },
     "files": [

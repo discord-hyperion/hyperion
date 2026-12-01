@@ -8,8 +8,7 @@ import {
 import { ComponentType } from "discord.js";
 
 export default defineSelectMenu({
-    componentType: ComponentType.UserSelect,
-    builder: renderUserSelect(
+    template: renderUserSelect(
         <UserSelect customId="consumer.assignee" maxValues={1} />,
     ),
     run: async ctx => {
@@ -19,10 +18,10 @@ export default defineSelectMenu({
     },
 });
 
-export const mismatchedBuilder = () =>
+export const duplicateComponentType = () =>
     defineSelectMenu({
+        // @ts-expect-error Templated select menus take their kind from template.type.
         componentType: ComponentType.UserSelect,
-        // @ts-expect-error A role-select template can't serve a user-select handler.
-        builder: renderRoleSelect(<RoleSelect customId="consumer.assignee" />),
+        template: renderRoleSelect(<RoleSelect customId="consumer.assignee" />),
         run: async () => {},
     });

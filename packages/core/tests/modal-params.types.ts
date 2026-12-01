@@ -1,5 +1,9 @@
-import { ModalBuilder } from "@discordjs/builders";
 import type { StandardSchemaV1 } from "@standard-schema/spec";
+import {
+    type APIModalInteractionResponseCallbackData,
+    ComponentType,
+    TextInputStyle,
+} from "discord.js";
 import * as v from "valibot";
 import { exactType } from "../../../tests/fixtures/type-assertions.ts";
 import {
@@ -36,7 +40,20 @@ type RenameContext = ModalContext<{
 
 export const RenameTicket = defineModal({
     params: rename,
-    builder: new ModalBuilder().setTitle("Rename"),
+    template: {
+        title: "Rename",
+        components: [
+            {
+                type: ComponentType.Label,
+                label: "Title",
+                component: {
+                    type: ComponentType.TextInput,
+                    customId: "title",
+                    style: TextInputStyle.Short,
+                },
+            },
+        ],
+    },
     input,
     guards: [
         paramOwner("owner"),
@@ -70,8 +87,10 @@ export const modalParamsContracts = (registry: ModalRegistry) => {
     registry.build(rename, {
         ticketId: "a1b2c3d4",
         owner: "1",
-    }) satisfies ModalBuilder;
-    registry.build("feedback.submit") satisfies ModalBuilder;
+    }) satisfies APIModalInteractionResponseCallbackData;
+    registry.build(
+        "feedback.submit",
+    ) satisfies APIModalInteractionResponseCallbackData;
     // @ts-expect-error Values are typed from the definition's keys.
     registry.build(rename, { ticketId: "a1b2c3d4" });
 

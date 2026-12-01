@@ -1,12 +1,8 @@
-import {
-    ChatInputCommandBuilder,
-    StringSelectMenuBuilder,
-} from "@discordjs/builders";
 import type { StandardSchemaV1 } from "@standard-schema/spec";
-import type {
+import {
     ComponentType,
-    StringSelectMenuInteraction,
-    UserSelectMenuInteraction,
+    type StringSelectMenuInteraction,
+    type UserSelectMenuInteraction,
 } from "discord.js";
 import * as v from "valibot";
 import { exactType } from "../../../tests/fixtures/type-assertions.ts";
@@ -53,7 +49,7 @@ const assignee = defineInput({
 type Priority = { input: typeof priority };
 
 export const PriorityMenu = defineSelectMenu({
-    componentType: 3 as ComponentType.StringSelect,
+    componentType: ComponentType.StringSelect,
     customId: "todo.priority",
     input: priority,
     guards: [
@@ -80,7 +76,7 @@ export const PriorityMenu = defineSelectMenu({
 });
 
 export const AssignMenu = defineSelectMenu({
-    componentType: 5 as ComponentType.UserSelect,
+    componentType: ComponentType.UserSelect,
     params: ticket,
     input: assignee,
     run: async ctx => {
@@ -104,8 +100,11 @@ export const specContracts = (plain: SelectMenuContext) => {
     type _ButtonInput = ButtonContext<{ input: typeof priority }>;
     const both = {
         customId: "todo.priority",
-        componentType: 3 as ComponentType.StringSelect,
-        builder: new StringSelectMenuBuilder().setCustomId("todo.priority"),
+        template: {
+            type: ComponentType.StringSelect as const,
+            customId: "todo.priority",
+            options: [{ label: "Low", value: "low" }],
+        },
         input: priority,
     };
     // @ts-expect-error A template supplies the custom ID, so customId is rejected.
@@ -114,7 +113,7 @@ export const specContracts = (plain: SelectMenuContext) => {
     type _WrongMenu = SelectMenuContext<{ input: typeof assignee }>;
 
     const MissingInput = defineSelectMenu({
-        componentType: 3 as ComponentType.StringSelect,
+        componentType: ComponentType.StringSelect,
         customId: "todo.priority",
         run: async ctx => {
             // @ts-expect-error A handler without input has no ctx.input.
@@ -133,7 +132,7 @@ export const specContracts = (plain: SelectMenuContext) => {
 
 export const commandContracts = () =>
     defineCommand({
-        builder: new ChatInputCommandBuilder(),
+        command: { name: "bad", description: "Bad" },
         // @ts-expect-error Commands have no message to update.
         defer: "update",
         run: () => {},

@@ -1,12 +1,13 @@
-import type {
-    ActionRowBuilder,
-    CustomIdButtonBuilder,
-} from "@discordjs/builders";
 import {
     ButtonStyle,
     type InteractionReplyOptions,
     type InteractionUpdateOptions,
 } from "discord.js";
+import type {
+    APIActionRowComponent,
+    APIButtonComponentWithCustomId,
+    APIComponentInMessageActionRow,
+} from "discord-api-types/v10";
 import {
     ActionRow,
     Button,
@@ -19,6 +20,7 @@ const interactive = (
         Refresh
     </Button>
 );
+const template = <Button style="primary">Close</Button>;
 const link = <Button url="https://example.com">Open</Button>;
 const emoji = (
     <Button
@@ -28,17 +30,16 @@ const emoji = (
         disabled={false}
     />
 );
-renderButton(interactive) satisfies CustomIdButtonBuilder;
+renderButton(interactive) satisfies APIButtonComponentWithCustomId;
+renderButton(template) satisfies APIButtonComponentWithCustomId;
 const components = renderComponents(
     <ActionRow>{[interactive, link, emoji]}</ActionRow>,
 );
-components satisfies ActionRowBuilder[];
+components satisfies APIActionRowComponent<APIComponentInMessageActionRow>[];
 ({ components }) satisfies InteractionReplyOptions;
 ({ components }) satisfies InteractionUpdateOptions;
 // @ts-expect-error Interactive buttons require a style.
 <Button customId="refresh">Refresh</Button>;
-// @ts-expect-error Interactive buttons require a custom ID.
-<Button style="primary">Refresh</Button>;
 // @ts-expect-error Link buttons cannot have a custom ID.
 <Button url="https://example.com" customId="refresh">
     Open
@@ -47,7 +48,7 @@ components satisfies ActionRowBuilder[];
 <Button url="https://example.com" style="primary">
     Open
 </Button>;
-// @ts-expect-error Premium buttons are outside this API.
+// @ts-expect-error Premium buttons cannot carry a customId.
 <Button style={ButtonStyle.Premium} customId="premium">
     Premium
 </Button>;

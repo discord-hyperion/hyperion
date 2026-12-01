@@ -58,17 +58,17 @@ for (const [name, values, expected] of [
             });
         await dispatcher.dispatch(commandInteraction);
         const payload = reply.mock.calls[0]?.arguments[0] as {
-            components: { toJSON(): unknown }[];
+            components: unknown[];
         };
         assert.match(
-            JSON.stringify(payload.components[0]?.toJSON()),
+            JSON.stringify(payload.components[0]),
             /mentionable.choose/,
         );
 
         const fixture = interaction("new", [...values]);
-        const template = client.selectMenus
-            .get("mentionable.choose")
-            ?.builder?.toJSON(false);
+        const template = structuredClone(
+            client.selectMenus.get("mentionable.choose")?.template,
+        );
         await dispatcher.dispatch(fixture.interaction);
 
         assert.deepEqual(fixture.update.mock.calls[0]?.arguments[0], {
@@ -77,9 +77,7 @@ for (const [name, values, expected] of [
         });
         assert.equal(fixture.reply.mock.callCount(), 0);
         assert.deepEqual(
-            client.selectMenus
-                .get("mentionable.choose")
-                ?.builder?.toJSON(false),
+            client.selectMenus.get("mentionable.choose")?.template,
             template,
         );
     });

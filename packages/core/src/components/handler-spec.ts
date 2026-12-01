@@ -44,14 +44,18 @@ export type InputContext<Input> = Input extends AnyInputDefinition
 
 /**
  * How a handler gets its ID. A params handler routes by its params ID, and its
- * optional template must carry that route. Any other handler takes either an
+ * optional template omits its custom ID. Any other handler takes either an
  * exact custom ID or a template whose custom ID becomes the handler's.
  */
-export type RouteOptions<Params, Template> = Params extends ParamsDefinition
-    ? { params: Params; customId?: never; builder?: Template }
+export type RouteOptions<
+    Params,
+    LiteralTemplate,
+    ParamsTemplate = LiteralTemplate,
+> = Params extends ParamsDefinition
+    ? { params: Params; customId?: never; template?: ParamsTemplate }
     :
-          | { customId: string; params?: never; builder?: never }
-          | { builder: Template; params?: never; customId?: never };
+          | { customId: string; params?: never; template?: never }
+          | { template: LiteralTemplate; params?: never; customId?: never };
 
 /** A typed handler must configure input whose resolver accepts its context. */
 export type InputOptions<Input, Definition> = Input extends Definition

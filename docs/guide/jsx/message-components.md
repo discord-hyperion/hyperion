@@ -1,6 +1,6 @@
 # Buttons and menus
 
-Group interactive buttons and select menus inside explicit `<ActionRow>` elements and render them into `@discordjs/builders` action rows with `renderComponents()`:
+Group interactive buttons and select menus inside explicit `<ActionRow>` elements and render them into Discord API action rows with `renderComponents()`:
 
 ```tsx
 import { ActionRow, Button, renderComponents } from "@hyperion-js/jsx";
@@ -77,7 +77,7 @@ These same select components also work inside [JSX modals](modals.md).
 
 ## Single-control renderers
 
-When you need a single builder—for manual `ActionRowBuilder` composition or a `@hyperion-js/core` handler template—use `renderButton()`, `renderStringSelect()`, `renderUserSelect()`, `renderRoleSelect()`, `renderMentionableSelect()`, or `renderChannelSelect()`. `renderButton()` accepts interactive buttons only, not link buttons.
+When you need a single Discord API component—for manual action-row composition or a `@hyperion-js/core` handler template—use `renderButton()`, `renderStringSelect()`, `renderUserSelect()`, `renderRoleSelect()`, `renderMentionableSelect()`, or `renderChannelSelect()`. `renderButton()` accepts interactive buttons only, not link buttons. Standalone renderers allow omitting `customId` when creating a `params` template for `@hyperion-js/core`; `<ActionRow>` and `renderMessage()` still require `customId`.
 
 ## Rules and limits
 

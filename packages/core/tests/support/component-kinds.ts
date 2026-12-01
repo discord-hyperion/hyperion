@@ -1,4 +1,4 @@
-import { ComponentType } from "discord.js";
+import { ButtonStyle, ComponentType, TextInputStyle } from "discord.js";
 import type { HyperionClient } from "../../src/client/index.ts";
 import {
     ButtonRegistry,
@@ -6,12 +6,8 @@ import {
     SelectMenuRegistry,
 } from "../../src/registries/index.ts";
 
-const buildersModule = import.meta.resolve("@discordjs/builders");
 const componentModule = (file: string) =>
     new URL(`../../src/components/${file}.ts`, import.meta.url).href;
-
-const textModalBody =
-    '.setTitle("Feedback").addLabelComponents(new LabelBuilder().setLabel("Message").setTextInputComponent(new TextInputBuilder().setCustomId("message").setStyle(1)))';
 
 export type ComponentKind = {
     /** Noun used in framework error messages, e.g. "select menu". */
@@ -33,22 +29,32 @@ export const buttonKind: ComponentKind = {
     Registry: ButtonRegistry,
     source: (id, extra = "") => `
     import { defineButton } from ${JSON.stringify(componentModule("button"))};
-    import { PrimaryButtonBuilder } from ${JSON.stringify(buildersModule)};
     export default defineButton({
-        builder: new PrimaryButtonBuilder()
-                .setCustomId(${JSON.stringify(id)}).setLabel("Click"), ...{ ${extra} },
+        template: {
+            type: ${ComponentType.Button},
+            customId: ${JSON.stringify(id)},
+            style: ${ButtonStyle.Primary},
+            label: "Click",
+        },
+        ...{ ${extra} },
         async run() {},
     })
 `,
     get brokenModules() {
         return {
-            "link button": buttonKind
-                .source("link")
-                .replaceAll("PrimaryButtonBuilder", "LinkButtonBuilder")
-                .replace(
-                    '.setCustomId("link")',
-                    '.setURL("https://example.com")',
-                ),
+            "link button": `
+    import { defineButton } from ${JSON.stringify(componentModule("button"))};
+    export default defineButton({
+        template: {
+            type: ${ComponentType.Button},
+            customId: "link",
+            style: ${ButtonStyle.Link},
+            url: "https://example.com",
+            label: "Click",
+        },
+        async run() {},
+    })
+`,
         };
     },
 };
@@ -60,25 +66,71 @@ export const modalKind: ComponentKind = {
     Registry: ModalRegistry,
     source: (id, extra = "") => `
     import { defineModal } from ${JSON.stringify(componentModule("modal"))};
-    import { ModalBuilder, LabelBuilder, TextInputBuilder } from ${JSON.stringify(buildersModule)};
     export default defineModal({
-        builder: new ModalBuilder()
-                .setCustomId(${JSON.stringify(id)})${textModalBody}, ...{ ${extra} },
+        template: {
+            customId: ${JSON.stringify(id)},
+            title: "Feedback",
+            components: [
+                {
+                    type: ${ComponentType.Label},
+                    label: "Message",
+                    component: {
+                        type: ${ComponentType.TextInput},
+                        customId: "message",
+                        style: ${TextInputStyle.Short},
+                    },
+                },
+            ],
+        },
+        ...{ ${extra} },
         async run() {},
     })
 `,
     get brokenModules() {
         return {
-            "wrong builder": modalKind
-                .source("wrong")
-                .replaceAll("ModalBuilder", "PrimaryButtonBuilder")
-                .replace(textModalBody, '.setLabel("Click")'),
-            "missing title": modalKind
-                .source("title")
-                .replace('.setTitle("Feedback")', ""),
-            "empty components": modalKind
-                .source("empty")
-                .replace(textModalBody, '.setTitle("Empty")'),
+            "wrong template": `
+    import { defineModal } from ${JSON.stringify(componentModule("modal"))};
+    export default defineModal({
+        template: {
+            type: ${ComponentType.Button},
+            customId: "wrong",
+            style: ${ButtonStyle.Primary},
+            label: "Click",
+        },
+        async run() {},
+    })
+`,
+            "missing title": `
+    import { defineModal } from ${JSON.stringify(componentModule("modal"))};
+    export default defineModal({
+        template: {
+            customId: "title",
+            components: [
+                {
+                    type: ${ComponentType.Label},
+                    label: "Message",
+                    component: {
+                        type: ${ComponentType.TextInput},
+                        customId: "message",
+                        style: ${TextInputStyle.Short},
+                    },
+                },
+            ],
+        },
+        async run() {},
+    })
+`,
+            "empty components": `
+    import { defineModal } from ${JSON.stringify(componentModule("modal"))};
+    export default defineModal({
+        template: {
+            customId: "empty",
+            title: "Empty",
+            components: [],
+        },
+        async run() {},
+    })
+`,
         };
     },
 };
@@ -90,23 +142,30 @@ export const selectMenuKind: ComponentKind = {
     Registry: SelectMenuRegistry,
     source: (id, extra = "") => `
     import { defineSelectMenu } from ${JSON.stringify(componentModule("select-menu"))};
-    import { StringSelectMenuBuilder } from ${JSON.stringify(buildersModule)};
     export default defineSelectMenu({
-        componentType: ${ComponentType.StringSelect}, builder: new StringSelectMenuBuilder()
-                .setCustomId(${JSON.stringify(id)}).addOptions({ label: "Blue", value: "blue" }), ...{ ${extra} },
+        template: {
+            type: ${ComponentType.StringSelect},
+            customId: ${JSON.stringify(id)},
+            options: [{ label: "Blue", value: "blue" }],
+        },
+        ...{ ${extra} },
         async run() {},
     })
 `,
     get brokenModules() {
         return {
-            "wrong component type": selectMenuKind
-                .source("wrong")
-                .replaceAll("StringSelectMenuBuilder", "ButtonBuilder")
-                .replace(
-                    '.setCustomId("wrong")',
-                    '.setCustomId("wrong").setStyle(1)',
-                )
-                .replace('.addOptions({ label: "Blue", value: "blue" })', ""),
+            "wrong component type": `
+    import { defineSelectMenu } from ${JSON.stringify(componentModule("select-menu"))};
+    export default defineSelectMenu({
+        template: {
+            type: ${ComponentType.Button},
+            customId: "wrong",
+            style: ${ButtonStyle.Primary},
+            label: "Click",
+        },
+        async run() {},
+    })
+`,
         };
     },
 };

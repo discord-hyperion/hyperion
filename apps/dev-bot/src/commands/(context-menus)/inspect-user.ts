@@ -1,8 +1,11 @@
-import { UserContextCommandBuilder } from "@discordjs/builders";
 import { defineCommand, ownerOnly } from "@hyperion-js/core";
+import { ApplicationCommandType } from "discord.js";
 
 export default defineCommand({
-    builder: new UserContextCommandBuilder().setName("Inspect"),
+    command: {
+        type: ApplicationCommandType.User,
+        name: "Inspect",
+    },
     guards: [ownerOnly],
     run: async ctx => {
         const user = ctx.interaction.targetUser;

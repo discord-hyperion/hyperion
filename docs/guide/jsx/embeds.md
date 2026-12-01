@@ -1,6 +1,6 @@
 # Embeds and text
 
-Describe a Discord embed as children of `<Embed>` and render it into a standard `EmbedBuilder` with `renderEmbed()`:
+Describe a Discord embed as children of `<Embed>` and render it into a plain `APIEmbed` object with `renderEmbed()`:
 
 ```tsx
 import { Bold, Br, Embed, Link, renderEmbed } from "@hyperion-js/jsx";
@@ -24,7 +24,7 @@ const embed = renderEmbed(
 );
 ```
 
-Send the result with `await interaction.reply({ embeds: [embed] })`. Because `renderEmbed()` returns an `EmbedBuilder`, you can chain any discord.js `EmbedBuilder` method on it afterward.
+Send the result with `await interaction.reply({ embeds: [embed] })`. Because `renderEmbed()` returns an `APIEmbed`, you can pass it directly to `ctx.reply()` or any discord.js send method.
 
 `<Embed>` accepts optional `color`, `url`, and `timestamp` props, and supports seven child sections. Every section except `Embed.Field` is a singleton—repeating one throws `JSXRenderError`:
 
@@ -87,7 +87,7 @@ const TodoCard = ({ title, owner }: Todo) => (
 const embed = renderEmbed(<TodoCard title="Review the change" owner="Alex" />);
 ```
 
-Use `.map()` to render lists of fields and `&&` to include optional elements. Each call to `renderEmbed()` builds a new `EmbedBuilder`, so mutating one instance never affects another.
+Use `.map()` to render lists of fields and `&&` to include optional elements. Each call to `renderEmbed()` returns a fresh `APIEmbed` object, so mutating one never affects another.
 
 ## Mentions and limits
 

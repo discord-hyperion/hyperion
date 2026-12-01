@@ -1,50 +1,68 @@
-import { ChatInputCommandSubcommandGroupBuilder } from "@discordjs/builders";
-import type { Locale } from "discord.js";
+import {
+    ApplicationCommandOptionType,
+    type ApplicationCommandSubGroupData,
+} from "discord.js";
 import { freezeGuards } from "../guards/guard.ts";
 import type { GuardProvider } from "../guards/index.ts";
+import { assertPlainDeclaration } from "../util/declaration.ts";
 import type { CommandContext } from "./command.ts";
 import type { Subcommand } from "./subcommand.ts";
 
+/** Subcommand group metadata; the `{group}` folder supplies `name` and children. */
+export type SubcommandGroupData = Omit<
+    ApplicationCommandSubGroupData,
+    "name" | "options" | "type"
+> & {
+    name?: string;
+    options?: never;
+    type?: never;
+};
+
 export type SubcommandGroupOptions = {
-    builder: ChatInputCommandSubcommandGroupBuilder;
+    command: SubcommandGroupData;
     guards?: readonly GuardProvider<CommandContext>[];
 };
 
 export class SubcommandGroup {
-    readonly builder: ChatInputCommandSubcommandGroupBuilder;
+    readonly command: SubcommandGroupData;
     readonly guards: readonly GuardProvider<CommandContext>[];
 
     constructor(options: SubcommandGroupOptions) {
-        if (
-            !(options.builder instanceof ChatInputCommandSubcommandGroupBuilder)
-        ) {
+        assertPlainDeclaration(options.command, "Subcommand group data");
+
+        const raw = options.command as Record<string, unknown>;
+
+        if (raw.type !== undefined) {
             throw new TypeError(
-                "Subcommand groups require a ChatInputCommandSubcommandGroupBuilder.",
+                "Subcommand group data omits type; Hyperion sets ApplicationCommandOptionType.SubcommandGroup.",
             );
         }
 
-        if (options.builder.options.length > 0) {
+        if (raw.options !== undefined) {
             throw new TypeError(
                 "Subcommand groups cannot define children directly. Define subcommands in files under the group folder.",
             );
         }
 
-        this.builder = options.builder;
+        this.command = options.command;
         this.guards = freezeGuards("Command", options.guards);
     }
 
-    compose(name: string, subcommands: readonly Subcommand[]) {
-        if (this.builder.options.length > 0) {
+    compose(
+        name: string,
+        subcommands: readonly Subcommand[],
+    ): ApplicationCommandSubGroupData {
+        const raw = this.command as Record<string, unknown>;
+
+        if (raw.options !== undefined) {
             throw new TypeError(
                 "Subcommand groups cannot define children directly. Define subcommands in files under the group folder.",
             );
         }
 
-        const data = this.builder.toJSON(false);
-
-        if (data.name !== undefined && data.name !== name) {
+        if (this.command.name !== undefined && this.command.name !== name) {
             throw new TypeError(
-                `Group builder name "${data.name}" must match folder name "${name}".`,
+                `Group command name "${this.command.name}" must match folder name "${name}".`,
             );
         }
 
@@ -54,28 +72,15 @@ export class SubcommandGroup {
             );
         }
 
-        const builder = new ChatInputCommandSubcommandGroupBuilder()
-            .setName(name)
-            .setDescription(data.description)
-            .addSubcommands(...subcommands.map(command => command.builder));
-
-        // Serialized map types allow nulls that setter types exclude. Preserve
-        // the full payload so native validation, including invalid entries, runs.
-        if (data.name_localizations) {
-            builder.setNameLocalizations(
-                data.name_localizations as Partial<Record<Locale, string>>,
-            );
-        }
-
-        if (data.description_localizations) {
-            builder.setDescriptionLocalizations(
-                data.description_localizations as Partial<
-                    Record<Locale, string>
-                >,
-            );
-        }
-
-        return builder;
+        return {
+            ...this.command,
+            name,
+            type: ApplicationCommandOptionType.SubcommandGroup,
+            options: subcommands.map(subcommand => ({
+                ...subcommand.command,
+                type: ApplicationCommandOptionType.Subcommand,
+            })),
+        };
     }
 }
 

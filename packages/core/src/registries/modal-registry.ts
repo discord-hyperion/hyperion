@@ -1,11 +1,14 @@
-import { ModalBuilder } from "@discordjs/builders";
-import { Collection } from "discord.js";
+import {
+    type APIModalInteractionResponseCallbackData,
+    Collection,
+} from "discord.js";
 import type { Logger } from "pino";
 import type {
     CustomIdParams,
     ParamValues,
 } from "../components/custom-id-params.ts";
 import { ModalHandler } from "../components/modal.ts";
+import { validateModalTemplate } from "../util/declaration.ts";
 import { buildTemplate } from "./build-template.ts";
 import { loadComponentHandlers } from "./load-modules.ts";
 import { resolveRoute } from "./resolve-route.ts";
@@ -28,17 +31,20 @@ export class ModalRegistry extends Collection<string, ModalHandler> {
         return match && { modal: match.handler, raw: match.raw };
     }
 
-    /** A fresh copy of a modal's form template with its custom ID set. */
-    build(customId: string): ModalBuilder;
+    /** A fresh Discord API copy of a modal's form template with its custom ID set. */
+    build(customId: string): APIModalInteractionResponseCallbackData;
     build<Keys extends readonly string[]>(
         definition: CustomIdParams<Keys>,
         values: ParamValues<Keys>,
-    ): ModalBuilder;
+    ): APIModalInteractionResponseCallbackData;
     build(
         target: string | CustomIdParams,
         values?: ParamValues<readonly string[]>,
     ) {
-        return buildTemplate("modal", this, this.routes, target, values);
+        return buildTemplate<
+            APIModalInteractionResponseCallbackData,
+            ModalHandler
+        >("modal", this, this.routes, target, values);
     }
 
     async load(root: string | URL = process.cwd()) {
@@ -48,12 +54,8 @@ export class ModalRegistry extends Collection<string, ModalHandler> {
             "modals",
             ModalHandler,
             "defineModal",
-            modal => {
-                if (!(modal.builder instanceof ModalBuilder)) {
-                    throw new TypeError(
-                        "Modal templates must be ModalBuilder instances.",
-                    );
-                }
+            (_modal, data) => {
+                validateModalTemplate(data);
             },
             this.logger,
             this.routes,
