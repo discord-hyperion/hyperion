@@ -56,7 +56,7 @@ test("renderButton allows omitting customId for params templates, while ActionRo
     );
 });
 
-test("rows combine interactive/link buttons with literal URLs and native emoji objects", () => {
+test("rows combine interactive, link, and premium buttons with literal URLs and native emoji objects", () => {
     const rows = renderComponents(
         <ActionRow>
             <Button customId="done" style="success" emoji={{ name: "✅" }} />
@@ -67,6 +67,7 @@ test("rows combine interactive/link buttons with literal URLs and native emoji o
             >
                 Open
             </Button>
+            <Button skuId="987654321098765432" disabled />
         </ActionRow>,
     );
     assert.deepEqual(rows, [
@@ -86,6 +87,12 @@ test("rows combine interactive/link buttons with literal URLs and native emoji o
                     disabled: false,
                     emoji: { id: "123456789012345678", animated: true },
                     label: "Open",
+                },
+                {
+                    type: ComponentType.Button,
+                    style: ButtonStyle.Premium,
+                    sku_id: "987654321098765432",
+                    disabled: true,
                 },
             ],
         },
@@ -252,6 +259,11 @@ for (const [name, view] of [
 for (const props of [
     { url: "https://example.com", customId: "a" },
     { url: "https://example.com", style: "primary" },
+    { url: "https://example.com", skuId: "123456789012345678" },
+    { skuId: "123456789012345678", customId: "a" },
+    { skuId: "123456789012345678", style: "primary" },
+    { skuId: "123456789012345678", emoji: { name: "💎" } },
+    { skuId: 123 },
     { customId: "a" },
     { style: "primary" },
     { customId: "a", style: 6 },
@@ -272,9 +284,50 @@ for (const props of [
     });
 }
 
-test("standalone rendering rejects link buttons", () => {
+test("premium buttons reject labels and non-string or invalid SKU IDs", () => {
+    assert.throws(
+        () =>
+            renderComponents(
+                <ActionRow>
+                    {jsx(Button, {
+                        skuId: "123456789012345678",
+                        children: "Buy",
+                    })}
+                </ActionRow>,
+            ),
+        /cannot have a label/,
+    );
+    assert.throws(
+        () =>
+            renderComponents(
+                <ActionRow>{jsx(Button, { skuId: 123 })}</ActionRow>,
+            ),
+        /string skuId/,
+    );
+    assert.throws(
+        () =>
+            renderComponents(
+                <ActionRow>
+                    <Button skuId="not-a-snowflake" />
+                </ActionRow>,
+            ),
+        error => {
+            assert.ok(error instanceof JSXRenderError);
+            assert.ok(error.cause instanceof Error);
+            assert.match(error.path, /components\[0\]/);
+
+            return true;
+        },
+    );
+});
+
+test("standalone rendering rejects link and premium buttons", () => {
     assert.throws(
         () => renderButton(<Button url="https://example.com">Open</Button>),
+        /only interactive/,
+    );
+    assert.throws(
+        () => renderButton(<Button skuId="123456789012345678" />),
         /only interactive/,
     );
 });

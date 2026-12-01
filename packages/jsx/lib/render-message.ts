@@ -77,7 +77,10 @@ const misplaced = (node: Node, allowed: string) => {
         case "ChannelSelect":
             return `A ${node.name} must be inside an ActionRow.`;
         case "Modal.FileUpload":
-            return "A Modal.FileUpload can only appear in a modal Label.";
+        case "Modal.RadioGroup":
+        case "Modal.CheckboxGroup":
+        case "Modal.Checkbox":
+            return `A ${node.name} can only appear in a modal Label.`;
         case "Container":
             return "A Container can only appear at the top level, not inside another Container.";
         default:

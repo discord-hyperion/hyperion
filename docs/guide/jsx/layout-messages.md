@@ -41,14 +41,14 @@ Send the result directly with `await ctx.reply(message)` in a Hyperion handler (
 
 ## Components
 
-| Component      | Props                                                                       | Placement and children                                                                               |
-| -------------- | --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `Container`    | Optional `accent`, `spoiler`                                                | Top-level only (cannot nest inside another `Container`); groups child blocks inside an accented box. |
-| `TextDisplay`  | —                                                                           | Rich Markdown text using the same [formatting components as embeds](embeds.md#formatting-text).      |
-| `Section`      | Required `accessory` (`Thumbnail` or interactive/link `Button`)             | Pairs 1–3 `TextDisplay` children with a side accessory.                                              |
-| `MediaGallery` | —                                                                           | Displays 1–10 images or videos via `MediaGallery.Item` children.                                     |
-| `Separator`    | Optional `divider` (`false` hides line), `spacing` (`"small"` or `"large"`) | Inserts vertical space and an optional divider between blocks.                                       |
-| `ActionRow`    | —                                                                           | Holds buttons or a select menu, at the top level or inside a `Container`.                            |
+| Component      | Props                                                                        | Placement and children                                                                               |
+| -------------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `Container`    | Optional `accent`, `spoiler`                                                 | Top-level only (cannot nest inside another `Container`); groups child blocks inside an accented box. |
+| `TextDisplay`  | —                                                                            | Rich Markdown text using the same [formatting components as embeds](embeds.md#formatting-text).      |
+| `Section`      | Required `accessory` (`Thumbnail` or interactive, link, or premium `Button`) | Pairs 1–3 `TextDisplay` children with a side accessory.                                              |
+| `MediaGallery` | —                                                                            | Displays 1–10 images or videos via `MediaGallery.Item` children.                                     |
+| `Separator`    | Optional `divider` (`false` hides line), `spacing` (`"small"` or `"large"`)  | Inserts vertical space and an optional divider between blocks.                                       |
+| `ActionRow`    | —                                                                            | Holds buttons or a select menu, at the top level or inside a `Container`.                            |
 
 Placing a component in an invalid parent (such as a `Thumbnail` outside a `Section`) or rendering an empty layout message throws `JSXRenderError`. Discord's `File` layout component is not implemented yet.
 

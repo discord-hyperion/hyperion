@@ -2,6 +2,7 @@ import {
     type APIActionRowComponent,
     type APIButtonComponent,
     type APIButtonComponentWithCustomId,
+    type APIButtonComponentWithSKUId,
     type APIButtonComponentWithURL,
     type APIComponentInMessageActionRow,
     type APIMessageComponentEmoji,
@@ -50,11 +51,57 @@ export const buildButton = (
     requireCustomId: boolean,
 ): APIButtonComponent => {
     const link = node.props.url !== undefined;
+    const premium = node.props.skuId !== undefined;
 
-    if (link && ("customId" in node.props || "style" in node.props)) {
+    if (premium) {
+        if (
+            "url" in node.props ||
+            "customId" in node.props ||
+            "style" in node.props ||
+            "emoji" in node.props
+        ) {
+            throw new JSXRenderError(
+                node.path,
+                "Premium buttons cannot specify url, customId, style, or emoji.",
+            );
+        }
+
+        if (
+            expand(node.props.children, `${node.path}.label`, node.depth)
+                .length > 0
+        ) {
+            throw new JSXRenderError(
+                node.path,
+                "Premium buttons cannot have a label.",
+            );
+        }
+
+        if (typeof node.props.skuId !== "string") {
+            throw new JSXRenderError(
+                node.path,
+                "Premium buttons require an explicit string skuId.",
+            );
+        }
+
+        return {
+            type: ComponentType.Button,
+            style: ButtonStyle.Premium,
+            sku_id: node.props.skuId,
+            ...(node.props.disabled === undefined
+                ? {}
+                : { disabled: node.props.disabled as boolean }),
+        } satisfies APIButtonComponentWithSKUId;
+    }
+
+    if (
+        link &&
+        ("customId" in node.props ||
+            "style" in node.props ||
+            "skuId" in node.props)
+    ) {
         throw new JSXRenderError(
             node.path,
-            "Link buttons cannot specify customId or style.",
+            "Link buttons cannot specify customId, style, or skuId.",
         );
     }
 
@@ -138,10 +185,13 @@ export const renderButton = (view: Child): APIButtonComponentWithCustomId => {
 
     const button = buildButton(buttonNode(roots[0], "Button"), false);
 
-    if (button.style === ButtonStyle.Link) {
+    if (
+        button.style === ButtonStyle.Link ||
+        button.style === ButtonStyle.Premium
+    ) {
         throw new JSXRenderError(
             "Button",
-            "renderButton accepts only interactive buttons; render link buttons inside action rows.",
+            "renderButton accepts only interactive buttons; render link and premium buttons inside action rows or sections.",
         );
     }
 
@@ -172,6 +222,13 @@ export const declareId = (ids: DeclaredIds, id: string, path: string) => {
     ids.push({ id, path });
 };
 
+const modalOnlyControls = new Set([
+    "Modal.FileUpload",
+    "Modal.RadioGroup",
+    "Modal.CheckboxGroup",
+    "Modal.Checkbox",
+]);
+
 /** Build one explicit action row; IDs must stay unique across the whole render. */
 export const buildRow = (
     root: Node,
@@ -184,10 +241,10 @@ export const buildRow = (
     for (const [childIndex, child] of children.entries()) {
         const childPath = `${path}.children[${childIndex}]`;
 
-        if (typeof child === "object" && child.name === "Modal.FileUpload") {
+        if (typeof child === "object" && modalOnlyControls.has(child.name)) {
             throw new JSXRenderError(
                 childPath,
-                "A Modal.FileUpload can only appear in a modal Label.",
+                `A ${child.name} can only appear in a modal Label.`,
             );
         }
 

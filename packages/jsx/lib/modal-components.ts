@@ -3,6 +3,16 @@ import { type Child, primitive } from "./runtime.ts";
 
 type Children = { children?: Child };
 
+type ChoiceOptionProps = {
+    label: string;
+    value: string;
+    description?: string | undefined;
+    default?: boolean | undefined;
+    children?: never;
+};
+
+const choiceOptionProps = ["label", "value", "description", "default"] as const;
+
 export const Modal = Object.assign(
     primitive<Children & { customId?: string | undefined; title: string }>(
         "Modal",
@@ -44,5 +54,46 @@ export const Modal = Object.assign(
             "required",
             "fileTypes",
         ]),
+        RadioGroup: Object.assign(
+            primitive<
+                Children & {
+                    customId: string;
+                    required?: boolean | undefined;
+                }
+            >("Modal.RadioGroup", ["children", "customId", "required"]),
+            {
+                Option: primitive<ChoiceOptionProps>(
+                    "Modal.RadioGroup.Option",
+                    choiceOptionProps,
+                ),
+            },
+        ),
+        CheckboxGroup: Object.assign(
+            primitive<
+                Children & {
+                    customId: string;
+                    minValues?: number | undefined;
+                    maxValues?: number | undefined;
+                    required?: boolean | undefined;
+                }
+            >("Modal.CheckboxGroup", [
+                "children",
+                "customId",
+                "minValues",
+                "maxValues",
+                "required",
+            ]),
+            {
+                Option: primitive<ChoiceOptionProps>(
+                    "Modal.CheckboxGroup.Option",
+                    choiceOptionProps,
+                ),
+            },
+        ),
+        Checkbox: primitive<{
+            customId: string;
+            default?: boolean | undefined;
+            children?: never;
+        }>("Modal.Checkbox", ["customId", "default"]),
     },
 );

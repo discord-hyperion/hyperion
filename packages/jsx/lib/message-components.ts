@@ -11,11 +11,7 @@ type InteractiveButtonStyle =
     | ButtonStyle.Success
     | ButtonStyle.Danger;
 
-type ButtonProps = {
-    children?: Child;
-    emoji?: APIMessageComponentEmoji;
-    disabled?: boolean | undefined;
-} & (
+type ButtonProps =
     | {
           customId?: string | undefined;
           style:
@@ -24,10 +20,30 @@ type ButtonProps = {
               | "success"
               | "danger"
               | InteractiveButtonStyle;
+          children?: Child;
+          emoji?: APIMessageComponentEmoji;
+          disabled?: boolean | undefined;
           url?: never;
+          skuId?: never;
       }
-    | { url: string; customId?: never; style?: never }
-);
+    | {
+          url: string;
+          children?: Child;
+          emoji?: APIMessageComponentEmoji;
+          disabled?: boolean | undefined;
+          customId?: never;
+          style?: never;
+          skuId?: never;
+      }
+    | {
+          skuId: string;
+          disabled?: boolean | undefined;
+          customId?: never;
+          style?: never;
+          url?: never;
+          emoji?: never;
+          children?: never;
+      };
 
 export const ActionRow = primitive<{ children?: Child }>("ActionRow", [
     "children",
@@ -37,6 +53,7 @@ export const Button = primitive<ButtonProps>("Button", [
     "customId",
     "style",
     "url",
+    "skuId",
     "emoji",
     "disabled",
 ]);

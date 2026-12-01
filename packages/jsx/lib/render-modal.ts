@@ -1,9 +1,14 @@
 import {
+    type APICheckboxComponent,
+    type APICheckboxGroupComponent,
+    type APICheckboxGroupOption,
     type APIComponentInLabel,
     type APIFileUploadComponent,
     type APILabelComponent,
     type APIModalInteractionResponseCallbackComponent,
     type APIModalInteractionResponseCallbackData,
+    type APIRadioGroupComponent,
+    type APIRadioGroupOption,
     type APITextInputComponent,
     ComponentType,
     type FileUploadType,
@@ -92,7 +97,116 @@ const renderFileUpload = (node: Node, path: string) => {
     return { upload, customId };
 };
 
-const modalControls = "a Modal.TextInput, select menu, or Modal.FileUpload";
+const buildChoiceOptions = (
+    node: Node,
+    path: string,
+    optionName: "Modal.RadioGroup.Option" | "Modal.CheckboxGroup.Option",
+): (APIRadioGroupOption & APICheckboxGroupOption)[] => {
+    const values: { value: string; path: string }[] = [];
+    const options: (APIRadioGroupOption & APICheckboxGroupOption)[] = [];
+    const children = expand(node.props.children, `${path}.options`, node.depth);
+
+    for (const [index, option] of children.entries()) {
+        const optionPath = `${path}.options[${index}]`;
+
+        if (typeof option !== "object" || option.name !== optionName) {
+            throw new JSXRenderError(optionPath, `Expected a ${optionName}.`);
+        }
+
+        const label = plain(option, "label", optionPath);
+        const value = plain(option, "value", optionPath);
+        const duplicate = values.find(entry => entry.value === value);
+
+        if (duplicate) {
+            throw new JSXRenderError(
+                optionPath,
+                `Duplicate option value; first declared at ${duplicate.path}.`,
+            );
+        }
+
+        values.push({ value, path: optionPath });
+
+        const built: APIRadioGroupOption & APICheckboxGroupOption = {
+            label,
+            value,
+        };
+
+        if (option.props.description !== undefined) {
+            built.description = plain(option, "description", optionPath);
+        }
+
+        if (option.props.default !== undefined) {
+            built.default = option.props.default as boolean;
+        }
+
+        options.push(built);
+    }
+
+    return options;
+};
+
+const renderRadioGroup = (node: Node, path: string) => {
+    const customId = plain(node, "customId", path);
+    const group: APIRadioGroupComponent = {
+        type: ComponentType.RadioGroup,
+        custom_id: customId,
+        options: buildChoiceOptions(node, path, "Modal.RadioGroup.Option"),
+    };
+
+    if (node.props.required !== undefined) {
+        group.required = node.props.required as boolean;
+    }
+
+    return { group, customId };
+};
+
+const renderCheckboxGroup = (node: Node, path: string) => {
+    const customId = plain(node, "customId", path);
+    const group: APICheckboxGroupComponent = {
+        type: ComponentType.CheckboxGroup,
+        custom_id: customId,
+        options: buildChoiceOptions(node, path, "Modal.CheckboxGroup.Option"),
+    };
+
+    if (node.props.minValues !== undefined) {
+        group.min_values = node.props.minValues as number;
+    }
+
+    if (node.props.maxValues !== undefined) {
+        group.max_values = node.props.maxValues as number;
+    }
+
+    if (node.props.required !== undefined) {
+        group.required = node.props.required as boolean;
+    }
+
+    return { group, customId };
+};
+
+const renderCheckbox = (node: Node, path: string) => {
+    const customId = plain(node, "customId", path);
+    const checkbox: APICheckboxComponent = {
+        type: ComponentType.Checkbox,
+        custom_id: customId,
+    };
+
+    if (node.props.default !== undefined) {
+        checkbox.default = node.props.default as boolean;
+    }
+
+    return { checkbox, customId };
+};
+
+const modalControlNames = new Set([
+    "Modal.TextInput",
+    "Modal.FileUpload",
+    "Modal.RadioGroup",
+    "Modal.CheckboxGroup",
+    "Modal.Checkbox",
+]);
+
+const modalControls =
+    "a Modal.TextInput, select menu, Modal.FileUpload, Modal.RadioGroup, Modal.CheckboxGroup, or Modal.Checkbox";
 
 /** Build one modal control for its label, returning the control and its custom ID. */
 const buildControl = (
@@ -113,6 +227,24 @@ const buildControl = (
             const { upload, customId } = renderFileUpload(control, location);
 
             return { component: upload, customId, location };
+        }
+
+        case "Modal.RadioGroup": {
+            const { group, customId } = renderRadioGroup(control, location);
+
+            return { component: group, customId, location };
+        }
+
+        case "Modal.CheckboxGroup": {
+            const { group, customId } = renderCheckboxGroup(control, location);
+
+            return { component: group, customId, location };
+        }
+
+        case "Modal.Checkbox": {
+            const { checkbox, customId } = renderCheckbox(control, location);
+
+            return { component: checkbox, customId, location };
         }
 
         case "StringSelect": {
@@ -194,8 +326,7 @@ export const renderModal = (
             controls.length !== 1 ||
             !control ||
             typeof control !== "object" ||
-            (control.name !== "Modal.TextInput" &&
-                control.name !== "Modal.FileUpload" &&
+            (!modalControlNames.has(control.name) &&
                 !selectNames.has(control.name))
         ) {
             throw new JSXRenderError(

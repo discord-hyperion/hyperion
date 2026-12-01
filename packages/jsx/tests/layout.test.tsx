@@ -315,7 +315,7 @@ test("custom IDs stay unique across rows and section accessories", () => {
     );
 });
 
-test("section button accessories require customId", () => {
+test("section button accessories require customId, while premium buttons work without one", () => {
     rejects(
         <Section accessory={<Button style="primary">A</Button>}>
             {text()}
@@ -323,6 +323,21 @@ test("section button accessories require customId", () => {
         "components[0].Section.accessory.Button",
         /explicit customId/,
     );
+    const [section] = components(
+        <Section accessory={<Button skuId="123456789012345678" />}>
+            {text("Upgrade")}
+        </Section>,
+    );
+
+    assert.deepEqual(section, {
+        type: ComponentType.Section,
+        components: [{ type: ComponentType.TextDisplay, content: "Upgrade" }],
+        accessory: {
+            type: ComponentType.Button,
+            style: ButtonStyle.Premium,
+            sku_id: "123456789012345678",
+        },
+    });
 });
 
 test("validation failures keep their location and cause", () => {

@@ -10,10 +10,6 @@ implemented item links a guide page.
 ## Planned
 
 - [ ] More JSX components.
-  - Premium buttons.
-  - Radio groups, checkbox groups, and checkboxes for modals (blocked: the pinned
-    `@discordjs/builders` has no builders for them yet). Core modal input already
-    extracts them.
   - The layout-message `File` component, after attachment handling is designed.
 - [ ] Integrated development workflow for generated types (deferred).
   - Generate declarations during setup and before development starts.
@@ -58,8 +54,9 @@ implemented item links a guide page.
   hook. See [responding and deferring](guide/how-hyperion-works.md#responding-and-automatic-deferring).
 - Filesystem event handlers. See [events](guide/events.md).
 - Logging. See [logging](guide/logging.md).
-- `@hyperion-js/jsx`: embeds, text, buttons, all five select menus, modals with
-  selects and file uploads, and layout messages. See [JSX](guide/jsx.md),
+- `@hyperion-js/jsx`: embeds, text, interactive/link/premium buttons, all five
+  select menus, modals with selects, file uploads, radio groups, checkbox
+  groups, and checkboxes, and layout messages. See [JSX](guide/jsx.md),
   [embeds](guide/jsx/embeds.md),
   [message components](guide/jsx/message-components.md),
   [modals](guide/jsx/modals.md), and

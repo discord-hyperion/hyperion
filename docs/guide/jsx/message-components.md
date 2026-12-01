@@ -11,11 +11,12 @@ const components = renderComponents(
             Refresh
         </Button>
         <Button url="https://example.com/profile">Open profile</Button>
+        <Button skuId="123456789012345678" />
     </ActionRow>,
 );
 ```
 
-Send the rendered array with `interaction.reply({ components })`. Interactive buttons require `customId` and a `style` of `primary`, `secondary`, `success`, or `danger`; link buttons take `url` instead. `<Button>` takes its label as plain-text children (there is no `label` prop; omit children for an emoji-only button) and accepts optional `emoji` (a native Discord emoji object) and `disabled` props.
+Send the rendered array with `interaction.reply({ components })`. Interactive buttons require `customId` and a `style` of `primary`, `secondary`, `success`, or `danger`; link buttons take `url` instead; premium buttons take a purchasable `skuId` snowflake and accept only optional `disabled` (no children, `emoji`, `style`, `url`, or `customId`). Interactive and link buttons take their label as plain-text children (there is no `label` prop; omit children for an emoji-only button) and accept optional `emoji` (a native Discord emoji object) and `disabled` props.
 
 `renderComponents()` requires explicit `<ActionRow>` wrappers—it never auto-packs bare buttons. Passing an empty view returns `[]`, which is useful for clearing components on `update()`, and `renderComponents()` does not enforce Discord's five-row message cap.
 
@@ -77,7 +78,7 @@ These same select components also work inside [JSX modals](modals.md).
 
 ## Single-control renderers
 
-When you need a single Discord API component—for manual action-row composition or a `@hyperion-js/core` handler template—use `renderButton()`, `renderStringSelect()`, `renderUserSelect()`, `renderRoleSelect()`, `renderMentionableSelect()`, or `renderChannelSelect()`. `renderButton()` accepts interactive buttons only, not link buttons. Standalone renderers allow omitting `customId` when creating a `params` template for `@hyperion-js/core`; `<ActionRow>` and `renderMessage()` still require `customId`.
+When you need a single Discord API component—for manual action-row composition or a `@hyperion-js/core` handler template—use `renderButton()`, `renderStringSelect()`, `renderUserSelect()`, `renderRoleSelect()`, `renderMentionableSelect()`, or `renderChannelSelect()`. `renderButton()` accepts interactive buttons only, not link or premium buttons. Standalone renderers allow omitting `customId` when creating a `params` template for `@hyperion-js/core`; `<ActionRow>` and `renderMessage()` still require `customId`.
 
 ## Rules and limits
 

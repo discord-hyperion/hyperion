@@ -44,10 +44,24 @@ const modal = renderModal(
         <Modal.Label text="Name">
             <Modal.TextInput customId="name" />
         </Modal.Label>
+        <Modal.Label text="Priority">
+            <Modal.RadioGroup customId="priority">
+                <Modal.RadioGroup.Option label="Low" value="low" default />
+                <Modal.RadioGroup.Option label="High" value="high" />
+            </Modal.RadioGroup>
+        </Modal.Label>
+        <Modal.Label text="Tags">
+            <Modal.CheckboxGroup customId="tags" minValues={0} maxValues={2}>
+                <Modal.CheckboxGroup.Option label="Bug" value="bug" />
+            </Modal.CheckboxGroup>
+        </Modal.Label>
+        <Modal.Label text="Notify">
+            <Modal.Checkbox customId="notify" default />
+        </Modal.Label>
     </Modal>,
 );
 
-if (modal.custom_id !== "standalone.modal") {
+if (modal.custom_id !== "standalone.modal" || modal.components.length !== 5) {
     throw new Error("Unexpected modal output.");
 }
 
@@ -92,6 +106,7 @@ const rows = renderComponents(
             emoji={{ name: "🔄" }}
         />
         <Button url="https://example.com">Open</Button>
+        <Button skuId="123456789012345678" />
     </ActionRow>,
 );
 
@@ -109,7 +124,11 @@ const invalidButtonTypes = () => {
     };
     // @ts-expect-error Link/custom-ID variants cannot be combined.
     conflicting satisfies Parameters<typeof Button>[0];
-    void [missingStyle, conflicting];
+    // @ts-expect-error Premium buttons cannot carry labels.
+    const labeledPremium = <Button skuId="123456789012345678">Buy</Button>;
+    // @ts-expect-error Checkboxes do not accept children.
+    const checkboxChild = <Modal.Checkbox customId="c">Label</Modal.Checkbox>;
+    void [missingStyle, conflicting, labeledPremium, checkboxChild];
 };
 void invalidButtonTypes;
 

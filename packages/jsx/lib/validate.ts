@@ -2,6 +2,8 @@ import {
     type APIActionRowComponent,
     type APIButtonComponent,
     type APIChannelSelectComponent,
+    type APICheckboxComponent,
+    type APICheckboxGroupComponent,
     type APIComponentInMessageActionRow,
     type APIContainerComponent,
     type APIEmbed,
@@ -10,6 +12,7 @@ import {
     type APIMessageComponentEmoji,
     type APIMessageTopLevelComponent,
     type APIModalInteractionResponseCallbackData,
+    type APIRadioGroupComponent,
     type APISectionComponent,
     type APISelectMenuComponent,
     type APISelectMenuOption,
@@ -518,6 +521,113 @@ export const validateFileUpload = (upload: APIFileUploadComponent) => {
     }
 };
 
+export const validateRadioGroup = (group: APIRadioGroupComponent) => {
+    assertString(group.custom_id, "Radio group custom_id", 1, 100);
+
+    if (group.required !== undefined) {
+        assertBoolean(group.required, "Radio group required");
+    }
+
+    if (group.options.length < 2 || group.options.length > 10) {
+        throw new RangeError("Radio groups require between 2 and 10 options.");
+    }
+
+    let defaults = 0;
+
+    for (const option of group.options) {
+        assertString(option.label, "Radio option label", 1, 100);
+        assertString(option.value, "Radio option value", 1, 100);
+
+        if (option.description !== undefined) {
+            assertString(
+                option.description,
+                "Radio option description",
+                1,
+                100,
+            );
+        }
+
+        if (option.default !== undefined) {
+            assertBoolean(option.default, "Radio option default");
+
+            if (option.default) {
+                defaults++;
+            }
+        }
+    }
+
+    if (defaults > 1) {
+        throw new RangeError("Radio groups allow at most one default option.");
+    }
+};
+
+export const validateCheckboxGroup = (group: APICheckboxGroupComponent) => {
+    assertString(group.custom_id, "Checkbox group custom_id", 1, 100);
+
+    if (group.required !== undefined) {
+        assertBoolean(group.required, "Checkbox group required");
+    }
+
+    if (group.options.length < 1 || group.options.length > 10) {
+        throw new RangeError(
+            "Checkbox groups require between 1 and 10 options.",
+        );
+    }
+
+    if (group.min_values !== undefined) {
+        assertInteger(group.min_values, "Checkbox group min_values", 0, 10);
+    }
+
+    if (group.max_values !== undefined) {
+        assertInteger(group.max_values, "Checkbox group max_values", 1, 10);
+    }
+
+    if (
+        group.min_values !== undefined &&
+        group.max_values !== undefined &&
+        group.min_values > group.max_values
+    ) {
+        throw new RangeError(
+            "Checkbox group min_values must not exceed max_values.",
+        );
+    }
+
+    if (
+        group.min_values !== undefined &&
+        group.min_values > group.options.length
+    ) {
+        throw new RangeError(
+            "Checkbox group min_values must not exceed the number of options.",
+        );
+    }
+
+    for (const option of group.options) {
+        assertString(option.label, "Checkbox option label", 1, 100);
+        assertString(option.value, "Checkbox option value", 1, 100);
+
+        if (option.description !== undefined) {
+            assertString(
+                option.description,
+                "Checkbox option description",
+                1,
+                100,
+            );
+        }
+
+        if (option.default !== undefined) {
+            assertBoolean(option.default, "Checkbox option default");
+        }
+    }
+};
+
+export const validateCheckbox = (checkbox: APICheckboxComponent) => {
+    assertString(checkbox.custom_id, "Checkbox custom_id", 1, 100);
+
+    if (checkbox.default !== undefined) {
+        assertBoolean(checkbox.default, "Checkbox default");
+    }
+};
+
 export const validateTextDisplay = (display: APITextDisplayComponent) => {
     assertString(display.content, "Text display content", 1, 4_000);
 };
@@ -566,6 +676,15 @@ export const validateModal = (
                 break;
             case ComponentType.FileUpload:
                 validateFileUpload(control);
+                break;
+            case ComponentType.RadioGroup:
+                validateRadioGroup(control);
+                break;
+            case ComponentType.CheckboxGroup:
+                validateCheckboxGroup(control);
+                break;
+            case ComponentType.Checkbox:
+                validateCheckbox(control);
                 break;
             case ComponentType.StringSelect:
             case ComponentType.UserSelect:
