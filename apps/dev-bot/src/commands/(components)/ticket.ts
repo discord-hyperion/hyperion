@@ -25,6 +25,7 @@ export default defineCommand({
                 .setRequired(true)
                 .setMaxLength(100),
         ),
+    ephemeral: false,
     guards: [ticketsInServer],
     run: async ctx => {
         const subject = ctx.interaction.options.getString("subject", true);
@@ -34,7 +35,7 @@ export default defineCommand({
             owner: ctx.interaction.user.id,
         };
 
-        await ctx.interaction.reply({
+        await ctx.reply({
             content: `Ticket ${ticket.ticketId}: ${subject}`,
             allowedMentions: { parse: [] },
             components: [

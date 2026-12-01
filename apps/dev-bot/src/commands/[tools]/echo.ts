@@ -1,6 +1,5 @@
 import { ChatInputCommandSubcommandBuilder } from "@discordjs/builders";
 import { defineSubcommand } from "@hyperion-js/core";
-import { MessageFlags } from "discord.js";
 
 export default defineSubcommand({
     builder: new ChatInputCommandSubcommandBuilder()
@@ -30,9 +29,8 @@ export default defineSubcommand({
         );
     },
     run: async ctx => {
-        await ctx.interaction.reply({
+        await ctx.reply({
             content: ctx.interaction.options.getString("text", true),
-            flags: MessageFlags.Ephemeral,
             allowedMentions: { parse: [] },
         });
     },

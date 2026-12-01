@@ -1,6 +1,5 @@
 import { UserContextCommandBuilder } from "@discordjs/builders";
 import { defineCommand, ownerOnly } from "@hyperion-js/core";
-import { MessageFlags } from "discord.js";
 
 export default defineCommand({
     builder: new UserContextCommandBuilder().setName("Inspect"),
@@ -8,9 +7,8 @@ export default defineCommand({
     run: async ctx => {
         const user = ctx.interaction.targetUser;
 
-        await ctx.interaction.reply({
+        await ctx.reply({
             content: `User: ${user.username} (${user.id}).`,
-            flags: MessageFlags.Ephemeral,
             allowedMentions: { parse: [] },
         });
     },

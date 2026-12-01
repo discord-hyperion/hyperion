@@ -4,7 +4,7 @@ import {
     TextInputBuilder,
 } from "@discordjs/builders";
 import { defineModal } from "@hyperion-js/core";
-import { MessageFlags, TextInputStyle } from "discord.js";
+import { TextInputStyle } from "discord.js";
 
 export default defineModal({
     builder: new ModalBuilder()
@@ -25,9 +25,8 @@ export default defineModal({
         const message =
             ctx.interaction.components.getTextInputValue("feedback.message");
 
-        await ctx.interaction.reply({
+        await ctx.reply({
             content: `Received ${message.length} characters of feedback. This demo does not store submissions.`,
-            flags: MessageFlags.Ephemeral,
             allowedMentions: { parse: [] },
         });
     },

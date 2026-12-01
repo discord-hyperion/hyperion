@@ -1,6 +1,5 @@
 import { ChatInputCommandBuilder } from "@discordjs/builders";
 import { defineCommand } from "@hyperion-js/core";
-import { MessageFlags } from "discord.js";
 
 const topics = [
     {
@@ -72,11 +71,10 @@ export default defineCommand({
         const query = ctx.interaction.options.getString("query", true);
         const topic = topics.find(topic => topic.value === query);
 
-        await ctx.interaction.reply({
+        await ctx.reply({
             content: topic
                 ? `${topic.name}: ${topic.description}`
                 : "That topic is not available. Choose a suggested topic.",
-            flags: MessageFlags.Ephemeral,
             allowedMentions: { parse: [] },
         });
     },

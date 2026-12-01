@@ -14,6 +14,7 @@ export default defineSubcommand({
                 .setName("disabled")
                 .setDescription("Disable the demo button."),
         ),
+    ephemeral: false,
     run: async ctx => {
         const disabled =
             ctx.interaction.options.getBoolean("disabled") ?? false;
@@ -21,6 +22,6 @@ export default defineSubcommand({
             <JsxControls disabled={disabled} />,
         );
 
-        await ctx.interaction.reply({ content: "JSX button demo", components });
+        await ctx.reply({ content: "JSX button demo", components });
     },
 });

@@ -75,6 +75,7 @@ test("development feedback command opens the modal and its filesystem handler pr
             "Received 5 characters of feedback. This demo does not store submissions.",
         flags: MessageFlags.Ephemeral,
         allowedMentions: { parse: [] },
+        withResponse: true,
     });
     assert.deepEqual(modal.builder?.toJSON(false), template);
 });

@@ -19,6 +19,7 @@ export default defineSubcommand({
         .addBooleanOptions(option =>
             option.setName("disabled").setDescription("Disable the menu."),
         ),
+    ephemeral: false,
     run: async ctx => {
         const current = ctx.interaction.options.getString("priority") ?? "low";
         const disabled =
@@ -29,7 +30,7 @@ export default defineSubcommand({
             </ActionRow>,
         );
 
-        await ctx.interaction.reply({
+        await ctx.reply({
             content: "JSX string-select demo",
             components,
         });

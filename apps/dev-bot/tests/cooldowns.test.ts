@@ -43,32 +43,41 @@ const setup = async (t: TestContext) => {
 
 test("/cooldown guard rejects a second run within 10 seconds", async t => {
     const { run, tick } = await setup(t);
-    const done =
-        "Done. Run it again within 10 seconds and the guard stops you.";
+    // Public: no Ephemeral flag.
+    const done = {
+        content:
+            "Done. Run it again within 10 seconds and the guard stops you.",
+        withResponse: true,
+    };
 
-    assert.equal(await run("guard", "guard-user"), done);
+    assert.deepEqual(await run("guard", "guard-user"), done);
     assert.deepEqual(await run("guard", "guard-user"), {
         content: "Please wait before using this interaction again.",
         flags: MessageFlags.Ephemeral,
     });
-    assert.equal(await run("guard", "someone-else"), done);
+    assert.deepEqual(await run("guard", "someone-else"), done);
     tick(10_000);
 
-    assert.equal(await run("guard", "guard-user"), done);
+    assert.deepEqual(await run("guard", "guard-user"), done);
 });
 
 test("/cooldown sqlite stores the cooldown and says when it ends", async t => {
     const { run, tick } = await setup(t);
-    const done = "Done. Run it again within 10 seconds and SQLite remembers.";
+    // Public: no Ephemeral flag.
+    const done = {
+        content: "Done. Run it again within 10 seconds and SQLite remembers.",
+        withResponse: true,
+    };
 
-    assert.equal(await run("sqlite", "sqlite-user"), done);
+    assert.deepEqual(await run("sqlite", "sqlite-user"), done);
     tick(4_000);
 
     assert.deepEqual(await run("sqlite", "sqlite-user"), {
         content: "Slow down! Try again <t:1010:R>.",
         flags: MessageFlags.Ephemeral,
+        withResponse: true,
     });
     tick(6_000);
 
-    assert.equal(await run("sqlite", "sqlite-user"), done);
+    assert.deepEqual(await run("sqlite", "sqlite-user"), done);
 });

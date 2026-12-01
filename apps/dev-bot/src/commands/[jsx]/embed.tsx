@@ -13,6 +13,7 @@ export default defineSubcommand({
     builder: new ChatInputCommandSubcommandBuilder()
         .setName("embed")
         .setDescription("Show an embed authored with Hyperion JSX."),
+    ephemeral: false,
     run: async ctx => {
         const embed = renderEmbed(
             <Embed color={0x57f287}>
@@ -34,7 +35,7 @@ export default defineSubcommand({
             </Embed>,
         );
 
-        await ctx.interaction.reply({
+        await ctx.reply({
             embeds: [embed],
             allowedMentions: { parse: [] },
         });

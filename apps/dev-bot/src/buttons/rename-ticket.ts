@@ -1,5 +1,4 @@
 import { defineButton, defineParams, paramOwner } from "@hyperion-js/core";
-import { MessageFlags } from "discord.js";
 import { renameTicketForm } from "../modals/rename-ticket.ts";
 import { ticketSchema } from "./close-ticket.ts";
 
@@ -17,10 +16,7 @@ export default defineButton({
         const [issues, params] = ctx.params;
 
         if (issues) {
-            await ctx.interaction.reply({
-                content: "This ticket button is out of date.",
-                flags: MessageFlags.Ephemeral,
-            });
+            await ctx.reply("This ticket button is out of date.");
 
             return;
         }
