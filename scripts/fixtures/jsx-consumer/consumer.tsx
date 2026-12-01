@@ -1,4 +1,3 @@
-import type { EmbedBuilder, ModalBuilder } from "@discordjs/builders";
 import {
     ActionRow,
     Bold,
@@ -31,13 +30,13 @@ const View: Component<{ name: string }> = ({ name }) => (
         <Embed.Field name={<Bold>Status</Bold>}>Ready</Embed.Field>
     </Embed>
 );
-const embed: EmbedBuilder = renderEmbed(<View name="Standalone TSX" />);
+const embed = renderEmbed(<View name="Standalone TSX" />);
 
-if (embed.toJSON().title !== "Standalone TSX") {
+if (embed.title !== "Standalone TSX") {
     throw new Error("Unexpected JSX output.");
 }
 
-const modal: ModalBuilder = renderModal(
+const modal = renderModal(
     <Modal customId="standalone.modal" title="Standalone modal">
         <Modal.TextDisplay>
             <Bold>Instructions</Bold>
@@ -45,11 +44,37 @@ const modal: ModalBuilder = renderModal(
         <Modal.Label text="Name">
             <Modal.TextInput customId="name" />
         </Modal.Label>
+        <Modal.Label text="Priority">
+            <Modal.RadioGroup customId="priority">
+                <Modal.RadioGroup.Option label="Low" value="low" default />
+                <Modal.RadioGroup.Option label="High" value="high" />
+            </Modal.RadioGroup>
+        </Modal.Label>
+        <Modal.Label text="Tags">
+            <Modal.CheckboxGroup customId="tags" minValues={0} maxValues={2}>
+                <Modal.CheckboxGroup.Option label="Bug" value="bug" />
+            </Modal.CheckboxGroup>
+        </Modal.Label>
+        <Modal.Label text="Notify">
+            <Modal.Checkbox customId="notify" default />
+        </Modal.Label>
     </Modal>,
 );
 
-if (modal.toJSON().custom_id !== "standalone.modal") {
+if (modal.custom_id !== "standalone.modal" || modal.components.length !== 5) {
     throw new Error("Unexpected modal output.");
+}
+
+const templateModal = renderModal(
+    <Modal title="Params modal">
+        <Modal.Label text="Name">
+            <Modal.TextInput customId="name" />
+        </Modal.Label>
+    </Modal>,
+);
+
+if ("custom_id" in templateModal) {
+    throw new Error("Expected template modal to omit custom_id.");
 }
 
 const negativeTypes = () => {
@@ -68,13 +93,12 @@ const negativeTypes = () => {
 };
 void negativeTypes;
 
-const interactiveButton: import("@discordjs/builders").CustomIdButtonBuilder =
-    renderButton(
-        <Button customId="standalone.refresh" style="primary">
-            Refresh
-        </Button>,
-    );
-const rows: import("@discordjs/builders").ActionRowBuilder[] = renderComponents(
+const interactiveButton = renderButton(
+    <Button customId="standalone.refresh" style="primary">
+        Refresh
+    </Button>,
+);
+const rows = renderComponents(
     <ActionRow>
         <Button
             customId="standalone.refresh"
@@ -82,13 +106,11 @@ const rows: import("@discordjs/builders").ActionRowBuilder[] = renderComponents(
             emoji={{ name: "🔄" }}
         />
         <Button url="https://example.com">Open</Button>
+        <Button skuId="123456789012345678" />
     </ActionRow>,
 );
 
-if (
-    interactiveButton.toJSON().custom_id !== "standalone.refresh" ||
-    rows.length !== 1
-) {
+if (interactiveButton.custom_id !== "standalone.refresh" || rows.length !== 1) {
     throw new Error("Unexpected button output.");
 }
 
@@ -102,46 +124,43 @@ const invalidButtonTypes = () => {
     };
     // @ts-expect-error Link/custom-ID variants cannot be combined.
     conflicting satisfies Parameters<typeof Button>[0];
-    void [missingStyle, conflicting];
+    // @ts-expect-error Premium buttons cannot carry labels.
+    const labeledPremium = <Button skuId="123456789012345678">Buy</Button>;
+    // @ts-expect-error Checkboxes do not accept children.
+    const checkboxChild = <Modal.Checkbox customId="c">Label</Modal.Checkbox>;
+    void [missingStyle, conflicting, labeledPremium, checkboxChild];
 };
 void invalidButtonTypes;
 
-const select: import("@discordjs/builders").StringSelectMenuBuilder =
-    renderStringSelect(
-        <StringSelect
-            customId="standalone.priority"
-            minValues={0}
-            maxValues={1}
-            disabled={false}
-        >
-            <StringSelect.Option label="Low" value="low" default={false} />
-            <StringSelect.Option
-                label="High"
-                value="high"
-                default
-                emoji={{ name: "🔴" }}
-            />
-        </StringSelect>,
-    );
-const selectRows: import("@discordjs/builders").ActionRowBuilder[] =
-    renderComponents(
-        <ActionRow>
-            <StringSelect customId="standalone.priority">
-                <StringSelect.Option label="Low" value="low" />
-            </StringSelect>
-        </ActionRow>,
-    );
+const select = renderStringSelect(
+    <StringSelect
+        customId="standalone.priority"
+        minValues={0}
+        maxValues={1}
+        disabled={false}
+    >
+        <StringSelect.Option label="Low" value="low" default={false} />
+        <StringSelect.Option
+            label="High"
+            value="high"
+            default
+            emoji={{ name: "🔴" }}
+        />
+    </StringSelect>,
+);
+const selectRows = renderComponents(
+    <ActionRow>
+        <StringSelect customId="standalone.priority">
+            <StringSelect.Option label="Low" value="low" />
+        </StringSelect>
+    </ActionRow>,
+);
 
-if (select.toJSON().options.length !== 2 || selectRows.length !== 1) {
+if (select.options.length !== 2 || selectRows.length !== 1) {
     throw new Error("Unexpected string select output.");
 }
 
-const entitySelects: [
-    import("@discordjs/builders").UserSelectMenuBuilder,
-    import("@discordjs/builders").RoleSelectMenuBuilder,
-    import("@discordjs/builders").MentionableSelectMenuBuilder,
-    import("@discordjs/builders").ChannelSelectMenuBuilder,
-] = [
+const entitySelects = [
     renderUserSelect(<UserSelect customId="standalone.user" />),
     renderRoleSelect(<RoleSelect customId="standalone.role" />),
     renderMentionableSelect(
@@ -151,7 +170,7 @@ const entitySelects: [
 ];
 
 if (
-    entitySelects.map(menu => menu.toJSON().custom_id).join() !==
+    entitySelects.map(menu => menu.custom_id).join() !==
     "standalone.user,standalone.role,standalone.mentionable,standalone.channel"
 ) {
     throw new Error("Unexpected entity select output.");
@@ -168,9 +187,6 @@ if (layout.flags[0] !== "IsComponentsV2") {
 }
 
 const invalidSelectTypes = () => {
-    const missingId = { children: [] };
-    // @ts-expect-error Select IDs remain required in published declarations.
-    missingId satisfies Parameters<typeof StringSelect>[0];
     const optionChildren = { label: "Low", value: "low", children: "text" };
     // @ts-expect-error Options do not accept text children.
     optionChildren satisfies Parameters<typeof StringSelect.Option>[0];

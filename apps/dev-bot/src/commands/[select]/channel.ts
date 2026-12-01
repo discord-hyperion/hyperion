@@ -1,22 +1,21 @@
-import {
-    ActionRowBuilder,
-    ChatInputCommandSubcommandBuilder,
-} from "@discordjs/builders";
 import { defineSubcommand } from "@hyperion-js/core";
-import { MessageFlags } from "discord.js";
+import { ComponentType } from "discord.js";
 
 export default defineSubcommand({
-    builder: new ChatInputCommandSubcommandBuilder()
-        .setName("channel")
-        .setDescription("Try a channel select menu."),
+    data: {
+        name: "channel",
+        description: "Try a channel select menu.",
+    },
     run: async ctx => {
-        await ctx.interaction.reply({
+        await ctx.reply({
             content: "Choose channels.",
-            flags: MessageFlags.Ephemeral,
             components: [
-                new ActionRowBuilder().addComponents(
-                    ctx.client.selectMenus.build("channel.choose"),
-                ),
+                {
+                    type: ComponentType.ActionRow,
+                    components: [
+                        ctx.client.selectMenus.build("channel.choose"),
+                    ],
+                },
             ],
         });
     },

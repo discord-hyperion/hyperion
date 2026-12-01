@@ -2,7 +2,12 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { Collection } from "discord.js";
 import type { Logger } from "pino";
-import { copyTemplate, type Template } from "../components/handler-options.ts";
+import {
+    copyTemplate,
+    hasTemplateCustomId,
+    type Template,
+} from "../components/handler-options.ts";
+import { assertPlainDeclaration } from "../util/declaration.ts";
 import { discoverModules } from "../util/discover-modules.ts";
 
 type HandlerFolder =
@@ -65,10 +70,9 @@ export const loadHandler = async <Instance>(
     return handler as Instance;
 };
 
-type ComponentData = ReturnType<Template["toJSON"]>;
 type ComponentHandler = {
     readonly customId: string;
-    readonly builder?: Template | undefined;
+    readonly data?: Template | undefined;
     readonly params?: { readonly id: string } | undefined;
     run: unknown;
 };
@@ -79,7 +83,7 @@ export const loadComponentHandlers = async <Instance extends ComponentHandler>(
     folder: Exclude<HandlerFolder, "commands" | "events">,
     handlerClass: HandlerClass<Instance>,
     definer: string,
-    validate: (handler: Instance, data: ComponentData) => void,
+    validate: (handler: Instance, data: Record<string, unknown>) => void,
     logger?: Logger,
     routes?: Collection<string, Instance>,
 ) => {
@@ -101,22 +105,39 @@ export const loadComponentHandlers = async <Instance extends ComponentHandler>(
                 throw new TypeError(`${title} handlers do not support params.`);
             }
 
-            if (handler.builder !== undefined) {
-                const data = handler.builder.toJSON(false);
-
-                validate(handler, data);
+            if (handler.data !== undefined) {
+                assertPlainDeclaration(handler.data, `${title} template`);
 
                 if (
-                    data.custom_id !== undefined &&
-                    data.custom_id !== handler.customId
+                    handler.params !== undefined &&
+                    hasTemplateCustomId(handler.data)
                 ) {
                     throw new Error(
-                        `${title} template custom ID must match its handler's ${handler.params ? "route" : "custom ID"}.`,
+                        `${title} params templates must omit customId; the params route supplies it.`,
                     );
                 }
 
-                // Validate the copy callers will receive, with its custom ID set.
-                copyTemplate(handler.builder, handler.customId).toJSON();
+                if (handler.params === undefined) {
+                    const record = handler.data as Record<string, unknown>;
+                    const templateId = record.customId ?? record.custom_id;
+
+                    if (
+                        templateId !== undefined &&
+                        templateId !== handler.customId
+                    ) {
+                        throw new Error(
+                            `${title} template custom ID must match its handler's custom ID.`,
+                        );
+                    }
+                }
+
+                // Validate the normalized copy callers will receive, with its custom ID set.
+                const data = copyTemplate<Record<string, unknown>>(
+                    handler.data,
+                    handler.customId,
+                );
+
+                validate(handler, data);
             }
         } catch (cause) {
             throw new Error(`Failed to load ${name} from "${file}".`, {

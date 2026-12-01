@@ -1,4 +1,4 @@
-import { PrimaryButtonBuilder } from "@discordjs/builders";
+import { ButtonStyle, ComponentType } from "discord.js";
 import * as v from "valibot";
 import { exactType } from "../../../tests/fixtures/type-assertions.ts";
 import {
@@ -53,11 +53,16 @@ export const handlerContracts = (plain: ButtonContext) => {
     // @ts-expect-error Literal handler contexts carry no params.
     plain.params;
     // @ts-expect-error A template is optional, so it may be undefined.
-    WithParams.builder.toJSON();
+    WithParams.data.type;
 };
 
 export const Literal = defineButton({
-    builder: new PrimaryButtonBuilder().setCustomId("x").setLabel("x"),
+    data: {
+        type: ComponentType.Button,
+        customId: "x",
+        style: ButtonStyle.Primary,
+        label: "x",
+    },
     run: async () => {},
 });
 

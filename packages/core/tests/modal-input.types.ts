@@ -1,6 +1,9 @@
-import { ChatInputCommandBuilder, ModalBuilder } from "@discordjs/builders";
 import type { StandardSchemaV1 } from "@standard-schema/spec";
-import type { ModalSubmitInteraction } from "discord.js";
+import {
+    ComponentType,
+    type ModalSubmitInteraction,
+    TextInputStyle,
+} from "discord.js";
 import { exactType } from "../../../tests/fixtures/type-assertions.ts";
 import {
     defineCommand,
@@ -11,6 +14,22 @@ import {
     type ModalInputOptions,
     type ModalRegistry,
 } from "../src/index.ts";
+
+const sampleTemplate = {
+    customId: "todo.create",
+    title: "Create todo",
+    components: [
+        {
+            type: ComponentType.Label,
+            label: "Name",
+            component: {
+                type: ComponentType.TextInput,
+                customId: "name",
+                style: TextInputStyle.Short,
+            },
+        },
+    ],
+} as const;
 
 export const modalInputContracts = (
     schema: StandardSchemaV1<
@@ -39,7 +58,7 @@ export const modalInputContracts = (
     input satisfies ModalInputOptions<typeof schema>;
 
     const CreateTodo = defineModal({
-        builder: new ModalBuilder().setCustomId("todo.create"),
+        data: sampleTemplate,
         input,
         guards: [
             ctx => {
@@ -80,10 +99,10 @@ export const modalInputContracts = (
         exactType<Date>()(value.deadline);
         exactType<string>()(value.name);
     };
-    const missingInput = { builder: new ModalBuilder() };
+    const missingInput = { data: sampleTemplate };
     // @ts-expect-error Typed modals require input configuration.
     missingInput satisfies ModalHandlerOptions<{ input: typeof input }>;
-    const configured = { builder: new ModalBuilder(), input };
+    const configured = { data: sampleTemplate, input };
     // @ts-expect-error Schema-free modal definitions cannot configure input.
     configured satisfies ModalHandlerOptions;
     // @ts-expect-error Schema-free contexts have no input.
@@ -93,7 +112,7 @@ export const modalInputContracts = (
         input: ReturnType<typeof commandInput>;
     }>;
     const wrongCommand = defineCommand({
-        builder: new ChatInputCommandBuilder(),
+        data: { name: "bad", description: "Bad" },
         // @ts-expect-error Modal resolvers cannot serve chat-input commands.
         input,
         run: () => {},
@@ -122,7 +141,7 @@ export const contextFreeModalResolver = (
         resolve: async ({ name }) => ({ todo: { name } }),
     });
     const ContextFree = defineModal({
-        builder: new ModalBuilder().setCustomId("todo.create"),
+        data: sampleTemplate,
         input,
         run: async ctx => {
             const [issues, value] = ctx.input;

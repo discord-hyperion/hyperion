@@ -2,16 +2,11 @@ import assert from "node:assert/strict";
 import { rm } from "node:fs/promises";
 import { describe, mock, test } from "node:test";
 import {
-    LabelBuilder,
-    ModalBuilder,
-    PrimaryButtonBuilder,
-    TextInputBuilder,
-    UserSelectMenuBuilder,
-} from "@discordjs/builders";
-import {
+    ButtonStyle,
     ComponentType,
     MessageFlags,
     type ModalComponentResolver,
+    TextInputStyle,
 } from "discord.js";
 import * as v from "valibot";
 import {
@@ -57,18 +52,22 @@ type RenameContext = ModalContext<{
 }>;
 type Run = (ctx: RenameContext) => Promise<void>;
 
-/** A form template; a params handler's template carries its route. */
-const form = (route = "ticket.rename") =>
-    new ModalBuilder()
-        .setCustomId(route)
-        .setTitle("Rename ticket")
-        .addLabelComponents(
-            new LabelBuilder()
-                .setLabel("Title")
-                .setTextInputComponent(
-                    new TextInputBuilder().setCustomId("title").setStyle(1),
-                ),
-        );
+/** A form template; a params handler's template omits customId. */
+const form = () =>
+    ({
+        title: "Rename ticket",
+        components: [
+            {
+                type: ComponentType.Label,
+                label: "Title",
+                component: {
+                    type: ComponentType.TextInput,
+                    customId: "title",
+                    style: TextInputStyle.Short,
+                },
+            },
+        ],
+    }) as const;
 
 const createRenameModal = (
     execute: Run,
@@ -79,7 +78,7 @@ const createRenameModal = (
 ) =>
     defineModal({
         params: rename,
-        builder: form(),
+        data: form(),
         input: { ...input, ...options } as typeof input,
         guards,
         run: ctx => {
@@ -284,7 +283,7 @@ describe("undecodable routes log for every kind", () => {
 describe("modal params loading", () => {
     const source = (body: string) => `
         import { defineModal, defineParams } from ${JSON.stringify(new URL("../src/components/index.ts", import.meta.url).href)};
-        import { ModalBuilder, LabelBuilder, TextInputBuilder } from ${JSON.stringify(import.meta.resolve("@discordjs/builders"))};
+        import { ComponentType, TextInputStyle } from ${JSON.stringify(import.meta.resolve("discord.js"))};
         const params = defineParams({ id: "a.route", keys: [], schema: { "~standard": { version: 1, vendor: "test", validate: value => ({ value }) } } });
         export default defineModal({
             ...${body},
@@ -292,7 +291,7 @@ describe("modal params loading", () => {
         })
     `;
 
-    test("routes load into routes, and collisions and mismatched templates fail", async t => {
+    test("routes load into routes, and collisions and customId templates fail", async t => {
         const { root, directory } = await createHandlerRoot(
             t,
             "hyperion-modal-params-",
@@ -334,14 +333,14 @@ describe("modal params loading", () => {
         await writeHandler(
             directory,
             source(
-                '{ params, builder: new ModalBuilder().setCustomId("other").setTitle("T").addLabelComponents(new LabelBuilder().setLabel("L").setTextInputComponent(new TextInputBuilder().setCustomId("x").setStyle(1))) }',
+                '{ params, data: { customId: "other", title: "T", components: [{ type: ComponentType.Label, label: "L", component: { type: ComponentType.TextInput, customId: "x", style: TextInputStyle.Short } }] } }',
             ),
         );
 
         await assert.rejects(registry.load(root), error => {
             assert.match(
                 String((error as Error).cause),
-                /template custom ID "other" doesn't match the params route "a\.route"/,
+                /params templates must omit customId/,
             );
 
             return true;
@@ -372,40 +371,48 @@ describe("build(definition, values)", () => {
         {
             name: "button",
             registry: () => new ButtonRegistry(),
-            handler: (template?: PrimaryButtonBuilder) =>
+            handler: (template?: Record<string, unknown>) =>
                 defineButton({
                     params: pick,
-                    ...(template && { builder: template }),
+                    ...(template && { data: template as never }),
                     run: async () => {},
                 }),
-            template: () =>
-                new PrimaryButtonBuilder().setCustomId("pick").setLabel("Pick"),
+            template: () => ({
+                type: ComponentType.Button,
+                style: ButtonStyle.Primary,
+                label: "Pick",
+            }),
         },
         {
             name: "select menu",
             registry: () => new SelectMenuRegistry(),
-            handler: (template?: UserSelectMenuBuilder) =>
-                defineSelectMenu({
-                    componentType: ComponentType.UserSelect,
-                    params: pick,
-                    ...(template && { builder: template }),
-                    run: async () => {},
-                }),
-            template: () =>
-                new UserSelectMenuBuilder()
-                    .setCustomId("pick")
-                    .setPlaceholder("Pick"),
+            handler: (template?: Record<string, unknown>) =>
+                template
+                    ? defineSelectMenu({
+                          params: pick,
+                          data: template as never,
+                          run: async () => {},
+                      })
+                    : defineSelectMenu({
+                          componentType: ComponentType.UserSelect,
+                          params: pick,
+                          run: async () => {},
+                      }),
+            template: () => ({
+                type: ComponentType.UserSelect,
+                placeholder: "Pick",
+            }),
         },
         {
             name: "modal",
             registry: () => new ModalRegistry(),
-            handler: (template?: ModalBuilder) =>
+            handler: (template?: Record<string, unknown>) =>
                 defineModal({
                     params: pick,
-                    ...(template && { builder: template }),
+                    ...(template && { data: template as never }),
                     run: async () => {},
                 }),
-            template: () => form("pick"),
+            template: () => form(),
         },
     ] as const;
 
@@ -414,7 +421,7 @@ describe("build(definition, values)", () => {
         kind.registry() as unknown as ModalRegistry;
 
     for (const kind of kinds) {
-        test(`${kind.name}: returns a fresh copy with the encoded custom ID`, () => {
+        test(`${kind.name}: returns a fresh API copy with the encoded custom ID`, () => {
             const registry = registryOf(kind);
             const handler = kind.handler(kind.template() as never);
             registry.routes.set(pick.id, handler as never);
@@ -422,22 +429,21 @@ describe("build(definition, values)", () => {
             const first = registry.build(pick, { owner: "a:b" });
             const second = registry.build(pick, { owner: "c" });
 
-            assert.equal(first.toJSON().custom_id, "pick:a%3Ab");
-            assert.equal(second.toJSON().custom_id, "pick:c");
-            assert.equal(handler.builder?.toJSON(false).custom_id, "pick");
+            assert.equal(first.custom_id, "pick:a%3Ab");
+            assert.equal(second.custom_id, "pick:c");
+            assert.equal("customId" in (handler.data ?? {}), false);
             assert.throws(
                 () => registry.build("pick"),
                 /belongs to a params handler/,
             );
         });
 
-        test(`${kind.name}: a template must carry the params route`, () => {
-            const template = kind.template();
-            template.setCustomId("other");
+        test(`${kind.name}: a params template must omit customId`, () => {
+            const template = { ...kind.template(), customId: "other" };
 
             assert.throws(
                 () => kind.handler(template as never),
-                /template custom ID "other" doesn't match the params route "pick"/,
+                /params templates must omit customId/,
             );
         });
 

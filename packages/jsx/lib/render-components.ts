@@ -1,18 +1,20 @@
 import {
-    ActionRowBuilder,
-    CustomIdButtonBuilder,
-    DangerButtonBuilder,
-    LinkButtonBuilder,
-    PrimaryButtonBuilder,
-    SecondaryButtonBuilder,
-    SuccessButtonBuilder,
-} from "@discordjs/builders";
+    type APIActionRowComponent,
+    type APIButtonComponent,
+    type APIButtonComponentWithCustomId,
+    type APIButtonComponentWithSKUId,
+    type APIButtonComponentWithURL,
+    type APIComponentInMessageActionRow,
+    type APIMessageComponentEmoji,
+    ButtonStyle,
+    ComponentType,
+} from "discord-api-types/v10";
 import { JSXRenderError } from "./error.ts";
 import { buildSelect, selectNames } from "./render-select.ts";
 import { buildStringSelect } from "./render-string-select.ts";
 import { type Child, expand, type Node, type Value } from "./runtime.ts";
 import { renderTextContent } from "./text.ts";
-import { validateComponent } from "./validate-component.ts";
+import { validateActionRow, validateButton } from "./validate.ts";
 
 const buttonNode = (value: Value | undefined, path: string): Node => {
     if (typeof value !== "object" || value.name !== "Button") {
@@ -22,51 +24,84 @@ const buttonNode = (value: Value | undefined, path: string): Node => {
     return { ...value, path };
 };
 
-const interactive = (node: Node) => {
-    const { style, customId } = node.props;
-
-    if (typeof customId !== "string") {
-        throw new JSXRenderError(
-            node.path,
-            "Interactive buttons require an explicit customId.",
-        );
-    }
-
-    let builder: CustomIdButtonBuilder;
-    switch (style) {
+const interactiveStyle = (node: Node) => {
+    switch (node.props.style) {
         case "primary":
-        case 1:
-            builder = new PrimaryButtonBuilder();
-            break;
+        case ButtonStyle.Primary:
+            return ButtonStyle.Primary;
         case "secondary":
-        case 2:
-            builder = new SecondaryButtonBuilder();
-            break;
+        case ButtonStyle.Secondary:
+            return ButtonStyle.Secondary;
         case "success":
-        case 3:
-            builder = new SuccessButtonBuilder();
-            break;
+        case ButtonStyle.Success:
+            return ButtonStyle.Success;
         case "danger":
-        case 4:
-            builder = new DangerButtonBuilder();
-            break;
+        case ButtonStyle.Danger:
+            return ButtonStyle.Danger;
         default:
             throw new JSXRenderError(
                 node.path,
                 "Expected an explicit interactive button style.",
             );
     }
-
-    return builder.setCustomId(customId);
 };
 
-export const buildButton = (node: Node) => {
+export const buildButton = (
+    node: Node,
+    requireCustomId: boolean,
+): APIButtonComponent => {
     const link = node.props.url !== undefined;
+    const premium = node.props.skuId !== undefined;
 
-    if (link && ("customId" in node.props || "style" in node.props)) {
+    if (premium) {
+        if (
+            "url" in node.props ||
+            "customId" in node.props ||
+            "style" in node.props ||
+            "emoji" in node.props
+        ) {
+            throw new JSXRenderError(
+                node.path,
+                "Premium buttons cannot specify url, customId, style, or emoji.",
+            );
+        }
+
+        if (
+            expand(node.props.children, `${node.path}.label`, node.depth)
+                .length > 0
+        ) {
+            throw new JSXRenderError(
+                node.path,
+                "Premium buttons cannot have a label.",
+            );
+        }
+
+        if (typeof node.props.skuId !== "string") {
+            throw new JSXRenderError(
+                node.path,
+                "Premium buttons require an explicit string skuId.",
+            );
+        }
+
+        return {
+            type: ComponentType.Button,
+            style: ButtonStyle.Premium,
+            sku_id: node.props.skuId,
+            ...(node.props.disabled === undefined
+                ? {}
+                : { disabled: node.props.disabled as boolean }),
+        } satisfies APIButtonComponentWithSKUId;
+    }
+
+    if (
+        link &&
+        ("customId" in node.props ||
+            "style" in node.props ||
+            "skuId" in node.props)
+    ) {
         throw new JSXRenderError(
             node.path,
-            "Link buttons cannot specify customId or style.",
+            "Link buttons cannot specify customId, style, or skuId.",
         );
     }
 
@@ -77,49 +112,68 @@ export const buildButton = (node: Node) => {
         );
     }
 
-    try {
-        const builder = link
-            ? new LinkButtonBuilder().setURL(node.props.url as string)
-            : interactive(node);
-        const label = renderTextContent(
-            node.props.children,
-            `${node.path}.label`,
-            node.depth,
-            { plain: true },
-        );
+    const label = renderTextContent(
+        node.props.children,
+        `${node.path}.label`,
+        node.depth,
+        { plain: true },
+    );
+    const shared: {
+        label?: string;
+        emoji?: APIMessageComponentEmoji;
+        disabled?: boolean;
+    } = {};
 
-        if (label.length) {
-            builder.setLabel(label);
-        }
+    if (label.length) {
+        shared.label = label;
+    }
 
-        if (node.props.emoji !== undefined) {
-            builder.setEmoji(
-                structuredClone(node.props.emoji) as Parameters<
-                    PrimaryButtonBuilder["setEmoji"]
-                >[0],
-            );
-        }
+    if (node.props.emoji !== undefined) {
+        shared.emoji = structuredClone(
+            node.props.emoji,
+        ) as APIMessageComponentEmoji;
+    }
 
-        if (node.props.disabled !== undefined) {
-            builder.setDisabled(node.props.disabled as boolean);
-        }
+    if (node.props.disabled !== undefined) {
+        shared.disabled = node.props.disabled as boolean;
+    }
 
-        return builder;
-    } catch (cause) {
-        if (cause instanceof JSXRenderError) {
-            throw cause;
-        }
+    if (link) {
+        return {
+            type: ComponentType.Button,
+            style: ButtonStyle.Link,
+            url: node.props.url as string,
+            ...shared,
+        } satisfies APIButtonComponentWithURL;
+    }
 
+    const style = interactiveStyle(node);
+    const { customId } = node.props;
+
+    if (requireCustomId && typeof customId !== "string") {
         throw new JSXRenderError(
             node.path,
-            "Native button construction failed.",
-            { cause },
+            "Interactive buttons require an explicit customId.",
         );
     }
+
+    if (customId !== undefined && typeof customId !== "string") {
+        throw new JSXRenderError(
+            node.path,
+            "Interactive buttons require an explicit string customId.",
+        );
+    }
+
+    return {
+        type: ComponentType.Button,
+        style,
+        ...(customId === undefined ? {} : { custom_id: customId }),
+        ...shared,
+    } as APIButtonComponentWithCustomId;
 };
 
-/** Render one interactive button suitable for a registered core handler. */
-export const renderButton = (view: Child): CustomIdButtonBuilder => {
+/** Render one interactive button as Discord API data. */
+export const renderButton = (view: Child): APIButtonComponentWithCustomId => {
     const roots = expand(view, "root");
 
     if (roots.length !== 1) {
@@ -129,18 +183,27 @@ export const renderButton = (view: Child): CustomIdButtonBuilder => {
         );
     }
 
-    const builder = buildButton(buttonNode(roots[0], "Button"));
+    const button = buildButton(buttonNode(roots[0], "Button"), false);
 
-    if (!(builder instanceof CustomIdButtonBuilder)) {
+    if (
+        button.style === ButtonStyle.Link ||
+        button.style === ButtonStyle.Premium
+    ) {
         throw new JSXRenderError(
             "Button",
-            "renderButton accepts only interactive buttons; render link buttons inside action rows.",
+            "renderButton accepts only interactive buttons; render link and premium buttons inside action rows or sections.",
         );
     }
 
-    validateComponent(builder, "Button");
+    try {
+        validateButton(button, false);
+    } catch (cause) {
+        throw new JSXRenderError("Button", "Button validation failed.", {
+            cause,
+        });
+    }
 
-    return builder;
+    return button as APIButtonComponentWithCustomId;
 };
 
 export type DeclaredIds = { id: string; path: string }[];
@@ -159,18 +222,29 @@ export const declareId = (ids: DeclaredIds, id: string, path: string) => {
     ids.push({ id, path });
 };
 
+const modalOnlyControls = new Set([
+    "Modal.FileUpload",
+    "Modal.RadioGroup",
+    "Modal.CheckboxGroup",
+    "Modal.Checkbox",
+]);
+
 /** Build one explicit action row; IDs must stay unique across the whole render. */
-export const buildRow = (root: Node, path: string, ids: DeclaredIds) => {
-    const row = new ActionRowBuilder();
+export const buildRow = (
+    root: Node,
+    path: string,
+    ids: DeclaredIds,
+): APIActionRowComponent<APIComponentInMessageActionRow> => {
+    const components: APIComponentInMessageActionRow[] = [];
     const children = expand(root.props.children, path, root.depth);
 
     for (const [childIndex, child] of children.entries()) {
         const childPath = `${path}.children[${childIndex}]`;
 
-        if (typeof child === "object" && child.name === "Modal.FileUpload") {
+        if (typeof child === "object" && modalOnlyControls.has(child.name)) {
             throw new JSXRenderError(
                 childPath,
-                "A Modal.FileUpload can only appear in a modal Label.",
+                `A ${child.name} can only appear in a modal Label.`,
             );
         }
 
@@ -192,22 +266,27 @@ export const buildRow = (root: Node, path: string, ids: DeclaredIds) => {
                 ? buildStringSelect(node, "message")
                 : select
                   ? buildSelect(node, "message")
-                  : buildButton(node);
+                  : buildButton(node, true);
 
-        if (select || control instanceof CustomIdButtonBuilder) {
-            declareId(ids, node.props.customId as string, location);
+        if ("custom_id" in control && control.custom_id !== undefined) {
+            declareId(ids, control.custom_id, location);
         }
 
-        row.addComponents(control);
+        components.push(control);
     }
 
-    return row;
+    return {
+        type: ComponentType.ActionRow,
+        components,
+    };
 };
 
-/** Render explicit action rows; complete-message constraints remain caller-owned. */
-export const renderComponents = (view: Child): ActionRowBuilder[] => {
+/** Render explicit action rows as Discord API data; message row limits stay caller-owned. */
+export const renderComponents = (
+    view: Child,
+): APIActionRowComponent<APIComponentInMessageActionRow>[] => {
     const roots = expand(view, "root");
-    const rows: ActionRowBuilder[] = [];
+    const rows: APIActionRowComponent<APIComponentInMessageActionRow>[] = [];
     const ids: DeclaredIds = [];
 
     for (const [index, root] of roots.entries()) {
@@ -219,7 +298,14 @@ export const renderComponents = (view: Child): ActionRowBuilder[] => {
 
         const row = buildRow(root, path, ids);
 
-        validateComponent(row, path);
+        try {
+            validateActionRow(row);
+        } catch (cause) {
+            throw new JSXRenderError(path, "Component validation failed.", {
+                cause,
+            });
+        }
+
         rows.push(row);
     }
 

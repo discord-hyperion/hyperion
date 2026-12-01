@@ -1,6 +1,6 @@
 # Modals
 
-Describe a Discord modal form with `<Modal>` and render it into a `ModalBuilder` with `renderModal()`:
+Describe a Discord modal form with `<Modal>` and render it into Discord API modal data with `renderModal()`:
 
 ```tsx
 import { Modal, renderModal } from "@hyperion-js/jsx";
@@ -52,11 +52,11 @@ const TodoForm = ({ initialName = "" }: TodoFormProps) => (
 const form = renderModal(<TodoForm initialName="Review the change" />);
 ```
 
-Each call to `renderModal()` builds a fresh `ModalBuilder`, so one user's pre-filled values never carry over to another user's form. Fetch dynamic defaults before rendering and pass them in as props.
+Each call to `renderModal()` returns a fresh Discord API modal object, so one user's pre-filled values never carry over to another user's form. Fetch dynamic defaults before rendering and pass them in as props. `<Modal>` may omit `customId` when rendered as a `params` template for `@hyperion-js/core`.
 
-## Select menus and file uploads
+## Select menus, file uploads, and choice controls
 
-`<Modal.Label>` can wrap a text input, any select menu component, or `<Modal.FileUpload>`:
+`<Modal.Label>` can wrap a text input, any select menu component, `<Modal.FileUpload>`, `<Modal.RadioGroup>`, `<Modal.CheckboxGroup>`, or `<Modal.Checkbox>`:
 
 ```tsx
 import { Modal, renderModal, StringSelect, UserSelect } from "@hyperion-js/jsx";
@@ -88,12 +88,52 @@ Modals accept the same select components used in messages (see [Select menus](me
 
 `<Modal.FileUpload>` works only inside modals. Restrict allowed files with `fileTypes`, using `"image"`, `"video"`, `"audio"`, or file extensions such as `".pdf"`. `minValues` (`0`–`10`) must be at least `1` unless `required={false}`, and `maxValues` is `1`–`10`.
 
+For single-choice, multi-choice, and boolean toggles, use `<Modal.RadioGroup>`, `<Modal.CheckboxGroup>`, and `<Modal.Checkbox>`:
+
+```tsx
+import { Modal, renderModal } from "@hyperion-js/jsx";
+
+const form = renderModal(
+    <Modal customId="feedback.submit" title="Send feedback">
+        <Modal.Label text="Severity">
+            <Modal.RadioGroup customId="severity">
+                <Modal.RadioGroup.Option
+                    label="Low"
+                    value="low"
+                    description="Minor polish or typo"
+                    default
+                />
+                <Modal.RadioGroup.Option label="High" value="high" />
+            </Modal.RadioGroup>
+        </Modal.Label>
+        <Modal.Label text="Areas">
+            <Modal.CheckboxGroup
+                customId="areas"
+                minValues={0}
+                maxValues={2}
+                required={false}
+            >
+                <Modal.CheckboxGroup.Option label="Docs" value="docs" />
+                <Modal.CheckboxGroup.Option label="Runtime" value="runtime" />
+            </Modal.CheckboxGroup>
+        </Modal.Label>
+        <Modal.Label text="Follow up with me">
+            <Modal.Checkbox customId="follow_up" default />
+        </Modal.Label>
+    </Modal>,
+);
+```
+
+- `<Modal.RadioGroup>` holds 2–10 `<Modal.RadioGroup.Option>` children with unique `value` props, optional `description` and `default` (at most one default option), and optional `required`.
+- `<Modal.CheckboxGroup>` holds 1–10 `<Modal.CheckboxGroup.Option>` children with unique `value` props, optional `description` and `default`, plus optional `minValues` (`0`–`10`), `maxValues` (`1`–`10`), and `required`.
+- `<Modal.Checkbox>` takes `customId` and optional `default`, and accepts no children.
+- Like `<Modal.FileUpload>`, these controls work only inside a `<Modal.Label>`.
+
 ## Rules and limits
 
 - Handle modal submissions with `@hyperion-js/core`'s [Modals](../modals.md) handler and typed input, or directly via discord.js (see the discord.js guide on [modals](https://discordjs.guide/legacy/interactions/modals)).
-- Each `<Modal.Label>` wraps one modal control. `@hyperion-js/jsx` enforces unique modal-control `customId` values across all control kinds within a form even though native builders do not.
+- Each `<Modal.Label>` wraps one modal control. `@hyperion-js/jsx` enforces unique modal-control `customId` values across all control kinds within a form.
 - A modal holds at most five top-level labels and text displays combined.
-- Radio groups and checkboxes do not have JSX components yet because `@discordjs/builders` does not expose builders for them yet.
 - Re-check permissions when handling the modal submission.
 
 If you use `@hyperion-js/core`, a modal handler can store your JSX form as its [template](with-hyperion.md#forms-as-templates), or return to the [JSX guide](../jsx.md).

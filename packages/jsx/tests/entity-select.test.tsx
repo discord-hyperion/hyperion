@@ -1,12 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import {
-    ChannelSelectMenuBuilder,
-    MentionableSelectMenuBuilder,
-    RoleSelectMenuBuilder,
-    UserSelectMenuBuilder,
-} from "@discordjs/builders";
-import { ChannelType } from "discord.js";
+import { ChannelType, ComponentType } from "discord-api-types/v10";
 import {
     ActionRow,
     ChannelSelect,
@@ -23,19 +17,19 @@ import {
     UserSelect,
 } from "../lib/index.ts";
 
-const fails = (run: () => unknown, path: RegExp, native = false) =>
+const fails = (run: () => unknown, path: RegExp, withCause = false) =>
     assert.throws(run, error => {
         assert.ok(error instanceof JSXRenderError);
         assert.match(error.message, path);
 
-        if (native) {
+        if (withCause) {
             assert.ok(error.cause instanceof Error);
         }
 
         return true;
     });
 
-test("renders each entity select as its own native builder with defaults", () => {
+test("renders each entity select as Discord API data with defaults", () => {
     const user = renderUserSelect(
         <UserSelect
             customId="user"
@@ -46,9 +40,8 @@ test("renders each entity select as its own native builder with defaults", () =>
             defaultUsers={["1", "2"]}
         />,
     );
-    assert.ok(user instanceof UserSelectMenuBuilder);
-    assert.deepEqual(user.toJSON(), {
-        type: 5,
+    assert.deepEqual(user, {
+        type: ComponentType.UserSelect,
         custom_id: "user",
         placeholder: "Pick",
         min_values: 1,
@@ -63,8 +56,7 @@ test("renders each entity select as its own native builder with defaults", () =>
     const role = renderRoleSelect(
         <RoleSelect customId="role" defaultRoles={["3"]} />,
     );
-    assert.ok(role instanceof RoleSelectMenuBuilder);
-    assert.deepEqual(role.toJSON().default_values, [{ id: "3", type: "role" }]);
+    assert.deepEqual(role.default_values, [{ id: "3", type: "role" }]);
 
     const mentionable = renderMentionableSelect(
         <MentionableSelect
@@ -74,8 +66,7 @@ test("renders each entity select as its own native builder with defaults", () =>
             defaultRoles={["3"]}
         />,
     );
-    assert.ok(mentionable instanceof MentionableSelectMenuBuilder);
-    assert.deepEqual(mentionable.toJSON().default_values, [
+    assert.deepEqual(mentionable.default_values, [
         { id: "1", type: "user" },
         { id: "3", type: "role" },
     ]);
@@ -89,26 +80,36 @@ test("renders each entity select as its own native builder with defaults", () =>
         />,
     );
     channels.push(ChannelType.GuildVoice);
-    assert.ok(channel instanceof ChannelSelectMenuBuilder);
-    assert.deepEqual(channel.toJSON().channel_types, [ChannelType.GuildText]);
-    assert.deepEqual(channel.toJSON().default_values, [
-        { id: "4", type: "channel" },
-    ]);
+    assert.deepEqual(channel.channel_types, [ChannelType.GuildText]);
+    assert.deepEqual(channel.default_values, [{ id: "4", type: "channel" }]);
+});
+
+test("standalone entity select renderers allow omitting customId for params templates", () => {
+    const user = renderUserSelect(<UserSelect />);
+
+    assert.equal(Object.hasOwn(user, "custom_id"), false);
+    assert.equal(user.type, ComponentType.UserSelect);
+    fails(
+        () =>
+            renderComponents(
+                <ActionRow>
+                    <UserSelect />
+                </ActionRow>,
+            ),
+        /UserSelect\.customId/,
+    );
 });
 
 test("matches the select rendered inside a row", () => {
     const view = <UserSelect customId="user" defaultUsers={["1"]} />;
     const [row] = renderComponents(<ActionRow>{view}</ActionRow>);
-    assert.deepEqual(
-        renderUserSelect(view).toJSON(),
-        row?.toJSON().components[0],
-    );
+    assert.deepEqual(renderUserSelect(view), row?.components[0]);
     assert.notEqual(renderUserSelect(view), renderUserSelect(view));
 });
 
 test("passes required through, since Discord ignores it in messages", () => {
     const menu = renderRoleSelect(<RoleSelect customId="role" required />);
-    assert.equal(menu.toJSON().required, true);
+    assert.equal(menu.required, true);
 });
 
 const renderers = [
@@ -178,7 +179,7 @@ test("reports invalid defaults at the prop path", () => {
     );
 });
 
-test("native validation failures name the select", () => {
+test("validation failures name the select", () => {
     fails(
         () => renderUserSelect(<UserSelect customId="user" maxValues={30} />),
         /UserSelect/,

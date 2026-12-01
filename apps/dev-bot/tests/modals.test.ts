@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { mock, test } from "node:test";
-import type { ModalBuilder } from "@discordjs/builders";
 import { HyperionClient, InteractionDispatcher } from "@hyperion-js/core";
-import { MessageFlags } from "discord.js";
+import {
+    type APIModalInteractionResponseCallbackData,
+    MessageFlags,
+} from "discord.js";
 
 import {
     createChatInputInteraction,
@@ -58,11 +60,12 @@ test("development feedback command opens the modal and its filesystem handler pr
     assert.equal(reply.mock.callCount(), 0);
     const modal = client.modals.get("feedback.submit");
     assert.ok(modal);
-    const shown = showModal.mock.calls[0]?.arguments[0] as ModalBuilder;
+    const shown = showModal.mock.calls[0]
+        ?.arguments[0] as APIModalInteractionResponseCallbackData;
     // The command shows a fresh copy of the form, never the shared template.
-    assert.notEqual(shown, modal.builder);
-    assert.equal(shown.toJSON().custom_id, "feedback.submit");
-    const template = modal.builder?.toJSON(false);
+    assert.notEqual(shown, modal.data);
+    assert.equal(shown.custom_id, "feedback.submit");
+    const template = structuredClone(modal.data);
     assert.match(JSON.stringify(template), /feedback.message/);
     const fixture = interaction("new", "Hello");
     await dispatcher.dispatch(fixture.interaction);
@@ -75,6 +78,7 @@ test("development feedback command opens the modal and its filesystem handler pr
             "Received 5 characters of feedback. This demo does not store submissions.",
         flags: MessageFlags.Ephemeral,
         allowedMentions: { parse: [] },
+        withResponse: true,
     });
-    assert.deepEqual(modal.builder?.toJSON(false), template);
+    assert.deepEqual(modal.data, template);
 });

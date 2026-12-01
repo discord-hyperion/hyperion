@@ -1,19 +1,25 @@
 import {
-    type ChannelSelectMenuBuilder,
-    FileUploadBuilder,
-    LabelBuilder,
-    type MentionableSelectMenuBuilder,
-    ModalBuilder,
-    type RoleSelectMenuBuilder,
-    TextDisplayBuilder,
-    TextInputBuilder,
-    type UserSelectMenuBuilder,
-} from "@discordjs/builders";
+    type APICheckboxComponent,
+    type APICheckboxGroupComponent,
+    type APICheckboxGroupOption,
+    type APIComponentInLabel,
+    type APIFileUploadComponent,
+    type APILabelComponent,
+    type APIModalInteractionResponseCallbackComponent,
+    type APIModalInteractionResponseCallbackData,
+    type APIRadioGroupComponent,
+    type APIRadioGroupOption,
+    type APITextInputComponent,
+    ComponentType,
+    type FileUploadType,
+    TextInputStyle,
+} from "discord-api-types/v10";
 import { JSXRenderError } from "./error.ts";
 import { buildSelect, selectNames } from "./render-select.ts";
 import { buildStringSelect } from "./render-string-select.ts";
 import { type Child, expand, type Node } from "./runtime.ts";
 import { renderTextContent } from "./text.ts";
+import { validateModal } from "./validate.ts";
 
 const plain = (node: Node, prop: string, path: string) => {
     const value = node.props[prop];
@@ -31,69 +37,182 @@ const plain = (node: Node, prop: string, path: string) => {
 const renderInput = (node: Node, path: string) => {
     const customId = plain(node, "customId", path);
     const style = node.props.style === undefined ? "short" : node.props.style;
-    const input = new TextInputBuilder()
-        .setCustomId(customId)
-        .setStyle(
-            (style === "short"
-                ? 1
-                : style === "paragraph"
-                  ? 2
-                  : style) as Parameters<TextInputBuilder["setStyle"]>[0],
-        )
-        .setRequired(node.props.required as boolean | undefined);
+    const input: APITextInputComponent = {
+        type: ComponentType.TextInput,
+        custom_id: customId,
+        style: (style === "short"
+            ? TextInputStyle.Short
+            : style === "paragraph"
+              ? TextInputStyle.Paragraph
+              : style) as TextInputStyle,
+        required: (node.props.required === undefined
+            ? true
+            : node.props.required) as boolean,
+    };
 
     if (node.props.placeholder !== undefined) {
-        input.setPlaceholder(plain(node, "placeholder", path));
+        input.placeholder = plain(node, "placeholder", path);
     }
 
     if (node.props.value !== undefined) {
-        input.setValue(plain(node, "value", path));
+        input.value = plain(node, "value", path);
     }
 
     if (node.props.minLength !== undefined) {
-        input.setMinLength(node.props.minLength as number);
+        input.min_length = node.props.minLength as number;
     }
 
     if (node.props.maxLength !== undefined) {
-        input.setMaxLength(node.props.maxLength as number);
+        input.max_length = node.props.maxLength as number;
     }
 
     return { input, customId };
 };
 
 const renderFileUpload = (node: Node, path: string) => {
-    const upload = new FileUploadBuilder().setCustomId(
-        plain(node, "customId", path),
-    );
+    const customId = plain(node, "customId", path);
+    const upload: APIFileUploadComponent = {
+        type: ComponentType.FileUpload,
+        custom_id: customId,
+    };
 
     if (node.props.minValues !== undefined) {
-        upload.setMinValues(node.props.minValues as number);
+        upload.min_values = node.props.minValues as number;
     }
 
     if (node.props.maxValues !== undefined) {
-        upload.setMaxValues(node.props.maxValues as number);
+        upload.max_values = node.props.maxValues as number;
     }
 
     if (node.props.required !== undefined) {
-        upload.setRequired(node.props.required as boolean);
+        upload.required = node.props.required as boolean;
     }
 
     if (node.props.fileTypes !== undefined) {
-        upload.setFileTypes(
-            structuredClone(node.props.fileTypes) as Extract<
-                Parameters<FileUploadBuilder["setFileTypes"]>[0],
-                unknown[]
-            >,
-        );
+        upload.file_types = structuredClone(
+            node.props.fileTypes,
+        ) as FileUploadType[];
     }
 
-    return upload;
+    return { upload, customId };
 };
 
-const modalControls = "a Modal.TextInput, select menu, or Modal.FileUpload";
+const buildChoiceOptions = (
+    node: Node,
+    path: string,
+    optionName: "Modal.RadioGroup.Option" | "Modal.CheckboxGroup.Option",
+): (APIRadioGroupOption & APICheckboxGroupOption)[] => {
+    const values: { value: string; path: string }[] = [];
+    const options: (APIRadioGroupOption & APICheckboxGroupOption)[] = [];
+    const children = expand(node.props.children, `${path}.options`, node.depth);
 
-/** Put one modal control into its label, returning the control's custom ID. */
-const addControl = (label: LabelBuilder, control: Node, path: string) => {
+    for (const [index, option] of children.entries()) {
+        const optionPath = `${path}.options[${index}]`;
+
+        if (typeof option !== "object" || option.name !== optionName) {
+            throw new JSXRenderError(optionPath, `Expected a ${optionName}.`);
+        }
+
+        const label = plain(option, "label", optionPath);
+        const value = plain(option, "value", optionPath);
+        const duplicate = values.find(entry => entry.value === value);
+
+        if (duplicate) {
+            throw new JSXRenderError(
+                optionPath,
+                `Duplicate option value; first declared at ${duplicate.path}.`,
+            );
+        }
+
+        values.push({ value, path: optionPath });
+
+        const built: APIRadioGroupOption & APICheckboxGroupOption = {
+            label,
+            value,
+        };
+
+        if (option.props.description !== undefined) {
+            built.description = plain(option, "description", optionPath);
+        }
+
+        if (option.props.default !== undefined) {
+            built.default = option.props.default as boolean;
+        }
+
+        options.push(built);
+    }
+
+    return options;
+};
+
+const renderRadioGroup = (node: Node, path: string) => {
+    const customId = plain(node, "customId", path);
+    const group: APIRadioGroupComponent = {
+        type: ComponentType.RadioGroup,
+        custom_id: customId,
+        options: buildChoiceOptions(node, path, "Modal.RadioGroup.Option"),
+    };
+
+    if (node.props.required !== undefined) {
+        group.required = node.props.required as boolean;
+    }
+
+    return { group, customId };
+};
+
+const renderCheckboxGroup = (node: Node, path: string) => {
+    const customId = plain(node, "customId", path);
+    const group: APICheckboxGroupComponent = {
+        type: ComponentType.CheckboxGroup,
+        custom_id: customId,
+        options: buildChoiceOptions(node, path, "Modal.CheckboxGroup.Option"),
+    };
+
+    if (node.props.minValues !== undefined) {
+        group.min_values = node.props.minValues as number;
+    }
+
+    if (node.props.maxValues !== undefined) {
+        group.max_values = node.props.maxValues as number;
+    }
+
+    if (node.props.required !== undefined) {
+        group.required = node.props.required as boolean;
+    }
+
+    return { group, customId };
+};
+
+const renderCheckbox = (node: Node, path: string) => {
+    const customId = plain(node, "customId", path);
+    const checkbox: APICheckboxComponent = {
+        type: ComponentType.Checkbox,
+        custom_id: customId,
+    };
+
+    if (node.props.default !== undefined) {
+        checkbox.default = node.props.default as boolean;
+    }
+
+    return { checkbox, customId };
+};
+
+const modalControlNames = new Set([
+    "Modal.TextInput",
+    "Modal.FileUpload",
+    "Modal.RadioGroup",
+    "Modal.CheckboxGroup",
+    "Modal.Checkbox",
+]);
+
+const modalControls =
+    "a Modal.TextInput, select menu, Modal.FileUpload, Modal.RadioGroup, Modal.CheckboxGroup, or Modal.Checkbox";
+
+/** Build one modal control for its label, returning the control and its custom ID. */
+const buildControl = (
+    control: Node,
+    path: string,
+): { component: APIComponentInLabel; customId: string; location: string } => {
     const location = `${path}.${control.name.replace(/^Modal\./, "")}`;
     const node = { ...control, path: location };
 
@@ -101,50 +220,50 @@ const addControl = (label: LabelBuilder, control: Node, path: string) => {
         case "Modal.TextInput": {
             const { input, customId } = renderInput(control, location);
 
-            label.setTextInputComponent(input);
-
-            return { customId, location };
+            return { component: input, customId, location };
         }
 
-        case "Modal.FileUpload":
-            label.setFileUploadComponent(renderFileUpload(control, location));
+        case "Modal.FileUpload": {
+            const { upload, customId } = renderFileUpload(control, location);
 
-            return { customId: control.props.customId as string, location };
+            return { component: upload, customId, location };
+        }
 
-        case "StringSelect":
-            label.setStringSelectMenuComponent(
-                buildStringSelect(node, "modal"),
-            );
+        case "Modal.RadioGroup": {
+            const { group, customId } = renderRadioGroup(control, location);
 
-            return { customId: control.props.customId as string, location };
+            return { component: group, customId, location };
+        }
+
+        case "Modal.CheckboxGroup": {
+            const { group, customId } = renderCheckboxGroup(control, location);
+
+            return { component: group, customId, location };
+        }
+
+        case "Modal.Checkbox": {
+            const { checkbox, customId } = renderCheckbox(control, location);
+
+            return { component: checkbox, customId, location };
+        }
+
+        case "StringSelect": {
+            const select = buildStringSelect(node, "modal");
+
+            return { component: select, customId: select.custom_id, location };
+        }
 
         default: {
             const select = buildSelect(node, "modal");
 
-            if (control.name === "UserSelect") {
-                label.setUserSelectMenuComponent(
-                    select as UserSelectMenuBuilder,
-                );
-            } else if (control.name === "RoleSelect") {
-                label.setRoleSelectMenuComponent(
-                    select as RoleSelectMenuBuilder,
-                );
-            } else if (control.name === "MentionableSelect") {
-                label.setMentionableSelectMenuComponent(
-                    select as MentionableSelectMenuBuilder,
-                );
-            } else {
-                label.setChannelSelectMenuComponent(
-                    select as ChannelSelectMenuBuilder,
-                );
-            }
-
-            return { customId: control.props.customId as string, location };
+            return { component: select, customId: select.custom_id, location };
         }
     }
 };
 
-export const renderModal = (view: Child): ModalBuilder => {
+export const renderModal = (
+    view: Child,
+): APIModalInteractionResponseCallbackData => {
     const roots = expand(view, "root");
     const root = roots[0];
 
@@ -157,9 +276,12 @@ export const renderModal = (view: Child): ModalBuilder => {
         throw new JSXRenderError("root", "Expected exactly one Modal.");
     }
 
-    const builder = new ModalBuilder()
-        .setCustomId(plain(root, "customId", "Modal"))
-        .setTitle(plain(root, "title", "Modal"));
+    const customId =
+        root.props.customId === undefined
+            ? undefined
+            : plain(root, "customId", "Modal");
+    const title = plain(root, "title", "Modal");
+    const components: APIModalInteractionResponseCallbackComponent[] = [];
     const inputs: { customId: string; path: string }[] = [];
     const children = expand(root.props.children, "Modal", root.depth);
 
@@ -174,16 +296,15 @@ export const renderModal = (view: Child): ModalBuilder => {
         }
 
         if (section.name === "Modal.TextDisplay") {
-            builder.addTextDisplayComponents(
-                new TextDisplayBuilder().setContent(
-                    renderTextContent(
-                        section.props.children,
-                        `${path}.TextDisplay`,
-                        section.depth,
-                        { blocks: true },
-                    ),
+            components.push({
+                type: ComponentType.TextDisplay,
+                content: renderTextContent(
+                    section.props.children,
+                    `${path}.TextDisplay`,
+                    section.depth,
+                    { blocks: true },
                 ),
-            );
+            });
             continue;
         }
 
@@ -194,9 +315,6 @@ export const renderModal = (view: Child): ModalBuilder => {
             );
         }
 
-        const label = new LabelBuilder().setLabel(
-            plain(section, "text", `${path}.Label`),
-        );
         const controls = expand(
             section.props.children,
             `${path}.Label`,
@@ -208,8 +326,7 @@ export const renderModal = (view: Child): ModalBuilder => {
             controls.length !== 1 ||
             !control ||
             typeof control !== "object" ||
-            (control.name !== "Modal.TextInput" &&
-                control.name !== "Modal.FileUpload" &&
+            (!modalControlNames.has(control.name) &&
                 !selectNames.has(control.name))
         ) {
             throw new JSXRenderError(
@@ -218,39 +335,48 @@ export const renderModal = (view: Child): ModalBuilder => {
             );
         }
 
-        if (section.props.description !== undefined) {
-            label.setDescription(
-                plain(section, "description", `${path}.Label`),
-            );
-        }
-
-        const { customId, location } = addControl(
-            label,
-            control,
-            `${path}.Label`,
+        const labelText = plain(section, "text", `${path}.Label`);
+        const description =
+            section.props.description === undefined
+                ? undefined
+                : plain(section, "description", `${path}.Label`);
+        const built = buildControl(control, `${path}.Label`);
+        const duplicate = inputs.find(
+            entry => entry.customId === built.customId,
         );
-        const duplicate = inputs.find(entry => entry.customId === customId);
 
         if (duplicate) {
             throw new JSXRenderError(
-                location,
+                built.location,
                 `Duplicate control custom ID; first declared at ${duplicate.path}.`,
             );
         }
 
-        inputs.push({ customId, path: location });
-        builder.addLabelComponents(label);
+        inputs.push({ customId: built.customId, path: built.location });
+
+        const label: APILabelComponent = {
+            type: ComponentType.Label,
+            label: labelText,
+            ...(description === undefined ? {} : { description }),
+            component: built.component,
+        };
+
+        components.push(label);
     }
+
+    const modal = {
+        ...(customId === undefined ? {} : { custom_id: customId }),
+        title,
+        components,
+    } as APIModalInteractionResponseCallbackData;
 
     try {
-        builder.toJSON();
+        validateModal(modal, false);
     } catch (cause) {
-        throw new JSXRenderError(
-            "Modal",
-            "Native modal builder validation failed.",
-            { cause },
-        );
+        throw new JSXRenderError("Modal", "Modal validation failed.", {
+            cause,
+        });
     }
 
-    return builder;
+    return modal;
 };

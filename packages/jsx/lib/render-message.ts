@@ -1,19 +1,17 @@
 import {
-    type ActionRowBuilder,
-    ContainerBuilder,
-    CustomIdButtonBuilder,
-    DangerButtonBuilder,
-    LinkButtonBuilder,
-    MediaGalleryBuilder,
-    MediaGalleryItemBuilder,
-    PrimaryButtonBuilder,
-    SecondaryButtonBuilder,
-    SectionBuilder,
-    SeparatorBuilder,
-    SuccessButtonBuilder,
-    TextDisplayBuilder,
-    ThumbnailBuilder,
-} from "@discordjs/builders";
+    type APIActionRowComponent,
+    type APIComponentInContainer,
+    type APIComponentInMessageActionRow,
+    type APIContainerComponent,
+    type APIMediaGalleryComponent,
+    type APIMediaGalleryItem,
+    type APISectionComponent,
+    type APISeparatorComponent,
+    type APITextDisplayComponent,
+    type APIThumbnailComponent,
+    ComponentType,
+    SeparatorSpacingSize,
+} from "discord-api-types/v10";
 import { JSXRenderError } from "./error.ts";
 import {
     buildButton,
@@ -23,19 +21,19 @@ import {
 } from "./render-components.ts";
 import { type Child, expand, type Node, type Value } from "./runtime.ts";
 import { renderTextContent } from "./text.ts";
-import { validateComponent } from "./validate-component.ts";
+import { validateLayoutComponent } from "./validate.ts";
 
 const maxComponents = 40;
 const maxSectionTexts = 3;
 const maxGalleryItems = 10;
 
 export type LayoutComponent =
-    | ContainerBuilder
-    | SectionBuilder
-    | TextDisplayBuilder
-    | MediaGalleryBuilder
-    | SeparatorBuilder
-    | ActionRowBuilder;
+    | APIContainerComponent
+    | APISectionComponent
+    | APITextDisplayComponent
+    | APIMediaGalleryComponent
+    | APISeparatorComponent
+    | APIActionRowComponent<APIComponentInMessageActionRow>;
 
 /** A layout message, usable with `ctx.reply()`, `interaction.reply()`, `update()`, and `editReply()`. */
 export type LayoutMessage = {
@@ -79,7 +77,10 @@ const misplaced = (node: Node, allowed: string) => {
         case "ChannelSelect":
             return `A ${node.name} must be inside an ActionRow.`;
         case "Modal.FileUpload":
-            return "A Modal.FileUpload can only appear in a modal Label.";
+        case "Modal.RadioGroup":
+        case "Modal.CheckboxGroup":
+        case "Modal.Checkbox":
+            return `A ${node.name} can only appear in a modal Label.`;
         case "Container":
             return "A Container can only appear at the top level, not inside another Container.";
         default:
@@ -87,57 +88,36 @@ const misplaced = (node: Node, allowed: string) => {
     }
 };
 
-const media = <Builder extends ThumbnailBuilder | MediaGalleryItemBuilder>(
-    node: Node,
-    builder: Builder,
-): Builder => {
+const mediaFields = (node: Node) => {
     const { url, description, spoiler } = node.props;
 
     if (typeof url !== "string") {
         throw new JSXRenderError(node.path, "Media requires a string url.");
     }
 
-    builder.setURL(url);
-
-    if (description !== undefined) {
-        builder.setDescription(description as string);
-    }
-
-    if (spoiler !== undefined) {
-        builder.setSpoiler(spoiler as boolean);
-    }
-
-    return builder;
+    return {
+        media: { url },
+        ...(description === undefined
+            ? {}
+            : { description: description as string }),
+        ...(spoiler === undefined ? {} : { spoiler: spoiler as boolean }),
+    };
 };
 
-const textDisplay = (node: Node, state: State) => {
+const textDisplay = (node: Node, state: State): APITextDisplayComponent => {
     count(state, node.path);
 
-    return new TextDisplayBuilder().setContent(
-        renderTextContent(node.props.children, node.path, node.depth, {
+    return {
+        type: ComponentType.TextDisplay,
+        content: renderTextContent(node.props.children, node.path, node.depth, {
             blocks: true,
         }),
-    );
+    };
 };
 
-const accessoryButton = (section: SectionBuilder, button: unknown) => {
-    if (button instanceof PrimaryButtonBuilder) {
-        section.setPrimaryButtonAccessory(button);
-    } else if (button instanceof SecondaryButtonBuilder) {
-        section.setSecondaryButtonAccessory(button);
-    } else if (button instanceof SuccessButtonBuilder) {
-        section.setSuccessButtonAccessory(button);
-    } else if (button instanceof DangerButtonBuilder) {
-        section.setDangerButtonAccessory(button);
-    } else if (button instanceof LinkButtonBuilder) {
-        section.setLinkButtonAccessory(button);
-    }
-};
-
-const section = (node: Node, state: State) => {
+const section = (node: Node, state: State): APISectionComponent => {
     count(state, node.path);
 
-    const builder = new SectionBuilder();
     const texts = expand(node.props.children, node.path, node.depth);
 
     if (texts.length < 1 || texts.length > maxSectionTexts) {
@@ -146,6 +126,8 @@ const section = (node: Node, state: State) => {
             `A Section needs one to ${maxSectionTexts} TextDisplay children.`,
         );
     }
+
+    const components: APITextDisplayComponent[] = [];
 
     for (const [index, value] of texts.entries()) {
         const child = element(value, `${node.path}.children[${index}]`);
@@ -157,7 +139,7 @@ const section = (node: Node, state: State) => {
             );
         }
 
-        builder.addTextDisplayComponents(textDisplay(child, state));
+        components.push(textDisplay(child, state));
     }
 
     const accessories = expand(
@@ -178,33 +160,41 @@ const section = (node: Node, state: State) => {
     count(state, accessory.path);
 
     if (accessory.name === "Thumbnail") {
-        builder.setThumbnailAccessory(media(accessory, new ThumbnailBuilder()));
-    } else if (accessory.name === "Button") {
-        const button = buildButton(accessory);
+        const thumbnail: APIThumbnailComponent = {
+            type: ComponentType.Thumbnail,
+            ...mediaFields(accessory),
+        };
 
-        if (button instanceof CustomIdButtonBuilder) {
-            declareId(
-                state.ids,
-                accessory.props.customId as string,
-                accessory.path,
-            );
-        }
-
-        accessoryButton(builder, button);
-    } else {
-        throw new JSXRenderError(
-            accessory.path,
-            "A Section accessory must be a Thumbnail or a Button.",
-        );
+        return {
+            type: ComponentType.Section,
+            components,
+            accessory: thumbnail,
+        };
     }
 
-    return builder;
+    if (accessory.name === "Button") {
+        const button = buildButton(accessory, true);
+
+        if ("custom_id" in button && button.custom_id !== undefined) {
+            declareId(state.ids, button.custom_id, accessory.path);
+        }
+
+        return {
+            type: ComponentType.Section,
+            components,
+            accessory: button,
+        };
+    }
+
+    throw new JSXRenderError(
+        accessory.path,
+        "A Section accessory must be a Thumbnail or a Button.",
+    );
 };
 
-const gallery = (node: Node, state: State) => {
+const gallery = (node: Node, state: State): APIMediaGalleryComponent => {
     count(state, node.path);
 
-    const builder = new MediaGalleryBuilder();
     const items = expand(node.props.children, node.path, node.depth);
 
     if (items.length < 1 || items.length > maxGalleryItems) {
@@ -213,6 +203,8 @@ const gallery = (node: Node, state: State) => {
             `A MediaGallery needs one to ${maxGalleryItems} MediaGallery.Item children.`,
         );
     }
+
+    const built: APIMediaGalleryItem[] = [];
 
     for (const [index, value] of items.entries()) {
         const item = element(value, `${node.path}.children[${index}]`);
@@ -224,20 +216,25 @@ const gallery = (node: Node, state: State) => {
             );
         }
 
-        builder.addItems(media(item, new MediaGalleryItemBuilder()));
+        built.push(mediaFields(item));
     }
 
-    return builder;
+    return {
+        type: ComponentType.MediaGallery,
+        items: built,
+    };
 };
 
-const separator = (node: Node, state: State) => {
+const separator = (node: Node, state: State): APISeparatorComponent => {
     count(state, node.path);
 
-    const builder = new SeparatorBuilder();
     const { divider, spacing } = node.props;
+    const built: APISeparatorComponent = {
+        type: ComponentType.Separator,
+    };
 
     if (divider !== undefined) {
-        builder.setDivider(divider as boolean);
+        built.divider = divider as boolean;
     }
 
     if (spacing !== undefined) {
@@ -248,10 +245,13 @@ const separator = (node: Node, state: State) => {
             );
         }
 
-        builder.setSpacing(spacing === "small" ? 1 : 2);
+        built.spacing =
+            spacing === "small"
+                ? SeparatorSpacingSize.Small
+                : SeparatorSpacingSize.Large;
     }
 
-    return builder;
+    return built;
 };
 
 const row = (node: Node, state: State) => {
@@ -262,25 +262,11 @@ const row = (node: Node, state: State) => {
     return built;
 };
 
-/** Keep structural errors as-is; wrap native builder failures with their location. */
-const native = <Result>(node: Node, build: () => Result) => {
-    try {
-        return build();
-    } catch (cause) {
-        if (cause instanceof JSXRenderError) {
-            throw cause;
-        }
-
-        throw new JSXRenderError(
-            node.path,
-            "Native layout component construction failed.",
-            { cause },
-        );
-    }
-};
-
 /** Components allowed inside a Container: everything at the top level except another Container. */
-const content = (node: Node, state: State) => {
+const content = (
+    node: Node,
+    state: State,
+): Exclude<LayoutComponent, APIContainerComponent> | undefined => {
     switch (node.name) {
         case "TextDisplay":
             return textDisplay(node, state);
@@ -297,19 +283,11 @@ const content = (node: Node, state: State) => {
     }
 };
 
-const container = (node: Node, state: State) => {
+const container = (node: Node, state: State): APIContainerComponent => {
     count(state, node.path);
 
-    const builder = new ContainerBuilder();
     const { accent, spoiler } = node.props;
-
-    if (accent !== undefined) {
-        builder.setAccentColor(accent as number);
-    }
-
-    if (spoiler !== undefined) {
-        builder.setSpoiler(spoiler as boolean);
-    }
+    const components: APIComponentInContainer[] = [];
 
     for (const [index, value] of expand(
         node.props.children,
@@ -329,26 +307,22 @@ const container = (node: Node, state: State) => {
             );
         }
 
-        if (built instanceof TextDisplayBuilder) {
-            builder.addTextDisplayComponents(built);
-        } else if (built instanceof SectionBuilder) {
-            builder.addSectionComponents(built);
-        } else if (built instanceof MediaGalleryBuilder) {
-            builder.addMediaGalleryComponents(built);
-        } else if (built instanceof SeparatorBuilder) {
-            builder.addSeparatorComponents(built);
-        } else {
-            builder.addActionRowComponents(built);
-        }
+        components.push(built);
     }
 
-    return builder;
+    return {
+        type: ComponentType.Container,
+        ...(accent === undefined ? {} : { accent_color: accent as number }),
+        ...(spoiler === undefined ? {} : { spoiler: spoiler as boolean }),
+        components,
+    };
 };
 
 /**
- * Render a layout message (Discord's Components V2). The result carries the
- * flag that enables layout components; pass it to `ctx.reply()`, or spread it
- * into raw `interaction.reply()`, `update()`, or `editReply()`.
+ * Render a layout message (Discord's Components V2) as Discord API data. The
+ * result carries the flag that enables layout components; pass it to
+ * `ctx.reply()`, or spread it into raw `interaction.reply()`, `update()`, or
+ * `editReply()`.
  */
 export const renderMessage = (view: Child): LayoutMessage => {
     const state: State = { ids: [], count: 0 };
@@ -364,11 +338,10 @@ export const renderMessage = (view: Child): LayoutMessage => {
 
     for (const [index, value] of roots.entries()) {
         const node = element(value, `components[${index}]`);
-        const built = native(node, () =>
+        const built: LayoutComponent | undefined =
             node.name === "Container"
                 ? container(node, state)
-                : content(node, state),
-        );
+                : content(node, state);
 
         if (!built) {
             throw new JSXRenderError(
@@ -380,7 +353,16 @@ export const renderMessage = (view: Child): LayoutMessage => {
             );
         }
 
-        validateComponent(built, node.path);
+        try {
+            validateLayoutComponent(built);
+        } catch (cause) {
+            throw new JSXRenderError(
+                node.path,
+                "Layout component validation failed.",
+                { cause },
+            );
+        }
+
         components.push(built);
     }
 

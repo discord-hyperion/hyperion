@@ -37,7 +37,6 @@
         "@babel/parser": "7.29.12",
         "@biomejs/biome": "2.6.2",
         "@changesets/cli": "3.0.3",
-        "@discordjs/builders": "2.0.0-dev.1792497873-5050a3b54",
         "@types/node": "^26.6.5",
         "discord.js": "15.0.0-dev.1792497873-5050a3b54",
         "tsx": "^4.23.15",

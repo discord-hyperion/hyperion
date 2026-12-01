@@ -48,7 +48,7 @@ Store only small, non-sensitive identifiers in `params`—never secrets or mutab
 
 ## Building controls
 
-Pass the params definition and values to `build()` to clone the handler's template with the encoded custom ID:
+Pass the params definition and values to `build()` to return a fresh Discord API copy of the handler's template with the encoded custom ID:
 
 ```ts fragment
 const button = ctx.client.buttons.build(closeTicketId, {
@@ -58,35 +58,37 @@ const button = ctx.client.buttons.build(closeTicketId, {
 // Resulting custom ID: "ticket.close:a1b2c3d4:123456789012345678"
 ```
 
-Select menus and modals support `build(definition, values)` in the same way. If your handler does not use a template, call the params definition as a function to encode the custom ID string for any builder:
+Select menus and modals support `build(definition, values)` in the same way. If your handler does not use a template, call the params definition as a function to encode the custom ID string directly:
 
 ```ts fragment
-new DangerButtonBuilder()
-    .setLabel("Close")
-    .setCustomId(closeTicketId({ ticketId: "a1b2c3d4", owner: user.id }));
+const button = {
+    type: ComponentType.Button,
+    style: ButtonStyle.Danger,
+    label: "Close",
+    custom_id: closeTicketId({ ticketId: "a1b2c3d4", owner: user.id }),
+};
 ```
 
 Hyperion throws if the encoded custom ID exceeds Discord's 100-character limit, so keep routes and values short.
 
 ## Reading params in a handler
 
-Pass `params` to `defineButton()`, `defineSelectMenu()`, or `defineModal()`. When using a template, set the template's custom ID to `params.id`—startup validates that they match, and `build()` replaces it with the encoded string on each copy:
+Pass `params` to `defineButton()`, `defineSelectMenu()`, or `defineModal()`. When using a template with `params`, omit `customId` from the template—the params route supplies it, and `build()` fills in the encoded custom ID on each copy:
 
 ```ts fragment
 export default defineButton({
     params: closeTicketId,
-    builder: new DangerButtonBuilder()
-        .setCustomId(closeTicketId.id)
-        .setLabel("Close"),
+    data: {
+        type: ComponentType.Button,
+        style: ButtonStyle.Danger,
+        label: "Close",
+    },
     guards: [paramOwner("owner")],
     run: async ctx => {
         const [issues, params] = ctx.params;
 
         if (issues) {
-            await ctx.interaction.reply({
-                content: "This button is out of date.",
-                flags: MessageFlags.Ephemeral,
-            });
+            await ctx.reply("This button is out of date.");
 
             return;
         }

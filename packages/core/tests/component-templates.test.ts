@@ -11,24 +11,24 @@ import {
 import { createHandlerRoot } from "./support/temp-root.ts";
 
 const withoutTemplateId = (source: string, id: string) =>
-    source.replace(`.setCustomId(${JSON.stringify(id)})`, "");
+    source.replace(`customId: ${JSON.stringify(id)},`, "");
 
 /** Swap the template for the exact custom ID it carried. */
-const withoutTemplate = (source: string) =>
+const withoutTemplate = (source: string, isSelect = false) =>
     source.replace(
-        /builder: [\s\S]*?\.setCustomId\(("[^"]*")\)[\s\S]*?, \.\.\.\{/,
-        "customId: $1, ...{",
+        /data: \{[\s\S]*?customId: ("[^"]*"),[\s\S]*?\},\n\s*\.\.\.\{/,
+        `${isSelect ? `componentType: ${ComponentType.StringSelect}, ` : ""}customId: $1, ...{`,
     );
 
 /** Change the template's custom ID after the handler is defined. */
 const withChangedTemplate = (source: string) =>
     `${source.replace("export default define", "const handler = define")}
-    handler.builder.setCustomId("other");
+    handler.data.customId = "other";
     export default handler;`;
 
 for (const kind of componentKinds) {
     describe(`${kind.noun} templates`, () => {
-        test("the template's custom ID is the handler's, and build() copies it", async t => {
+        test("the template's custom ID is the handler's, and build() returns a fresh API copy", async t => {
             const { root, directory } = await createHandlerRoot(
                 t,
                 "hyperion-templates-",
@@ -46,9 +46,9 @@ for (const kind of componentKinds) {
             const first = registry.build("templated");
             const second = registry.build("templated");
 
-            assert.equal(first.toJSON().custom_id, "templated");
+            assert.equal(first.custom_id, "templated");
             assert.notEqual(first, second);
-            assert.notEqual(first, registry.get("templated")?.builder);
+            assert.notEqual(first, registry.get("templated")?.data);
             assert.equal(registry.get("templated")?.customId, "templated");
         });
 
@@ -61,13 +61,13 @@ for (const kind of componentKinds) {
 
             await writeFile(
                 path.join(directory, "handler.mjs"),
-                withoutTemplate(kind.source("bare")),
+                withoutTemplate(kind.source("bare"), kind === selectMenuKind),
             );
 
             const registry = new kind.Registry();
             await registry.load(root);
 
-            assert.equal(registry.get("bare")?.builder, undefined);
+            assert.equal(registry.get("bare")?.data, undefined);
             assert.throws(() => registry.build("bare"), /has no template/);
             assert.throws(
                 () => registry.build("missing"),
@@ -132,7 +132,7 @@ for (const kind of componentKinds) {
     });
 }
 
-test("a select template must match the declared componentType", async t => {
+test("a select menu cannot declare componentType beside a template", async t => {
     const { root, directory } = await createHandlerRoot(
         t,
         "hyperion-templates-",
@@ -141,17 +141,18 @@ test("a select template must match the declared componentType", async t => {
 
     await writeFile(
         path.join(directory, "handler.mjs"),
-        selectMenuKind
-            .source("typed")
-            .replace(
-                `componentType: ${ComponentType.StringSelect}`,
-                `componentType: ${ComponentType.UserSelect}`,
-            ),
+        selectMenuKind.source(
+            "typed",
+            `componentType: ${ComponentType.StringSelect}`,
+        ),
     );
 
     await assert.rejects(new selectMenuKind.Registry().load(root), error => {
         assert.ok(error instanceof Error);
-        assert.match(String(error.cause), /template type must match/);
+        assert.match(
+            String(error.cause),
+            /take their componentType from the template; remove componentType/,
+        );
 
         return true;
     });

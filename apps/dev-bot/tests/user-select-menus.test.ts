@@ -45,17 +45,14 @@ test("development user command and filesystem menu complete the selection flow",
         });
     await dispatcher.dispatch(commandInteraction);
     const payload = reply.mock.calls[0]?.arguments[0] as {
-        components: { toJSON(): unknown }[];
+        components: unknown[];
     };
-    assert.match(
-        JSON.stringify(payload.components[0]?.toJSON()),
-        /user.choose/,
-    );
+    assert.match(JSON.stringify(payload.components[0]), /user.choose/);
 
     const fixture = interaction();
-    const template = client.selectMenus
-        .get("user.choose")
-        ?.builder?.toJSON(false);
+    const template = structuredClone(
+        client.selectMenus.get("user.choose")?.data,
+    );
     await dispatcher.dispatch(fixture.interaction);
 
     assert.deepEqual(fixture.update.mock.calls[0]?.arguments[0], {
@@ -63,8 +60,5 @@ test("development user command and filesystem menu complete the selection flow",
         allowedMentions: { parse: [] },
     });
     assert.equal(fixture.reply.mock.callCount(), 0);
-    assert.deepEqual(
-        client.selectMenus.get("user.choose")?.builder?.toJSON(false),
-        template,
-    );
+    assert.deepEqual(client.selectMenus.get("user.choose")?.data, template);
 });

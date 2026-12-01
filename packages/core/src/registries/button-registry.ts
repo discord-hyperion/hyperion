@@ -1,11 +1,11 @@
-import { CustomIdButtonBuilder } from "@discordjs/builders";
-import { Collection } from "discord.js";
+import { type APIButtonComponentWithCustomId, Collection } from "discord.js";
 import type { Logger } from "pino";
 import { ButtonHandler } from "../components/button.ts";
 import type {
     CustomIdParams,
     ParamValues,
 } from "../components/custom-id-params.ts";
+import { validateButtonTemplate } from "../util/declaration.ts";
 import { buildTemplate } from "./build-template.ts";
 import { loadComponentHandlers } from "./load-modules.ts";
 import { resolveRoute } from "./resolve-route.ts";
@@ -28,17 +28,23 @@ export class ButtonRegistry extends Collection<string, ButtonHandler> {
         return match && { button: match.handler, raw: match.raw };
     }
 
-    /** A fresh copy of a handler's template with its custom ID set. */
-    build(customId: string): CustomIdButtonBuilder;
+    /** A fresh Discord API copy of a handler's template with its custom ID set. */
+    build(customId: string): APIButtonComponentWithCustomId;
     build<Keys extends readonly string[]>(
         definition: CustomIdParams<Keys>,
         values: ParamValues<Keys>,
-    ): CustomIdButtonBuilder;
+    ): APIButtonComponentWithCustomId;
     build(
         target: string | CustomIdParams,
         values?: ParamValues<readonly string[]>,
     ) {
-        return buildTemplate("button", this, this.routes, target, values);
+        return buildTemplate<APIButtonComponentWithCustomId, ButtonHandler>(
+            "button",
+            this,
+            this.routes,
+            target,
+            values,
+        );
     }
 
     async load(root: string | URL = process.cwd()) {
@@ -48,12 +54,8 @@ export class ButtonRegistry extends Collection<string, ButtonHandler> {
             "buttons",
             ButtonHandler,
             "defineButton",
-            button => {
-                if (!(button.builder instanceof CustomIdButtonBuilder)) {
-                    throw new TypeError(
-                        "Button templates must be interactive custom-ID builders.",
-                    );
-                }
+            (_button, data) => {
+                validateButtonTemplate(data);
             },
             this.logger,
             this.routes,

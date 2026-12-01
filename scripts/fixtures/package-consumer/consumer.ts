@@ -1,21 +1,23 @@
 import {
-    ChatInputCommandBuilder,
-    TextDisplayBuilder,
-} from "@discordjs/builders";
-import {
+    defineButton,
     defineCommand,
     defineEvent,
     defineInput,
+    defineModal,
+    defineParams,
     defineSelectMenu,
     type ErrorResponseHandler,
     type SelectMenuContext,
 } from "@hyperion-js/core";
 import {
+    ApplicationCommandOptionType,
+    ButtonStyle,
     type Collection,
     ComponentType,
     Events,
     type Message,
     MessageFlags,
+    TextInputStyle,
     type User,
 } from "discord.js";
 import * as v from "valibot";
@@ -25,11 +27,26 @@ const input = defineInput({
     resolve: async ({ id }) => ({ todo: { id }, found: true }),
 });
 export const TypedCommand = defineCommand({
-    builder: new ChatInputCommandBuilder()
-        .setName("typed")
-        .setDescription("Typed"),
+    data: {
+        name: "typed",
+        description: "Typed",
+        options: [
+            {
+                type: ApplicationCommandOptionType.String,
+                name: "id",
+                description: "Todo ID",
+                required: true,
+                autocomplete: true,
+            },
+        ],
+    },
     input,
+    autocomplete: async ctx => {
+        ctx.focused.name satisfies "id";
+        ctx.options.id satisfies string | undefined;
+    },
     run: async ctx => {
+        ctx.options.id satisfies string;
         const [issues, value] = ctx.input;
         if (issues) return;
         value.todo.id satisfies string;
@@ -57,19 +74,29 @@ const priority = defineInput({
     schema: v.array(v.picklist(["low", "high"])),
 });
 export const PriorityMenu = defineSelectMenu({
-    customId: "priority",
-    componentType: ComponentType.StringSelect,
+    data: {
+        type: ComponentType.StringSelect,
+        customId: "priority",
+        options: [
+            { label: "Low", value: "low" },
+            { label: "High", value: "high" },
+        ],
+    },
     defer: "update",
     ephemeral: false,
     input: priority,
     run: async ctx => {
+        ctx.values satisfies readonly ("low" | "high")[];
         const [issues, value] = ctx.input;
         if (issues) return;
         value satisfies ("low" | "high")[];
         const message: Message = await ctx.reply("Updated");
         void message;
+
         await ctx.reply({
-            components: [new TextDisplayBuilder().setContent("Layout")],
+            components: [
+                { type: ComponentType.TextDisplay, content: "Layout" },
+            ],
         });
 
         await ctx.reply({
@@ -80,11 +107,49 @@ export const PriorityMenu = defineSelectMenu({
 
         const badLayout = {
             content: "No",
-            components: [new TextDisplayBuilder().setContent("Layout")],
-        };
+            components: [
+                { type: ComponentType.TextDisplay, content: "Layout" },
+            ],
+        } as const;
         // @ts-expect-error Layout components cannot be combined with content.
         await ctx.reply(badLayout);
     },
+});
+
+export const TypedModal = defineModal({
+    data: {
+        customId: "feedback",
+        title: "Feedback",
+        components: [
+            {
+                type: ComponentType.Label,
+                label: "Message",
+                component: {
+                    type: ComponentType.TextInput,
+                    customId: "message",
+                    style: TextInputStyle.Paragraph,
+                },
+            },
+        ],
+    },
+    run: ctx => {
+        ctx.values.message satisfies string;
+    },
+});
+
+const itemParams = defineParams({
+    id: "item.act",
+    keys: ["id"],
+    schema: v.object({ id: v.string() }),
+});
+export const ParamsTemplateButton = defineButton({
+    params: itemParams,
+    data: {
+        type: ComponentType.Button,
+        style: ButtonStyle.Primary,
+        label: "Act",
+    },
+    run: () => {},
 });
 
 export const onError: ErrorResponseHandler = async (ctx, failure) => {
@@ -95,9 +160,7 @@ export const onError: ErrorResponseHandler = async (ctx, failure) => {
 
 const invalidResponseTypes = () => {
     defineCommand({
-        builder: new ChatInputCommandBuilder()
-            .setName("bad")
-            .setDescription("Bad"),
+        data: { name: "bad", description: "Bad" },
         // @ts-expect-error Commands cannot defer with "update".
         defer: "update",
         run: () => {},
@@ -106,6 +169,17 @@ const invalidResponseTypes = () => {
         schema: v.object({ id: v.string() }),
         // @ts-expect-error Deferral lives on the handler, not input.
         defer: true,
+    });
+    defineButton({
+        params: itemParams,
+        data: {
+            type: ComponentType.Button,
+            style: ButtonStyle.Primary,
+            // @ts-expect-error Params templates must omit customId.
+            customId: "item.act",
+            label: "Bad",
+        },
+        run: () => {},
     });
 };
 void invalidResponseTypes;

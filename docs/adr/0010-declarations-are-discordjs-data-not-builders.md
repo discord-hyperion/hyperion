@@ -28,6 +28,9 @@ would be a dialect only Hyperion speaks. JSX is the concise form.
 
 ## Consequences
 
+- Commands and component handlers both declare their discord.js data in a `data`
+  field, the name other discord.js frameworks use. A component handler's `data`
+  is its template.
 - JSX renders Discord API data rather than builders, so its output works with
   discord.js, any framework built on it, and other libraries.
 - A params handler's template omits its custom ID, since the params route

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { performance } from "node:perf_hooks";
-import { EmbedBuilder } from "@discordjs/builders";
+import type { APIEmbed } from "discord-api-types/v10";
 import { Bold, Embed, renderEmbed } from "../lib/index.ts";
 
 const iterations = 5_000;
@@ -22,15 +22,15 @@ const tree = () => (
         ))}
     </Embed>
 );
-const native = () =>
-    new EmbedBuilder()
-        .setColor(0x57f287)
-        .setTitle("Benchmark")
-        .setDescription("**Hello**")
-        .addFields(fields);
+const plain = (): APIEmbed => ({
+    color: 0x57f287,
+    title: "Benchmark",
+    description: "**Hello**",
+    fields,
+});
 const view = tree();
 
-assert.deepEqual(renderEmbed(view).toJSON(), native().toJSON());
+assert.deepEqual(renderEmbed(view), plain());
 
 const measure = (label: string, operation: () => unknown) => {
     for (let index = 0; index < 1_000; index++) {
@@ -56,12 +56,9 @@ const measure = (label: string, operation: () => unknown) => {
 };
 
 console.log(
-    `Node ${process.version}; ${rounds} rounds × ${iterations} iterations; five fields; equivalent native output verified`,
+    `Node ${process.version}; ${rounds} rounds × ${iterations} iterations; five fields; equivalent API output verified`,
 );
 measure("JSX tree creation", tree);
-measure("Native construction (no serialization)", native);
-measure("Native construction + validation", () => native().toJSON());
+measure("Plain API object creation", plain);
 measure("JSX render + validation (reused tree)", () => renderEmbed(view));
 measure("JSX tree + render + validation", () => renderEmbed(tree()));
-const builder = native();
-measure("Native validation only", () => builder.toJSON());

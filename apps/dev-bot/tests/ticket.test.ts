@@ -1,8 +1,12 @@
 import assert from "node:assert/strict";
 import { type TestContext, test } from "node:test";
-import type { ModalBuilder } from "@discordjs/builders";
 import { InteractionDispatcher } from "@hyperion-js/core";
-import { Collection, ComponentType, MessageFlags } from "discord.js";
+import {
+    type APIModalInteractionResponseCallbackData,
+    Collection,
+    ComponentType,
+    MessageFlags,
+} from "discord.js";
 import {
     createButtonInteraction,
     createChatInputInteraction,
@@ -42,16 +46,16 @@ const openTicket = async (dispatcher: InteractionDispatcher) => {
 
     const payload = reply.mock.calls[0]?.arguments[0] as {
         content: string;
-        components: { toJSON(): { components: { custom_id: string }[] } }[];
+        components: { components: { custom_id: string }[] }[];
     };
 
     const [assignRow, closeRow] = payload.components;
 
     return {
         content: payload.content,
-        assignId: assignRow?.toJSON().components[0]?.custom_id,
-        customId: closeRow?.toJSON().components[0]?.custom_id,
-        renameId: closeRow?.toJSON().components[1]?.custom_id,
+        assignId: assignRow?.components[0]?.custom_id,
+        customId: closeRow?.components[0]?.custom_id,
+        renameId: closeRow?.components[1]?.custom_id,
     };
 };
 
@@ -190,9 +194,9 @@ test("development ticket Rename opens a modal that carries the ticket and checks
     await dispatcher.dispatch(authorClick.interaction);
 
     const form = authorClick.showModal.mock.calls[0]?.arguments[0] as
-        | ModalBuilder
+        | APIModalInteractionResponseCallbackData
         | undefined;
-    const formId = form?.toJSON().custom_id;
+    const formId = form?.custom_id;
 
     assert.equal(formId, `ticket.rename-form:${ticketId}:author`);
     assert.ok(formId);

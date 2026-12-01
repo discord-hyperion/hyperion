@@ -6,6 +6,7 @@ import type {
     APIMessageTopLevelComponent,
     APIThumbnailComponent,
     BitFieldResolvable,
+    ComponentType,
     InteractionReplyOptions,
     JSONEncodable,
     Message,
@@ -30,6 +31,15 @@ export type ReplyFlagBit =
 export type ReplyFlags = BitFieldResolvable<ReplyFlagName, ReplyFlagBit>;
 
 export type ActionRowReplyComponent =
+    | {
+          readonly type: ComponentType.ActionRow;
+          readonly id?: number;
+          readonly components: readonly (
+              | APIComponentInMessageActionRow
+              | JSONEncodable<APIComponentInMessageActionRow>
+              | MessageActionRowComponentData
+          )[];
+      }
     | ActionRowData<
           | JSONEncodable<APIComponentInMessageActionRow>
           | MessageActionRowComponentData

@@ -1,4 +1,3 @@
-import { ChatInputCommandSubcommandBuilder } from "@discordjs/builders";
 import { cooldown, defineSubcommand } from "@hyperion-js/core";
 import { Collection } from "discord.js";
 
@@ -6,9 +5,11 @@ import { Collection } from "discord.js";
 const cooldowns = new Collection<string, number>();
 
 export default defineSubcommand({
-    builder: new ChatInputCommandSubcommandBuilder()
-        .setName("guard")
-        .setDescription("Try a 10-second cooldown from the built-in guard."),
+    data: {
+        name: "guard",
+        description: "Try a 10-second cooldown from the built-in guard.",
+    },
+    ephemeral: false,
     guards: [
         ctx =>
             cooldown({
@@ -18,7 +19,7 @@ export default defineSubcommand({
             }),
     ],
     run: async ctx => {
-        await ctx.interaction.reply(
+        await ctx.reply(
             "Done. Run it again within 10 seconds and the guard stops you.",
         );
     },

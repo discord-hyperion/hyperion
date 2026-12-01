@@ -1,16 +1,14 @@
-import type {
-    ChatInputCommandBuilder,
-    ContextMenuCommandBuilder,
-    MessageContextCommandBuilder,
-    UserContextCommandBuilder,
-} from "@discordjs/builders";
 import {
+    ApplicationCommandOptionType,
     ApplicationCommandType,
     type ChatInputCommandInteraction,
+    type MessageApplicationCommandData,
     type MessageContextMenuCommandInteraction,
+    type UserApplicationCommandData,
     type UserContextMenuCommandInteraction,
 } from "discord.js";
 import type {
+    AnyInputDefinition,
     HandlerInput,
     HandlerResult,
     InferredInput,
@@ -22,46 +20,34 @@ import type {
 } from "../contexts/index.ts";
 import { freezeGuards } from "../guards/guard.ts";
 import type { GuardProvider } from "../guards/index.ts";
+import { assertPlainDeclaration } from "../util/declaration.ts";
 import {
     type CommandDefer,
     validateResponseOptions,
 } from "../util/handler-response.ts";
 import type {
-    CommandInputDefinition,
     CommandInputResult,
     CommandInputSchema,
 } from "./command-input.ts";
+import type {
+    ChatInputCommandData,
+    ChatInputOptionData,
+    CommandDeclaration,
+    CommandOptionsMap,
+    DeclarationCommandType,
+    DeclarationOptions,
+} from "./command-options.ts";
 import { validateCommandInput } from "./validate-command-input.ts";
-
-type ContextMenuCommandData<
-    Type extends ApplicationCommandType.User | ApplicationCommandType.Message,
-> = ReturnType<ContextMenuCommandBuilder["toJSON"]> & { type: Type };
-
-declare module "@discordjs/builders" {
-    // biome-ignore lint/style/useConsistentTypeDefinitions: merges into the builders package declaration.
-    interface UserContextCommandBuilder {
-        toJSON(
-            validationOverride?: boolean,
-        ): ContextMenuCommandData<ApplicationCommandType.User>;
-    }
-
-    // biome-ignore lint/style/useConsistentTypeDefinitions: merges into the builders package declaration.
-    interface MessageContextCommandBuilder {
-        toJSON(
-            validationOverride?: boolean,
-        ): ContextMenuCommandData<ApplicationCommandType.Message>;
-    }
-}
 
 export type CommandType =
     | ApplicationCommandType.ChatInput
     | ApplicationCommandType.User
     | ApplicationCommandType.Message;
 
-type CommandBuilders = {
-    [ApplicationCommandType.ChatInput]: ChatInputCommandBuilder;
-    [ApplicationCommandType.User]: UserContextCommandBuilder;
-    [ApplicationCommandType.Message]: MessageContextCommandBuilder;
+type CommandDataByType = {
+    [ApplicationCommandType.ChatInput]: ChatInputCommandData;
+    [ApplicationCommandType.User]: UserApplicationCommandData;
+    [ApplicationCommandType.Message]: MessageApplicationCommandData;
 };
 
 type CommandInteractions = {
@@ -70,66 +56,92 @@ type CommandInteractions = {
     [ApplicationCommandType.Message]: MessageContextMenuCommandInteraction;
 };
 
-type CommandDefinition = CommandType | CommandInputDefinition;
+type CommandDefinition = CommandType | AnyInputDefinition;
 
 type DefinitionCommandType<Definition> = Definition extends CommandType
     ? Definition
     : ApplicationCommandType.ChatInput;
 
-export type CommandOptions<Definition = ApplicationCommandType.ChatInput> = {
-    builder: CommandBuilders[DefinitionCommandType<Definition>];
-    /** Defer the initial response after guards and before input and `run()`. */
-    defer?: CommandDefer;
-    /** Default visibility for responses and reply deferrals; defaults to `true`. */
-    ephemeral?: boolean;
-    guards?: readonly GuardProvider<
-        CommandContextOf<DefinitionCommandType<Definition>>
-    >[];
-} & (Definition extends CommandInputDefinition
-    ? { input: Definition }
-    : { input?: never });
+type OptionsContext<Options> = Options extends readonly ChatInputOptionData[]
+    ? { readonly options: CommandOptionsMap<Options> }
+    : unknown;
+
+/** The context guards and input resolvers see: options (when declared), never input. */
+type CommandBaseContext<
+    Type extends CommandType,
+    Options extends readonly ChatInputOptionData[] | undefined = undefined,
+> = InteractionContext<CommandInteractions[Type]> & OptionsContext<Options>;
 
 /** The context for a definition the caller built, so it's already valid. */
-type CommandContextOf<Definition> = InteractionContext<
-    CommandInteractions[DefinitionCommandType<Definition>]
-> &
-    (Definition extends CommandInputDefinition
+type CommandContextOf<
+    Definition,
+    Options extends readonly ChatInputOptionData[] | undefined = undefined,
+> = CommandBaseContext<DefinitionCommandType<Definition>, Options> &
+    (Definition extends AnyInputDefinition
         ? { readonly input: CommandInputResult<Definition> }
         : unknown);
 
 export type CommandContext<
     Definition extends CommandDefinition = ApplicationCommandType.ChatInput,
-> = CommandContextOf<Definition>;
+    Options extends readonly ChatInputOptionData[] | undefined = undefined,
+> = CommandContextOf<Definition, Options>;
 
 export type { AutocompleteContext };
 
-type CommandRun<Definition> = (
-    ctx: CommandContextOf<Definition>,
-) => HandlerResult;
-type AutocompleteRun = (ctx: AutocompleteContext) => HandlerResult;
+export type CommandOptions<
+    Definition = ApplicationCommandType.ChatInput,
+    Options extends readonly ChatInputOptionData[] | undefined = undefined,
+> = {
+    data: CommandDataByType[DefinitionCommandType<Definition>];
+    /** Defer the initial response after guards and before input and `run()`. */
+    defer?: CommandDefer;
+    /** Default visibility for responses and reply deferrals; defaults to `true`. */
+    ephemeral?: boolean;
+    guards?: readonly GuardProvider<
+        CommandBaseContext<DefinitionCommandType<Definition>, Options>
+    >[];
+} & (Definition extends AnyInputDefinition
+    ? { input: Definition }
+    : { input?: never });
 
-export class Command<Definition = ApplicationCommandType.ChatInput> {
-    readonly builder: CommandBuilders[DefinitionCommandType<Definition>];
+type CommandRun<
+    Definition,
+    Options extends readonly ChatInputOptionData[] | undefined = undefined,
+> = (ctx: CommandContextOf<Definition, Options>) => HandlerResult;
+
+type AutocompleteRun<
+    Options extends readonly ChatInputOptionData[] | undefined = undefined,
+> = (ctx: AutocompleteContext<Options>) => HandlerResult;
+
+export class Command<
+    Definition = ApplicationCommandType.ChatInput,
+    Options extends readonly ChatInputOptionData[] | undefined = undefined,
+> {
+    readonly data: CommandDataByType[DefinitionCommandType<Definition>];
     readonly commandType: DefinitionCommandType<Definition>;
     readonly defer: CommandDefer;
     readonly ephemeral: boolean;
     readonly guards: readonly GuardProvider<
-        CommandContextOf<DefinitionCommandType<Definition>>
+        InteractionContext<
+            CommandInteractions[DefinitionCommandType<Definition>]
+        >
     >[];
-    readonly input: CommandInputDefinition | undefined;
+    readonly input: AnyInputDefinition | undefined;
     // Stored loosely so handlers of different specs stay assignable to each
     // other; run() restores the type.
     readonly #run: (ctx: never) => HandlerResult;
+    readonly #autocomplete: ((ctx: never) => HandlerResult) | undefined;
 
     constructor(
-        options: CommandOptions<Definition> & {
-            run: CommandRun<Definition>;
-            autocomplete?: AutocompleteRun;
+        options: CommandOptions<Definition, Options> & {
+            run: CommandRun<Definition, Options>;
+            autocomplete?: AutocompleteRun<Options>;
         },
     ) {
-        this.builder = options.builder;
-        const data = this.builder.toJSON(false);
-        const type = data.type ?? ApplicationCommandType.ChatInput;
+        assertPlainDeclaration(options.data, "Command data");
+
+        const raw = options.data as Record<string, unknown>;
+        const type = (raw.type ?? ApplicationCommandType.ChatInput) as number;
 
         if (
             type !== ApplicationCommandType.ChatInput &&
@@ -137,10 +149,29 @@ export class Command<Definition = ApplicationCommandType.ChatInput> {
             type !== ApplicationCommandType.Message
         ) {
             throw new TypeError(
-                "Command builder must define a chat-input, user, or message command.",
+                "Command data must define a chat-input, user, or message command.",
             );
         }
 
+        if (
+            type === ApplicationCommandType.ChatInput &&
+            Array.isArray(raw.options) &&
+            raw.options.some(
+                option =>
+                    option &&
+                    typeof option === "object" &&
+                    ((option as { type?: number }).type ===
+                        ApplicationCommandOptionType.Subcommand ||
+                        (option as { type?: number }).type ===
+                            ApplicationCommandOptionType.SubcommandGroup),
+            )
+        ) {
+            throw new TypeError(
+                "Standalone commands cannot define subcommands or subcommand groups. Use a parent folder and defineParentCommand().",
+            );
+        }
+
+        this.data = options.data;
         this.commandType = type as DefinitionCommandType<Definition>;
 
         const response = validateResponseOptions<CommandDefer>(
@@ -155,70 +186,86 @@ export class Command<Definition = ApplicationCommandType.ChatInput> {
             type === ApplicationCommandType.ChatInput,
         );
 
-        this.guards = freezeGuards("Command", options.guards);
+        this.guards = freezeGuards(
+            "Command",
+            options.guards as
+                | readonly GuardProvider<
+                      InteractionContext<
+                          CommandInteractions[DefinitionCommandType<Definition>]
+                      >
+                  >[]
+                | undefined,
+        );
 
-        this.#run = options.run;
+        this.#run = options.run as (ctx: never) => HandlerResult;
 
         if (options.autocomplete !== undefined) {
-            this.autocomplete = options.autocomplete;
+            this.#autocomplete = options.autocomplete as (
+                ctx: never,
+            ) => HandlerResult;
+            this.autocomplete = (ctx: AutocompleteContext<Options>) =>
+                this.#autocomplete?.(ctx as never);
         }
     }
 
-    run(ctx: CommandContextOf<Definition>): HandlerResult {
+    run(ctx: CommandContextOf<Definition, Options>): HandlerResult {
         return this.#run(ctx as never);
     }
 
-    autocomplete?(ctx: AutocompleteContext): HandlerResult;
+    autocomplete?(ctx: AutocompleteContext<Options>): HandlerResult;
 }
 
-/** The command type a builder makes. */
-type BuilderCommandType<Builder> = Builder extends ChatInputCommandBuilder
-    ? ApplicationCommandType.ChatInput
-    : Builder extends UserContextCommandBuilder
-      ? ApplicationCommandType.User
-      : ApplicationCommandType.Message;
-
-type CommandBuilder = CommandBuilders[CommandType];
-
 type DefinedCommand<
-    Builder,
+    Data,
     Schema extends CommandInputSchema | undefined,
     Result,
 > = Schema extends CommandInputSchema
     ? InferredInput<
           Schema,
           Result,
-          CommandContextOf<ApplicationCommandType.ChatInput>
+          CommandBaseContext<
+              ApplicationCommandType.ChatInput,
+              DeclarationOptions<Data>
+          >
       >
-    : BuilderCommandType<Builder>;
+    : DeclarationCommandType<Data>;
 
 /**
- * Defines a top-level command. The builder decides the command type, and the
- * input and every context type are inferred.
+ * Defines a top-level command. The declaration decides the command type, typed
+ * options, autocomplete focus, and input context types.
  */
 export const defineCommand = <
-    Builder extends CommandBuilder,
+    const Data extends CommandDeclaration,
     Schema extends CommandInputSchema | undefined = undefined,
     Result = NoResolve,
 >(
     options: {
-        builder: Builder;
+        data: Data;
         defer?: CommandDefer;
         ephemeral?: boolean;
         input?: HandlerInput<
             Schema,
             Result,
-            CommandContextOf<ApplicationCommandType.ChatInput>
+            CommandBaseContext<
+                ApplicationCommandType.ChatInput,
+                DeclarationOptions<Data>
+            >
         >;
         guards?: readonly GuardProvider<
-            CommandContextOf<BuilderCommandType<Builder>>
+            CommandBaseContext<
+                DeclarationCommandType<Data>,
+                DeclarationOptions<Data>
+            >
         >[];
-        run: CommandRun<DefinedCommand<Builder, Schema, Result>>;
-        autocomplete?: AutocompleteRun;
-    } & (BuilderCommandType<Builder> extends ApplicationCommandType.ChatInput
+        run: CommandRun<
+            DefinedCommand<Data, Schema, Result>,
+            DeclarationOptions<Data>
+        >;
+        autocomplete?: AutocompleteRun<DeclarationOptions<Data>>;
+    } & (DeclarationCommandType<Data> extends ApplicationCommandType.ChatInput
         ? unknown
         : { input?: never; autocomplete?: never }),
-): Command<DefinedCommand<Builder, Schema, Result>> => {
+): Command<DefinedCommand<Data, Schema, Result>, DeclarationOptions<Data>> => {
     if (typeof options?.run !== "function") {
         throw new TypeError("Commands must provide a run() function.");
     }
@@ -232,9 +279,10 @@ export const defineCommand = <
 
     // The options match the inferred definition; TypeScript can't relate the
     // two forms while the type parameters are still generic.
-    const command = new Command<DefinedCommand<Builder, Schema, Result>>(
-        options as never,
-    );
+    const command = new Command<
+        DefinedCommand<Data, Schema, Result>,
+        DeclarationOptions<Data>
+    >(options as never);
 
     Object.freeze(command);
 

@@ -9,6 +9,10 @@ import {
 import type { Logger } from "pino";
 import type { HyperionClient } from "../client/index.ts";
 import { Command, type CommandType } from "../commands/command.ts";
+import {
+    extractAutocompleteOptions,
+    extractCommandOptions,
+} from "../commands/command-options.ts";
 import { Subcommand } from "../commands/subcommand.ts";
 import type { ParamsDefinition } from "../components/custom-id-params.ts";
 import { ModalHandler } from "../components/modal.ts";
@@ -24,7 +28,10 @@ import type {
 import type { GuardProvider } from "../guards/index.ts";
 import type { HandlerDefer } from "../util/handler-response.ts";
 import { resolveCommandInput } from "./resolve-command-input.ts";
-import { resolveModalInput } from "./resolve-modal-input.ts";
+import {
+    extractModalValues,
+    resolveModalInput,
+} from "./resolve-modal-input.ts";
 import { resolveParams } from "./resolve-params.ts";
 import { resolveSelectMenuInput } from "./resolve-select-menu-input.ts";
 import {
@@ -270,11 +277,26 @@ export class InteractionDispatcher {
         }
 
         try {
+            const focused =
+                typeof interaction.options.getFocused === "function"
+                    ? interaction.options.getFocused()
+                    : undefined;
+            const declaredOptions = command.data.options;
+
             await command.autocomplete({
                 client: this.client,
                 interaction,
                 logger,
-            });
+                focused,
+                ...(declaredOptions?.length
+                    ? {
+                          options: extractAutocompleteOptions(
+                              declaredOptions,
+                              interaction,
+                          ),
+                      }
+                    : {}),
+            } as never);
 
             await this.respondWithEmptyAutocomplete(interaction, logger);
 
@@ -371,18 +393,58 @@ export class InteractionDispatcher {
         let stage: ExecutionStage = "guards";
 
         try {
-            // Params are decoded and schema-validated before guards so guards
-            // can read them. The schema is application code and is awaited here,
-            // before deferral.
+            // Params and declared options/values are extracted before guards so
+            // guards, input resolvers, and run() all see the same typed context.
             let current: InteractionContext<InteractionType> = ctx;
 
             if (rawParams !== undefined && handler.params) {
                 stage = "params";
                 current = {
-                    ...ctx,
+                    ...current,
                     params: await resolveParams(handler.params, rawParams),
                 } as InteractionContext<InteractionType>;
                 stage = "guards";
+            }
+
+            if (
+                (handler instanceof Command || handler instanceof Subcommand) &&
+                interaction.isChatInputCommand() &&
+                "options" in handler.data &&
+                handler.data.options?.length
+            ) {
+                current = {
+                    ...current,
+                    options: extractCommandOptions(
+                        handler.data.options,
+                        interaction,
+                    ),
+                } as InteractionContext<InteractionType>;
+            } else if (
+                handler instanceof SelectMenuHandler &&
+                interaction.isSelectMenu() &&
+                handler.hasTypedValues
+            ) {
+                current = {
+                    ...current,
+                    values: Object.freeze([...interaction.values]),
+                } as InteractionContext<InteractionType>;
+            } else if (
+                handler instanceof ModalHandler &&
+                interaction.isModalSubmit() &&
+                handler.hasTypedValues
+            ) {
+                let cachedValues:
+                    | ReturnType<typeof extractModalValues>
+                    | undefined;
+
+                current = Object.defineProperty({ ...current }, "values", {
+                    enumerable: true,
+                    get() {
+                        cachedValues ??= extractModalValues(interaction);
+
+                        return cachedValues;
+                    },
+                });
             }
 
             const result = await runGuards(
@@ -450,7 +512,7 @@ export class InteractionDispatcher {
             ) {
                 stage = "input";
 
-                // Input resolvers see params; guards never see input.
+                // Input resolvers see params and values; guards never see input.
                 const input = await resolveModalInput(handler, {
                     ...current,
                     interaction,

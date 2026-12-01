@@ -1,109 +1,89 @@
 import {
-    StringSelectMenuBuilder,
-    StringSelectMenuOptionBuilder,
-} from "@discordjs/builders";
+    type APIMessageComponentEmoji,
+    type APISelectMenuOption,
+    type APIStringSelectComponent,
+    ComponentType,
+} from "discord-api-types/v10";
 import { JSXRenderError } from "./error.ts";
 import {
-    applySelectProps,
+    buildSelectBase,
     type Placement,
     plainString,
 } from "./render-select.ts";
 import { type Child, expand, type Node } from "./runtime.ts";
-import { validateComponent } from "./validate-component.ts";
+import { validateSelect } from "./validate.ts";
 
-const buildOption = (node: Node) => {
-    try {
-        const option = new StringSelectMenuOptionBuilder()
-            .setLabel(plainString(node, "label"))
-            .setValue(plainString(node, "value"));
+const buildOption = (node: Node): APISelectMenuOption => {
+    const option: APISelectMenuOption = {
+        label: plainString(node, "label"),
+        value: plainString(node, "value"),
+    };
 
-        if (node.props.description !== undefined) {
-            option.setDescription(plainString(node, "description"));
+    if (node.props.description !== undefined) {
+        option.description = plainString(node, "description");
+    }
+
+    if (node.props.emoji !== undefined) {
+        option.emoji = structuredClone(
+            node.props.emoji,
+        ) as APIMessageComponentEmoji;
+    }
+
+    if (node.props.default !== undefined) {
+        option.default = node.props.default as boolean;
+    }
+
+    return option;
+};
+
+/** Construct without validating; callers validate at the appropriate boundary. */
+export const buildStringSelect = (
+    node: Node,
+    placement: Placement,
+): APIStringSelectComponent => {
+    const base = buildSelectBase(node, placement);
+    const values: { value: string; path: string }[] = [];
+    const options: APISelectMenuOption[] = [];
+    const children = expand(
+        node.props.children,
+        `${node.path}.options`,
+        node.depth,
+    );
+
+    for (const [index, option] of children.entries()) {
+        const path = `${node.path}.options[${index}]`;
+
+        if (
+            typeof option !== "object" ||
+            option.name !== "StringSelect.Option"
+        ) {
+            throw new JSXRenderError(path, "Expected a StringSelect.Option.");
         }
 
-        if (node.props.emoji !== undefined) {
-            option.setEmoji(
-                structuredClone(node.props.emoji) as Parameters<
-                    StringSelectMenuOptionBuilder["setEmoji"]
-                >[0],
+        const current = { ...option, path };
+        const value = plainString(current, "value");
+        const duplicate = values.find(entry => entry.value === value);
+
+        if (duplicate) {
+            throw new JSXRenderError(
+                path,
+                `Duplicate option value; first declared at ${duplicate.path}.`,
             );
         }
 
-        if (node.props.default !== undefined) {
-            option.setDefault(node.props.default as boolean);
-        }
-
-        return option;
-    } catch (cause) {
-        if (cause instanceof JSXRenderError) {
-            throw cause;
-        }
-
-        throw new JSXRenderError(
-            node.path,
-            "Native select option construction failed.",
-            { cause },
-        );
+        values.push({ value, path });
+        options.push(buildOption(current));
     }
+
+    return {
+        type: ComponentType.StringSelect,
+        ...base,
+        options,
+    } as APIStringSelectComponent;
 };
 
-/** Construct without serializing; containing rows validate their children. */
-export const buildStringSelect = (node: Node, placement: Placement) => {
-    try {
-        const menu = new StringSelectMenuBuilder();
-        const values: { value: string; path: string }[] = [];
-        const options = expand(
-            node.props.children,
-            `${node.path}.options`,
-            node.depth,
-        );
-
-        applySelectProps(menu, node, placement);
-
-        for (const [index, option] of options.entries()) {
-            const path = `${node.path}.options[${index}]`;
-
-            if (
-                typeof option !== "object" ||
-                option.name !== "StringSelect.Option"
-            ) {
-                throw new JSXRenderError(
-                    path,
-                    "Expected a StringSelect.Option.",
-                );
-            }
-
-            const current = { ...option, path };
-            const value = plainString(current, "value");
-            const duplicate = values.find(entry => entry.value === value);
-
-            if (duplicate) {
-                throw new JSXRenderError(
-                    path,
-                    `Duplicate option value; first declared at ${duplicate.path}.`,
-                );
-            }
-
-            values.push({ value, path });
-            menu.addOptions(buildOption(current));
-        }
-
-        return menu;
-    } catch (cause) {
-        if (cause instanceof JSXRenderError) {
-            throw cause;
-        }
-
-        throw new JSXRenderError(
-            node.path,
-            "Native string select construction failed.",
-            { cause },
-        );
-    }
-};
-
-/** Render one native string-select builder for existing interaction handlers. */
-export const renderStringSelect = (view: Child): StringSelectMenuBuilder => {
+/** Render one string-select component as Discord API data. */
+export const renderStringSelect = (view: Child): APIStringSelectComponent => {
     const roots = expand(view, "root");
     const root = roots[0];
 
@@ -116,11 +96,20 @@ export const renderStringSelect = (view: Child): StringSelectMenuBuilder => {
         throw new JSXRenderError("root", "Expected exactly one StringSelect.");
     }
 
-    const builder = buildStringSelect(
+    const menu = buildStringSelect(
         { ...root, path: "StringSelect" },
-        "message",
+        "template",
     );
-    validateComponent(builder, "StringSelect");
 
-    return builder;
+    try {
+        validateSelect(menu, false);
+    } catch (cause) {
+        throw new JSXRenderError(
+            "StringSelect",
+            "String select validation failed.",
+            { cause },
+        );
+    }
+
+    return menu;
 };

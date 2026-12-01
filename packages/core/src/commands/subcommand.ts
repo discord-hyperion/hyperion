@@ -1,6 +1,10 @@
-import { ChatInputCommandSubcommandBuilder } from "@discordjs/builders";
-import type { ApplicationCommandType } from "discord.js";
+import {
+    ApplicationCommandOptionType,
+    type ApplicationCommandSubCommandData,
+    type ApplicationCommandType,
+} from "discord.js";
 import type {
+    AnyInputDefinition,
     HandlerInput,
     HandlerResult,
     InferredInput,
@@ -8,64 +12,99 @@ import type {
 } from "../components/handler-spec.ts";
 import { freezeGuards } from "../guards/guard.ts";
 import type { GuardProvider } from "../guards/index.ts";
+import { assertPlainDeclaration } from "../util/declaration.ts";
 import {
     type CommandDefer,
     validateResponseOptions,
 } from "../util/handler-response.ts";
 import type { AutocompleteContext, CommandContext } from "./command.ts";
+import type { CommandInputSchema } from "./command-input.ts";
 import type {
-    CommandInputDefinition,
-    CommandInputSchema,
-} from "./command-input.ts";
+    ChatInputOptionData,
+    DeclarationOptions,
+} from "./command-options.ts";
 import { validateCommandInput } from "./validate-command-input.ts";
 
+/** Subcommand data accepted by `defineSubcommand()`, with `type` supplied automatically. */
+export type SubcommandData = Omit<ApplicationCommandSubCommandData, "type"> & {
+    type?: never;
+};
+
+type SubcommandBaseContext<
+    Options extends readonly ChatInputOptionData[] | undefined = undefined,
+> = CommandContext<ApplicationCommandType.ChatInput, Options>;
+
+type SubcommandContext<
+    Input,
+    Options extends readonly ChatInputOptionData[] | undefined = undefined,
+> = CommandContext<
+    Input extends AnyInputDefinition ? Input : ApplicationCommandType.ChatInput,
+    Options
+>;
+
 export type SubcommandOptions<
-    Input extends CommandInputDefinition | undefined = undefined,
+    Input extends AnyInputDefinition | undefined = undefined,
+    Options extends readonly ChatInputOptionData[] | undefined = undefined,
 > = {
-    builder: ChatInputCommandSubcommandBuilder;
+    data: SubcommandData;
     /** Defer the initial response after guards and before input and `run()`. */
     defer?: CommandDefer;
     /** Default visibility for responses and reply deferrals; defaults to `true`. */
     ephemeral?: boolean;
-    guards?: readonly GuardProvider<CommandContext>[];
-} & (Input extends CommandInputDefinition
-    ? { input: Input }
-    : { input?: never });
+    guards?: readonly GuardProvider<SubcommandBaseContext<Options>>[];
+} & (Input extends AnyInputDefinition ? { input: Input } : { input?: never });
 
-type SubcommandContext<Input> = CommandContext<
-    Input extends CommandInputDefinition
-        ? Input
-        : ApplicationCommandType.ChatInput
->;
-
-/** A bare `Subcommand` is any subcommand, with or without input. */
+/** A bare `Subcommand` is any subcommand, with or without input or options. */
 export class Subcommand<
-    Input extends CommandInputDefinition | undefined =
-        | CommandInputDefinition
+    Input extends AnyInputDefinition | undefined =
+        | AnyInputDefinition
         | undefined,
+    Options extends readonly ChatInputOptionData[] | undefined = undefined,
 > {
-    readonly builder: ChatInputCommandSubcommandBuilder;
+    readonly data: SubcommandData;
     readonly defer: CommandDefer;
     readonly ephemeral: boolean;
     readonly guards: readonly GuardProvider<CommandContext>[];
-    readonly input: CommandInputDefinition | undefined;
+    readonly input: AnyInputDefinition | undefined;
     // Stored loosely so subcommands with different input stay assignable to each
     // other; run() restores the type.
     readonly #run: (ctx: never) => HandlerResult;
+    readonly #autocomplete: ((ctx: never) => HandlerResult) | undefined;
 
     constructor(
-        options: SubcommandOptions<Input> & {
-            run: (ctx: SubcommandContext<Input>) => HandlerResult;
-            autocomplete?: (ctx: AutocompleteContext) => HandlerResult;
+        options: SubcommandOptions<Input, Options> & {
+            run: (ctx: SubcommandContext<Input, Options>) => HandlerResult;
+            autocomplete?: (ctx: AutocompleteContext<Options>) => HandlerResult;
         },
     ) {
-        if (!(options.builder instanceof ChatInputCommandSubcommandBuilder)) {
+        assertPlainDeclaration(options.data, "Subcommand data");
+
+        const raw = options.data as Record<string, unknown>;
+
+        if (raw.type !== undefined) {
             throw new TypeError(
-                "Subcommands require a ChatInputCommandSubcommandBuilder.",
+                "Subcommand data omits type; Hyperion sets ApplicationCommandOptionType.Subcommand.",
             );
         }
 
-        this.builder = options.builder;
+        if (
+            Array.isArray(raw.options) &&
+            raw.options.some(
+                option =>
+                    option &&
+                    typeof option === "object" &&
+                    ((option as { type?: number }).type ===
+                        ApplicationCommandOptionType.Subcommand ||
+                        (option as { type?: number }).type ===
+                            ApplicationCommandOptionType.SubcommandGroup),
+            )
+        ) {
+            throw new TypeError(
+                "Subcommands cannot contain nested subcommands or subcommand groups.",
+            );
+        }
+
+        this.data = options.data;
 
         const response = validateResponseOptions<CommandDefer>(
             "Subcommands",
@@ -75,36 +114,68 @@ export class Subcommand<
         this.ephemeral = response.ephemeral;
 
         this.input = validateCommandInput(options.input);
-        this.guards = freezeGuards("Command", options.guards);
-        this.#run = options.run;
+        this.guards = freezeGuards(
+            "Command",
+            options.guards as
+                | readonly GuardProvider<CommandContext>[]
+                | undefined,
+        );
+        this.#run = options.run as (ctx: never) => HandlerResult;
 
         if (options.autocomplete !== undefined) {
-            this.autocomplete = options.autocomplete;
+            this.#autocomplete = options.autocomplete as (
+                ctx: never,
+            ) => HandlerResult;
+            this.autocomplete = (ctx: AutocompleteContext<Options>) =>
+                this.#autocomplete?.(ctx as never);
         }
     }
 
-    run(ctx: SubcommandContext<Input>): HandlerResult {
+    run(ctx: SubcommandContext<Input, Options>): HandlerResult {
         return this.#run(ctx as never);
     }
 
-    autocomplete?(ctx: AutocompleteContext): HandlerResult;
+    autocomplete?(ctx: AutocompleteContext<Options>): HandlerResult;
 }
 
-/** Defines a subcommand. Its input and context types are inferred. */
+/** Defines a subcommand. Its typed options, autocomplete focus, and input types are inferred. */
 export const defineSubcommand = <
+    const Data extends SubcommandData,
     Schema extends CommandInputSchema | undefined = undefined,
     Result = NoResolve,
 >(options: {
-    builder: ChatInputCommandSubcommandBuilder;
+    data: Data;
     defer?: CommandDefer;
     ephemeral?: boolean;
-    input?: HandlerInput<Schema, Result, CommandContext>;
-    guards?: readonly GuardProvider<CommandContext>[];
+    input?: HandlerInput<
+        Schema,
+        Result,
+        SubcommandBaseContext<DeclarationOptions<Data>>
+    >;
+    guards?: readonly GuardProvider<
+        SubcommandBaseContext<DeclarationOptions<Data>>
+    >[];
     run: (
-        ctx: SubcommandContext<InferredInput<Schema, Result, CommandContext>>,
+        ctx: SubcommandContext<
+            InferredInput<
+                Schema,
+                Result,
+                SubcommandBaseContext<DeclarationOptions<Data>>
+            >,
+            DeclarationOptions<Data>
+        >,
     ) => HandlerResult;
-    autocomplete?: (ctx: AutocompleteContext) => HandlerResult;
-}): Subcommand<InferredInput<Schema, Result, CommandContext>> => {
+    autocomplete?: (
+        ctx: AutocompleteContext<DeclarationOptions<Data>>,
+    ) => HandlerResult;
+}): Subcommand<
+    InferredInput<
+        Schema,
+        Result,
+        SubcommandBaseContext<DeclarationOptions<Data>>
+    >,
+    DeclarationOptions<Data>
+> => {
     if (typeof options?.run !== "function") {
         throw new TypeError("Subcommands must provide a run() function.");
     }
@@ -119,7 +190,12 @@ export const defineSubcommand = <
     // The options match the inferred input; TypeScript can't relate the two
     // forms while the type parameters are still generic.
     const subcommand = new Subcommand<
-        InferredInput<Schema, Result, CommandContext>
+        InferredInput<
+            Schema,
+            Result,
+            SubcommandBaseContext<DeclarationOptions<Data>>
+        >,
+        DeclarationOptions<Data>
     >(options as never);
 
     Object.freeze(subcommand);

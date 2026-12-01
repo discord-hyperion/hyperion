@@ -9,6 +9,11 @@ import type {
 } from "discord.js";
 import type { Logger } from "pino";
 import type { HyperionClient } from "../client/index.ts";
+import type {
+    AutocompleteFocusedFor,
+    AutocompleteOptionsMap,
+    ChatInputOptionData,
+} from "../commands/command-options.ts";
 import type { Reply } from "./reply.ts";
 
 export type AnyInteraction =
@@ -34,8 +39,13 @@ export type InteractionContext<
     readonly reply: Reply;
 };
 
-export type AutocompleteContext = {
+export type AutocompleteContext<
+    Options extends readonly ChatInputOptionData[] | undefined = undefined,
+> = {
     readonly client: HyperionClient;
     readonly interaction: AutocompleteInteraction;
     readonly logger: Logger;
-};
+    readonly focused: AutocompleteFocusedFor<Options>;
+} & (Options extends readonly ChatInputOptionData[]
+    ? { readonly options: AutocompleteOptionsMap<Options> }
+    : unknown);

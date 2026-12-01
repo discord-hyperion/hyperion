@@ -1,10 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-    ChatInputCommandBuilder,
-    ChatInputCommandSubcommandBuilder,
-    UserContextCommandBuilder,
-} from "@discordjs/builders";
+    ApplicationCommandOptionType,
+    ApplicationCommandType,
+} from "discord.js";
 import {
     type CommandInputOptions,
     type CommandInputSchema,
@@ -29,12 +28,17 @@ const handlers = [
         "defineCommand",
         (input: Input) =>
             defineCommand({
-                builder: new ChatInputCommandBuilder()
-                    .setName("todo")
-                    .setDescription("Todo")
-                    .addStringOptions(option =>
-                        option.setName("todo").setDescription("ID"),
-                    ),
+                data: {
+                    name: "todo",
+                    description: "Todo",
+                    options: [
+                        {
+                            type: ApplicationCommandOptionType.String,
+                            name: "todo",
+                            description: "ID",
+                        },
+                    ],
+                },
                 input,
                 run: () => {},
             }),
@@ -43,12 +47,17 @@ const handlers = [
         "defineSubcommand",
         (input: Input) =>
             defineSubcommand({
-                builder: new ChatInputCommandSubcommandBuilder()
-                    .setName("todo")
-                    .setDescription("Todo")
-                    .addStringOptions(option =>
-                        option.setName("todo").setDescription("ID"),
-                    ),
+                data: {
+                    name: "todo",
+                    description: "Todo",
+                    options: [
+                        {
+                            type: ApplicationCommandOptionType.String,
+                            name: "todo",
+                            description: "ID",
+                        },
+                    ],
+                },
                 input,
                 run: () => {},
             }),
@@ -136,7 +145,10 @@ test("context-menu commands reject input configuration at runtime", () => {
     assert.throws(
         () =>
             defineCommand({
-                builder: new UserContextCommandBuilder().setName("Inspect"),
+                data: {
+                    type: ApplicationCommandType.User,
+                    name: "Inspect",
+                },
                 // @ts-expect-error Exercise runtime rejection for JavaScript callers.
                 input: { schema },
                 run: () => {},

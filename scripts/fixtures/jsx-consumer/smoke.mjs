@@ -1,12 +1,5 @@
 import assert from "node:assert/strict";
 import {
-    ActionRowBuilder,
-    CustomIdButtonBuilder,
-    EmbedBuilder,
-    ModalBuilder,
-    StringSelectMenuBuilder,
-} from "@discordjs/builders";
-import {
     ActionRow,
     Bold,
     Button,
@@ -29,17 +22,16 @@ const view = jsxs(Embed, {
     ],
 });
 const result = renderEmbed(view);
-assert.ok(result instanceof EmbedBuilder);
-assert.equal(result.toJSON().description, "**Hello**");
+assert.equal(result.description, "**Hello**");
 assert.equal(
-    renderEmbed(jsxDEV(Fragment, { children: view })).toJSON().title,
+    renderEmbed(jsxDEV(Fragment, { children: view })).title,
     "Standalone",
 );
 assert.throws(() => import.meta.resolve("@hyperion-js/core"), {
     code: "ERR_MODULE_NOT_FOUND",
 });
 console.log(
-    "PASS standalone JSX production/development runtimes, native identity and no core dependency",
+    "PASS standalone JSX production/development runtimes, API data and no core dependency",
 );
 
 const modalView = jsx(Modal, {
@@ -51,14 +43,11 @@ const modalView = jsx(Modal, {
     }),
 });
 const modal = renderModal(modalView);
-assert.ok(modal instanceof ModalBuilder);
-assert.equal(modal.toJSON().custom_id, "standalone.modal");
+assert.equal(modal.custom_id, "standalone.modal");
 const secondModal = renderModal(jsxDEV(Fragment, { children: modalView }));
 assert.notEqual(secondModal, modal);
 assert.notEqual(secondModal.components[0], modal.components[0]);
-console.log(
-    "PASS standalone modal renderer, native identity and fresh nested builders",
-);
+console.log("PASS standalone modal renderer and fresh nested API data");
 
 const buttonView = jsx(Button, {
     customId: "standalone.refresh",
@@ -66,17 +55,17 @@ const buttonView = jsx(Button, {
     children: "Refresh",
 });
 const button = renderButton(buttonView);
-assert.ok(button instanceof CustomIdButtonBuilder);
+assert.equal(button.custom_id, "standalone.refresh");
 const rowsView = jsx(ActionRow, { children: buttonView });
 const rows = renderComponents(rowsView);
-assert.ok(rows[0] instanceof ActionRowBuilder);
-assert.ok(rows[0].components[0] instanceof CustomIdButtonBuilder);
+assert.equal(rows[0].type, 1);
+assert.equal(rows[0].components[0].custom_id, "standalone.refresh");
 const devRows = renderComponents(jsxDEV(Fragment, { children: rowsView }));
 assert.notEqual(rows[0], devRows[0]);
 assert.notEqual(rows[0].components[0], devRows[0].components[0]);
 assert.deepEqual(renderComponents(null), []);
 console.log(
-    "PASS standalone button/row renderers, runtime exports and native identity",
+    "PASS standalone button/row renderers, runtime exports and API data",
 );
 
 const selectView = jsx(StringSelect, {
@@ -90,15 +79,12 @@ const selectView = jsx(StringSelect, {
     }),
 });
 const select = renderStringSelect(selectView);
-assert.ok(select instanceof StringSelectMenuBuilder);
-assert.equal(select.toJSON().options[0].default, false);
+assert.equal(select.options[0].default, false);
 const selectRows = renderComponents(jsx(ActionRow, { children: selectView }));
-assert.ok(selectRows[0].components[0] instanceof StringSelectMenuBuilder);
+assert.equal(selectRows[0].components[0].custom_id, "standalone.priority");
 const devSelect = renderStringSelect(
     jsxDEV(Fragment, { children: selectView }),
 );
 assert.notEqual(select, devSelect);
 assert.notEqual(select.options[0], devSelect.options[0]);
-console.log(
-    "PASS standalone string selects, native identity and automatic runtimes",
-);
+console.log("PASS standalone string selects, API data and automatic runtimes");

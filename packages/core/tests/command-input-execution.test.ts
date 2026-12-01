@@ -3,7 +3,6 @@ import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { mock, test } from "node:test";
 import { pathToFileURL } from "node:url";
-import { ChatInputCommandBuilder } from "@discordjs/builders";
 import type { StandardSchemaV1 } from "@standard-schema/spec";
 import {
     ApplicationCommandOptionType,
@@ -16,6 +15,7 @@ import {
     createAutocompleteInteraction,
     createChatInputInteraction,
 } from "../../../tests/fixtures/interactions.ts";
+import type { ChatInputCommandData } from "../src/commands/index.ts";
 import {
     type CommandContext,
     type CommandInputOptions,
@@ -43,17 +43,22 @@ const check = (
 const inputCommand = (
     options: CommandInputOptions,
     execute: (ctx: CommandContext<CommandInputOptions>) => Promise<void>,
-    builder = new ChatInputCommandBuilder()
-        .setName("test")
-        .setDescription("Test")
-        .addStringOptions(option =>
-            option.setName("todo").setDescription("Todo"),
-        ),
+    command: ChatInputCommandData = {
+        name: "test",
+        description: "Test",
+        options: [
+            {
+                type: ApplicationCommandOptionType.String,
+                name: "todo",
+                description: "Todo",
+            },
+        ],
+    },
     guards: readonly GuardProvider[] = [],
     defer = false,
 ) =>
     defineCommand({
-        builder,
+        data: command,
         defer,
         guards,
         // An erased definition stands in for whatever input a case tests.
@@ -97,18 +102,27 @@ test("guards precede private deferral, async schema, whole-input resolution, and
     fixture.deferReply.mock.mockImplementation(async () => {
         order.push("defer");
     });
-    const builder = new ChatInputCommandBuilder()
-        .setName("test")
-        .setDescription("Test")
-        .addStringOptions(option =>
-            option.setName("todo").setDescription("Todo"),
-        )
-        .addStringOptions(option =>
-            option.setName("second").setDescription("Second"),
-        )
-        .addStringOptions(option =>
-            option.setName("omitted").setDescription("Omitted"),
-        );
+    const command: ChatInputCommandData = {
+        name: "test",
+        description: "Test",
+        options: [
+            {
+                type: ApplicationCommandOptionType.String,
+                name: "todo",
+                description: "Todo",
+            },
+            {
+                type: ApplicationCommandOptionType.String,
+                name: "second",
+                description: "Second",
+            },
+            {
+                type: ApplicationCommandOptionType.String,
+                name: "omitted",
+                description: "Omitted",
+            },
+        ],
+    };
     const definition = inputCommand(
         {
             schema: schema(async input => {
@@ -150,7 +164,7 @@ test("guards precede private deferral, async schema, whole-input resolution, and
             ]);
             await ctx.interaction.editReply("Done");
         },
-        builder,
+        command,
         [
             check(ctx => {
                 assert.equal("input" in ctx, false);
@@ -355,34 +369,59 @@ test("option extraction preserves falsy values, entity IDs, and resolved attachm
             proxy_url: "https://example.com/file",
         },
     ]);
-    const builder = new ChatInputCommandBuilder()
-        .setName("test")
-        .setDescription("Test")
-        .addStringOptions(option =>
-            option.setName("text").setDescription("Text"),
-        )
-        .addIntegerOptions(option =>
-            option.setName("integer").setDescription("Integer"),
-        )
-        .addNumberOptions(option =>
-            option.setName("number").setDescription("Number"),
-        )
-        .addBooleanOptions(option =>
-            option.setName("boolean").setDescription("Boolean"),
-        )
-        .addUserOptions(option => option.setName("user").setDescription("User"))
-        .addRoleOptions(option => option.setName("role").setDescription("Role"))
-        .addChannelOptions(option =>
-            option.setName("channel").setDescription("Channel"),
-        )
-        .addMentionableOptions(option =>
-            option.setName("mentionable").setDescription("Mentionable"),
-        )
-        .addAttachmentOptions(option =>
-            option.setName("attachment").setDescription("Attachment"),
-        );
+    const command: ChatInputCommandData = {
+        name: "test",
+        description: "Test",
+        options: [
+            {
+                type: ApplicationCommandOptionType.String,
+                name: "text",
+                description: "Text",
+            },
+            {
+                type: ApplicationCommandOptionType.Integer,
+                name: "integer",
+                description: "Integer",
+            },
+            {
+                type: ApplicationCommandOptionType.Number,
+                name: "number",
+                description: "Number",
+            },
+            {
+                type: ApplicationCommandOptionType.Boolean,
+                name: "boolean",
+                description: "Boolean",
+            },
+            {
+                type: ApplicationCommandOptionType.User,
+                name: "user",
+                description: "User",
+            },
+            {
+                type: ApplicationCommandOptionType.Role,
+                name: "role",
+                description: "Role",
+            },
+            {
+                type: ApplicationCommandOptionType.Channel,
+                name: "channel",
+                description: "Channel",
+            },
+            {
+                type: ApplicationCommandOptionType.Mentionable,
+                name: "mentionable",
+                description: "Mentionable",
+            },
+            {
+                type: ApplicationCommandOptionType.Attachment,
+                name: "attachment",
+                description: "Attachment",
+            },
+        ],
+    };
     const values = ["", 0, 0, false, "11", "22", "33", "44", "1"];
-    const options = builder.toJSON(false).options?.map((option, index) => {
+    const options = command.options?.map((option, index) => {
         const value = values[index];
         assert.ok(value !== undefined);
 
@@ -416,7 +455,7 @@ test("option extraction preserves falsy values, entity IDs, and resolved attachm
             async ctx => {
                 assert.equal(ctx.input[0], null);
             },
-            builder,
+            command,
         ),
     );
     await dispatcher.dispatch(fixture.interaction);
@@ -472,7 +511,7 @@ test("grouped subcommands run inherited guards before their own input pipeline",
     const entry = JSON.stringify(
         new URL("../src/index.ts", import.meta.url).href,
     );
-    const builders = JSON.stringify(import.meta.resolve("@discordjs/builders"));
+    const discordModule = JSON.stringify(import.meta.resolve("discord.js"));
     const shared = `import { defineGuard } from ${entry}; export const order = []; export const check = (name) => defineGuard({ name: "Check", description:name, run(ctx) { if ('input' in ctx) throw Error('Early input'); order.push(this.description); return true; } });`;
     await writeFile(path.join(root, "shared.mjs"), shared);
     const sharedUrl = pathToFileURL(path.join(root, "shared.mjs")).href;
@@ -480,22 +519,22 @@ test("grouped subcommands run inherited guards before their own input pipeline",
 
     await writeFile(
         path.join(directory, "../index.mjs"),
-        `${common} import {defineParentCommand} from ${entry}; import {ChatInputCommandBuilder} from ${builders}; export default defineParentCommand({
-            builder:new ChatInputCommandBuilder().setDescription('Tools'), guards:[check('parent')],
+        `${common} import {defineParentCommand} from ${entry}; export default defineParentCommand({
+            data:{description:'Tools'}, guards:[check('parent')],
         })`,
     );
 
     await writeFile(
         path.join(directory, "index.mjs"),
-        `${common} import {defineSubcommandGroup} from ${entry}; import {ChatInputCommandSubcommandGroupBuilder} from ${builders}; export default defineSubcommandGroup({
-            builder:new ChatInputCommandSubcommandGroupBuilder().setDescription('Items'), guards:[check('group')],
+        `${common} import {defineSubcommandGroup} from ${entry}; export default defineSubcommandGroup({
+            data:{description:'Items'}, guards:[check('group')],
         })`,
     );
 
     await writeFile(
         path.join(directory, "todo.mjs"),
-        `${common} import {defineSubcommand} from ${entry}; import {ChatInputCommandSubcommandBuilder} from ${builders}; export default defineSubcommand({
-            builder:new ChatInputCommandSubcommandBuilder().setName('todo').setDescription('Todo').addStringOptions(o=>o.setName('todo').setDescription('ID')), guards:[check('leaf')], input:{resolve:value=>{order.push('resolver');return {todo:{id:value.todo}};}, schema:{'~standard':{version:1,vendor:'test',validate:value=>{order.push('schema');return {value};}}}},
+        `${common} import {defineSubcommand} from ${entry}; import {ApplicationCommandOptionType} from ${discordModule}; export default defineSubcommand({
+            data:{name:'todo',description:'Todo',options:[{type:ApplicationCommandOptionType.String,name:'todo',description:'ID'}]}, guards:[check('leaf')], input:{resolve:value=>{order.push('resolver');return {todo:{id:value.todo}};}, schema:{'~standard':{version:1,vendor:'test',validate:value=>{order.push('schema');return {value};}}}},
             async run(ctx) { order.push('handler'); await ctx.interaction.reply(JSON.stringify(ctx.input)); },
         })`,
     );
@@ -529,9 +568,10 @@ test("schema-free commands keep the original context and do not extract options"
     const { client, dispatcher } = await createTestClient(t);
     let guarded: CommandContext | undefined;
     const PlainCommand = defineCommand({
-        builder: new ChatInputCommandBuilder()
-            .setName("test")
-            .setDescription("Plain"),
+        data: {
+            name: "test",
+            description: "Plain",
+        },
         guards: [
             check(ctx => {
                 guarded = ctx;
@@ -578,15 +618,22 @@ test("autocomplete skips configured input processing and deferral", async t => {
 test("an async resolver rejection stops the handler after validation", async t => {
     const { client, dispatcher, records } = await createTestClient(t);
     const validate = mock.fn(async () => ({ value: null }));
-    const builder = new ChatInputCommandBuilder()
-        .setName("test")
-        .setDescription("Test")
-        .addStringOptions(option =>
-            option.setName("todo").setDescription("Todo"),
-        )
-        .addStringOptions(option =>
-            option.setName("later").setDescription("Later"),
-        );
+    const command: ChatInputCommandData = {
+        name: "test",
+        description: "Test",
+        options: [
+            {
+                type: ApplicationCommandOptionType.String,
+                name: "todo",
+                description: "Todo",
+            },
+            {
+                type: ApplicationCommandOptionType.String,
+                name: "later",
+                description: "Later",
+            },
+        ],
+    };
     client.commands.set(
         "test",
         inputCommand(
@@ -598,7 +645,7 @@ test("an async resolver rejection stops the handler after validation", async t =
                 },
             },
             async () => assert.fail("Handler must not run"),
-            builder,
+            command,
             [],
             true,
         ),
@@ -648,15 +695,22 @@ test("async schema rejection uses the unexpected-error pipeline", async t => {
 
 test("option names matching object properties remain ordinary input fields", async t => {
     const { client, dispatcher } = await createTestClient(t);
-    const builder = new ChatInputCommandBuilder()
-        .setName("test")
-        .setDescription("Test")
-        .addStringOptions(option =>
-            option.setName("constructor").setDescription("Constructor"),
-        )
-        .addStringOptions(option =>
-            option.setName("__proto__").setDescription("Prototype"),
-        );
+    const command: ChatInputCommandData = {
+        name: "test",
+        description: "Test",
+        options: [
+            {
+                type: ApplicationCommandOptionType.String,
+                name: "constructor",
+                description: "Constructor",
+            },
+            {
+                type: ApplicationCommandOptionType.String,
+                name: "__proto__",
+                description: "Prototype",
+            },
+        ],
+    };
     const run = mock.fn(async (ctx: CommandContext<CommandInputOptions>) => {
         assert.deepEqual(ctx.input, [
             null,
@@ -668,7 +722,7 @@ test("option names matching object properties remain ordinary input fields", asy
     });
     client.commands.set(
         "test",
-        inputCommand({ schema: schema(value => ({ value })) }, run, builder),
+        inputCommand({ schema: schema(value => ({ value })) }, run, command),
     );
     const fixture = interaction([
         {
@@ -746,12 +800,17 @@ test("defineInput infers a concrete handler's output without running callbacks d
     const input = defineInput({ schema: typedSchema, resolve });
 
     const DefinedCommand = defineCommand({
-        builder: new ChatInputCommandBuilder()
-            .setName("test")
-            .setDescription("Test")
-            .addStringOptions(option =>
-                option.setName("todo").setDescription("Todo"),
-            ),
+        data: {
+            name: "test",
+            description: "Test",
+            options: [
+                {
+                    type: ApplicationCommandOptionType.String,
+                    name: "todo",
+                    description: "Todo",
+                },
+            ],
+        },
         defer: true,
         input,
         run: async ctx => {

@@ -2,8 +2,7 @@ import assert from "node:assert/strict";
 import { rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { describe, mock, test } from "node:test";
-import { PrimaryButtonBuilder } from "@discordjs/builders";
-import { MessageFlags } from "discord.js";
+import { ButtonStyle, ComponentType, MessageFlags } from "discord.js";
 import * as v from "valibot";
 import { createButtonInteraction } from "../../../tests/fixtures/interactions.ts";
 import { decodeParams } from "../src/components/custom-id-params.ts";
@@ -139,9 +138,12 @@ describe("button params routing", () => {
     test("exact literal IDs win and keep their own routing", () => {
         const registry = new ButtonRegistry();
         const literal = defineButton({
-            builder: new PrimaryButtonBuilder()
-                .setCustomId("todo.done:1:2:3")
-                .setLabel("Literal"),
+            data: {
+                type: ComponentType.Button,
+                style: ButtonStyle.Primary,
+                customId: "todo.done:1:2:3",
+                label: "Literal",
+            },
             run: async () => {},
         });
         registry.set(literal.customId, literal);

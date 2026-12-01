@@ -1,9 +1,8 @@
 import {
-    ChatInputCommandBuilder,
-    ChatInputCommandSubcommandBuilder,
-    UserContextCommandBuilder,
-} from "@discordjs/builders";
-import { type ApplicationCommandType, Collection } from "discord.js";
+    ApplicationCommandOptionType,
+    ApplicationCommandType,
+    Collection,
+} from "discord.js";
 import { exactType } from "../../../tests/fixtures/type-assertions.ts";
 import {
     type AutocompleteContext,
@@ -15,7 +14,9 @@ import {
     type GuardProvider,
     ownerOnly,
     type ParentCommand,
+    type ParentCommandData,
     type Subcommand,
+    type SubcommandData,
 } from "../src/index.ts";
 
 export const subcommandContracts = (
@@ -30,8 +31,8 @@ export const subcommandContracts = (
     registry.resolveSubcommand("tools", "ping") satisfies
         | Subcommand
         | undefined;
-    parent.builder satisfies ChatInputCommandBuilder;
-    leaf.builder satisfies ChatInputCommandSubcommandBuilder;
+    parent.data satisfies ParentCommandData;
+    leaf.data satisfies SubcommandData;
     parent.guards satisfies readonly GuardProvider<CommandContext>[];
     leaf.guards satisfies readonly GuardProvider<CommandContext>[];
     leaf.run(ctx) satisfies void | Promise<void>;
@@ -47,10 +48,10 @@ export const subcommandContracts = (
     leaf satisfies Command;
     // @ts-expect-error A standalone Command cannot be a discovered leaf.
     parent.serialize("tools", [registry.resolve("ping") as Command]);
-    // @ts-expect-error Parent builders are readonly.
-    parent.builder = new ChatInputCommandBuilder();
-    // @ts-expect-error Leaf builders are readonly.
-    leaf.builder = new ChatInputCommandSubcommandBuilder();
+    // @ts-expect-error Parent declarations are readonly.
+    parent.data = { description: "Replaced" };
+    // @ts-expect-error Leaf declarations are readonly.
+    leaf.data = { name: "x", description: "Replaced" };
     // @ts-expect-error Parent guard lists cannot be mutated.
     parent.guards.push(ownerOnly);
     // @ts-expect-error Leaf guard lists cannot be mutated.
@@ -63,7 +64,7 @@ export const subcommandContracts = (
     leaf.autocomplete?.(ctx);
 
     const Tools = defineParentCommand({
-        builder: new ChatInputCommandBuilder().setDescription("Tools"),
+        data: { description: "Tools" },
         guards: [
             ctx => {
                 exactType<CommandContext>()(ctx);
@@ -79,9 +80,7 @@ export const subcommandContracts = (
     });
 
     const Search = defineSubcommand({
-        builder: new ChatInputCommandSubcommandBuilder()
-            .setName("search")
-            .setDescription("Search"),
+        data: { name: "search", description: "Search" },
         guards: [
             async ctx => {
                 exactType<CommandContext>()(ctx);
@@ -103,24 +102,34 @@ export const subcommandContracts = (
         },
     });
 
-    const WrongParent = defineParentCommand({
-        // @ts-expect-error Parents require a native top-level chat-input builder.
-        builder: new ChatInputCommandSubcommandBuilder(),
+    const ParentWithOptions = defineParentCommand({
+        data: {
+            description: "Tools",
+            // @ts-expect-error Parents cannot define options inline.
+            options: [],
+        },
     });
 
     const ContextMenuParent = defineParentCommand({
-        // @ts-expect-error Context-menu builders cannot define parents.
-        builder: new UserContextCommandBuilder(),
+        data: {
+            description: "Inspect",
+            // @ts-expect-error Context-menu types cannot define parents.
+            type: ApplicationCommandType.User,
+        },
     });
 
-    const TopLevelLeaf = defineSubcommand({
-        // @ts-expect-error Leaves require a native subcommand builder.
-        builder: new ChatInputCommandBuilder(),
+    const SubcommandWithType = defineSubcommand({
+        data: {
+            name: "search",
+            description: "Search",
+            // @ts-expect-error Subcommands omit type.
+            type: ApplicationCommandOptionType.Subcommand,
+        },
         run: async _ctx => {},
     });
 
     const WrongContext = defineSubcommand({
-        builder: new ChatInputCommandSubcommandBuilder().setName("wrong"),
+        data: { name: "wrong", description: "Wrong" },
         // @ts-expect-error Leaves cannot handle user context-menu command contexts.
         run: async (_ctx: CommandContext<ApplicationCommandType.User>) => {},
     });
@@ -128,9 +137,9 @@ export const subcommandContracts = (
     return {
         Tools,
         Search,
-        WrongParent,
+        ParentWithOptions,
         ContextMenuParent,
-        TopLevelLeaf,
+        SubcommandWithType,
         WrongContext,
     };
 };

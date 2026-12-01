@@ -6,14 +6,14 @@ discovers them, deploys your commands, and types every interaction context.
 
 ```ts
 import { defineCommand } from "@hyperion-js/core";
-import { ChatInputCommandBuilder } from "@discordjs/builders";
 
 export default defineCommand({
-    builder: new ChatInputCommandBuilder()
-        .setName("ping")
-        .setDescription("Check whether the bot is responding."),
+    data: {
+        name: "ping",
+        description: "Check whether the bot is responding.",
+    },
     run: async ctx => {
-        await ctx.interaction.reply("Pong!");
+        await ctx.reply("Pong!");
     },
 });
 ```
@@ -22,9 +22,9 @@ Hyperion is in beta until discord.js v15 has a stable release, so expect breakin
 changes between versions until 1.0. Install it with
 `npm install @hyperion-js/core@beta`.
 
-Use Node.js 24.17.0 or newer and the exact discord.js and @discordjs/builders
-prereleases declared as peers in this package. The initial TypeScript consumer
-verification baseline is 7.x. Minimum-version checks are required before release.
+Use Node.js 24.17.0 or newer and the exact discord.js prerelease declared as a
+peer in this package. The initial TypeScript consumer verification baseline is
+7.x. Minimum-version checks are required before release.
 
 The published package exposes its root entry point as ESM JavaScript with
 TypeScript declarations. CommonJS callers can use dynamic import. Workspace

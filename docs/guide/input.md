@@ -8,23 +8,28 @@ Pass an `input` object with a `schema` to `defineCommand()`:
 
 ```ts
 // src/commands/echo.ts
-import { ChatInputCommandBuilder } from "@discordjs/builders";
 import { defineCommand } from "@hyperion-js/core";
+import { ApplicationCommandOptionType } from "discord.js";
 import * as v from "valibot";
 
 export default defineCommand({
-    builder: new ChatInputCommandBuilder()
-        .setName("echo")
-        .setDescription("Repeat a message.")
-        .addStringOptions(option =>
-            option
-                .setName("text")
-                .setDescription("What to say")
-                .setRequired(true),
-        )
-        .addIntegerOptions(option =>
-            option.setName("times").setDescription("How many times"),
-        ),
+    data: {
+        name: "echo",
+        description: "Repeat a message.",
+        options: [
+            {
+                type: ApplicationCommandOptionType.String,
+                name: "text",
+                description: "What to say",
+                required: true,
+            },
+            {
+                type: ApplicationCommandOptionType.Integer,
+                name: "times",
+                description: "How many times",
+            },
+        ],
+    },
     ephemeral: false,
     input: {
         schema: v.object({
@@ -53,7 +58,7 @@ export default defineCommand({
 });
 ```
 
-The command builder defines the options Discord displays to users, while `schema` validates incoming values and applies defaults. Hyperion does not check schema property names against builder option names at startup, so a misspelled key arrives as `undefined` at runtime.
+`data` defines the options Discord displays to users (and types `ctx.options`), while `schema` validates incoming values and applies defaults. Hyperion does not check schema property names against declared option names at startup, so a misspelled key arrives as `undefined` at runtime.
 
 | Option    | Purpose                                                                                                       |
 | --------- | ------------------------------------------------------------------------------------------------------------- |
@@ -111,7 +116,7 @@ When `schema` or `resolve` does asynchronous work, set `defer` on the handler so
 
 ```ts fragment
 export default defineCommand({
-    builder,
+    data,
     defer: true, // Defers ephemerally by default; set ephemeral: false for a public deferral
     input: { schema, resolve },
     run: async ctx => {

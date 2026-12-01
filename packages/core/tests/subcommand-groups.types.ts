@@ -1,10 +1,9 @@
 import {
-    ChatInputCommandBuilder,
-    ChatInputCommandSubcommandBuilder,
-    ChatInputCommandSubcommandGroupBuilder,
-    UserContextCommandBuilder,
-} from "@discordjs/builders";
-import { ApplicationCommandType, Collection } from "discord.js";
+    ApplicationCommandOptionType,
+    type ApplicationCommandSubGroupData,
+    ApplicationCommandType,
+    Collection,
+} from "discord.js";
 import { exactType } from "../../../tests/fixtures/type-assertions.ts";
 import {
     type CommandContext,
@@ -14,6 +13,7 @@ import {
     ownerOnly,
     type Subcommand,
     type SubcommandGroup,
+    type SubcommandGroupData,
 } from "../src/index.ts";
 
 export const subcommandGroupContracts = (
@@ -35,11 +35,11 @@ export const subcommandGroupContracts = (
         "view",
         "settings",
     ) satisfies Subcommand | undefined;
-    group.builder satisfies ChatInputCommandSubcommandGroupBuilder;
+    group.data satisfies SubcommandGroupData;
     group.compose(
         "settings",
         Object.freeze([leaf]),
-    ) satisfies ChatInputCommandSubcommandGroupBuilder;
+    ) satisfies ApplicationCommandSubGroupData;
     group.guards satisfies readonly GuardProvider<CommandContext>[];
 
     // @ts-expect-error Groups are non-executable metadata.
@@ -48,8 +48,8 @@ export const subcommandGroupContracts = (
     group.autocomplete(ctx);
     // @ts-expect-error Groups are not executable leaves.
     group satisfies Subcommand;
-    // @ts-expect-error Group builders cannot be replaced.
-    group.builder = new ChatInputCommandSubcommandGroupBuilder();
+    // @ts-expect-error Group declarations cannot be replaced.
+    group.data = { description: "Replaced" };
     // @ts-expect-error Group guards are readonly.
     group.guards.push(ownerOnly);
     // @ts-expect-error Group collections cannot be replaced.
@@ -58,9 +58,7 @@ export const subcommandGroupContracts = (
     registry.resolve("ticket", ApplicationCommandType.User, "view", "settings");
 
     const Settings = defineSubcommandGroup({
-        builder: new ChatInputCommandSubcommandGroupBuilder().setDescription(
-            "Settings",
-        ),
+        data: { description: "Settings" },
         guards: [
             ctx => {
                 exactType<CommandContext>()(ctx);
@@ -74,18 +72,20 @@ export const subcommandGroupContracts = (
             },
         ],
     });
-    const WrongTopLevel = defineSubcommandGroup({
-        // @ts-expect-error Groups require a native group builder.
-        builder: new ChatInputCommandBuilder(),
+    const WithInlineOptions = defineSubcommandGroup({
+        data: {
+            description: "Settings",
+            // @ts-expect-error Groups cannot declare children inline.
+            options: [],
+        },
     });
-    const WrongLeaf = defineSubcommandGroup({
-        // @ts-expect-error A subcommand builder cannot define a group.
-        builder: new ChatInputCommandSubcommandBuilder(),
-    });
-    const WrongContextMenu = defineSubcommandGroup({
-        // @ts-expect-error A context-menu builder cannot define a group.
-        builder: new UserContextCommandBuilder(),
+    const WithType = defineSubcommandGroup({
+        data: {
+            description: "Settings",
+            // @ts-expect-error Group declarations omit type.
+            type: ApplicationCommandOptionType.SubcommandGroup,
+        },
     });
 
-    return { Settings, WrongTopLevel, WrongLeaf, WrongContextMenu };
+    return { Settings, WithInlineOptions, WithType };
 };

@@ -11,21 +11,26 @@ import { createTempRoot } from "./support/temp-root.ts";
 const commandModule = new URL("../src/commands/command.ts", import.meta.url)
     .href;
 
-const buildersModule = import.meta.resolve("@discordjs/builders");
+const discordModule = import.meta.resolve("discord.js");
 
 const commandSource = (name: string) => {
     return `
         import { defineCommand } from ${JSON.stringify(commandModule)};
-        import { ChatInputCommandBuilder } from ${JSON.stringify(buildersModule)};
+        import { ApplicationCommandOptionType } from ${JSON.stringify(discordModule)};
         export default defineCommand({
-            builder: new ChatInputCommandBuilder()
-                    .setName(${JSON.stringify(name)})
-                    .setDescription("A test command")
-                    .setDefaultMemberPermissions(8n)
-                    .addStringOptions(option => option
-                        .setName("query")
-                        .setDescription("Search")
-                        .setMinLength(1)),
+            data: {
+                name: ${JSON.stringify(name)},
+                description: "A test command",
+                defaultMemberPermissions: 8n,
+                options: [
+                    {
+                        type: ApplicationCommandOptionType.String,
+                        name: "query",
+                        description: "Search",
+                        minLength: 1,
+                    },
+                ],
+            },
             async run() {},
         })
     `;
@@ -198,11 +203,16 @@ test("initializes commands and bulk registers once per unique guild without logi
             "/applications/123/guilds/789/commands",
         ],
     );
-    assert.deepEqual(
-        requests[0]?.body,
-        client.commands.map(command => command.builder.toJSON()),
-    );
-    const payload = client.commands.resolve("ping")?.builder.toJSON();
+    const payload = (
+        requests[0]?.body as
+            | {
+                  name?: string;
+                  default_member_permissions?: string;
+                  options?: { name?: string }[];
+              }[]
+            | undefined
+    )?.[0];
+    assert.equal(payload?.name, "ping");
     assert.equal(payload?.default_member_permissions, "8");
     assert.equal(payload?.options?.[0]?.name, "query");
 });
@@ -292,7 +302,7 @@ test("maps indexed Discord errors to builder command source files", async t => {
         "PUT",
         "https://discord.com/api/v10/applications/123/commands",
         {
-            body: registry.map(command => command.builder.toJSON()),
+            body: [],
             files: undefined,
         },
     );
@@ -391,8 +401,8 @@ test("does not suppress filesystem errors other than a missing folder", async t 
     await assert.rejects(new CommandRegistry().load(root), /ENOTDIR/);
 });
 
-test("builder validation errors identify the source and prevent deployment", async t => {
-    const root = await createTempRoot(t, "hyperion-builder-error-");
+test("declaration validation errors identify the source and prevent deployment", async t => {
+    const root = await createTempRoot(t, "hyperion-declaration-error-");
     const directory = path.join(root, "src", "commands");
     await mkdir(directory, { recursive: true });
     const file = path.join(directory, "invalid.mjs");
@@ -400,26 +410,22 @@ test("builder validation errors identify the source and prevent deployment", asy
     await writeFile(
         file,
         commandSource("ping").replace(
-            '.setDescription("A test command")',
-            '.setDescription("")',
+            'description: "A test command"',
+            'description: ""',
         ),
     );
 
     const registry = new CommandRegistry();
-    await registry.load(root);
     t.mock.method(REST.prototype, "get", async () => []);
     const put = t.mock.method(REST.prototype, "put", async () => []);
 
-    await assert.rejects(
-        registry.register({ applicationId: "123", token: "test-token" }),
-        (error: unknown) => {
-            assert.ok(error instanceof Error);
-            assert.ok(error.message.includes(file));
-            assert.ok(error.cause instanceof Error);
+    await assert.rejects(registry.load(root), (error: unknown) => {
+        assert.ok(error instanceof Error);
+        assert.ok(error.message.includes(file));
+        assert.ok(error.cause instanceof Error);
 
-            return true;
-        },
-    );
+        return true;
+    });
 
     assert.equal(put.mock.callCount(), 0);
 });

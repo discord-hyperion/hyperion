@@ -27,7 +27,7 @@ Every file inside a handler folder must default-export the result of the matchin
 
 ### Duplicate command name "..." in "...".
 
-Two command files register the same command name. Standalone commands and subcommands take their Discord name from `.setName()` on the builder rather than from the filename, so copying an existing file without updating `.setName()` causes this error.
+Two command files register the same command name. Standalone commands and subcommands take their Discord name from `command.name` rather than from the filename, so copying an existing file without updating `command.name` causes this error.
 
 ### Invalid command folder "..."; use (category), [parent], or {group}.
 
@@ -39,7 +39,7 @@ A `[parent]` folder contains subcommands without a `[parent]/index.ts` file expo
 
 ### Parent commands cannot define options or subcommands directly.
 
-A parent builder in `[parent]/index.ts` called `addSubcommands()` or added options directly. Keep the parent builder to top-level metadata only and put each subcommand in its own `defineSubcommand()` file under `[parent]`. The sibling error `Parent builder name "..." must match folder name "...".` occurs when `.setName()` on a parent builder disagrees with the `[parent]` folder name. See [Subcommands](commands.md#subcommands).
+A parent definition in `[parent]/index.ts` included an `options` array directly. Keep the parent declaration to top-level metadata only and put each subcommand in its own `defineSubcommand()` file under `[parent]`. The sibling error `Parent command name "..." must match folder name "...".` occurs when `command.name` on a parent definition disagrees with the `[parent]` folder name. See [Subcommands](commands.md#subcommands).
 
 ### Failed to register application commands at "...": ...
 
@@ -49,11 +49,11 @@ Discord rejected the command deployment request; the text after the colon is Dis
 
 ### Button handlers with a template take its custom ID; remove customId.
 
-The handler specifies both `builder` and `customId`. Remove `customId` so the template's custom ID is used. The same rule applies to select menus and modals, as does the sibling error `... handlers accept either a customId or params, not both.`
+The handler specifies both `data` and `customId`. Remove `customId` so the template's custom ID is used. The same rule applies to select menus and modals, as does the sibling error `... handlers accept either a customId or params, not both.`
 
-### Button templates need the params route "..." as their custom ID.
+### Button params templates must omit customId; the params route supplies it.
 
-A handler using [custom-ID params](custom-ids.md) must set its template's custom ID to the route via `.setCustomId(definition.id)`. If the template uses a different custom ID, Hyperion throws `... template custom ID "..." doesn't match the params route "..."` instead.
+A handler using [custom-ID params](custom-ids.md) must omit `customId` (and `custom_id`) from its template in `data`. Hyperion fills in the encoded custom ID when you call `build(params, values)`.
 
 ### Button custom IDs must not exceed 100 characters.
 

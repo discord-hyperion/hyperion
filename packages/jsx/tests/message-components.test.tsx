@@ -1,17 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import {
-    ActionRowBuilder,
-    CustomIdButtonBuilder,
-    DangerButtonBuilder,
-    disableValidators,
-    enableValidators,
-    isValidationEnabled,
-    LinkButtonBuilder,
-    PrimaryButtonBuilder,
-    SecondaryButtonBuilder,
-    SuccessButtonBuilder,
-} from "@discordjs/builders";
+import { ButtonStyle, ComponentType } from "discord-api-types/v10";
 import {
     ActionRow,
     Bold,
@@ -24,33 +13,50 @@ import {
 } from "../lib/index.ts";
 import { jsx } from "../lib/jsx-runtime.ts";
 
-for (const [style, Builder, numeric] of [
-    ["primary", PrimaryButtonBuilder, 1],
-    ["secondary", SecondaryButtonBuilder, 2],
-    ["success", SuccessButtonBuilder, 3],
-    ["danger", DangerButtonBuilder, 4],
+for (const [style, numeric] of [
+    ["primary", ButtonStyle.Primary],
+    ["secondary", ButtonStyle.Secondary],
+    ["success", ButtonStyle.Success],
+    ["danger", ButtonStyle.Danger],
 ] as const) {
-    test(`renders native ${style} buttons from string and enum styles`, () => {
+    test(`renders ${style} buttons from string and enum styles`, () => {
         for (const value of [style, numeric]) {
             const result = renderButton(
                 <Button customId="refresh" style={value}>
                     Refresh *literal*
                 </Button>,
             );
-            assert.ok(result instanceof Builder);
-            assert.ok(result instanceof CustomIdButtonBuilder);
-            assert.deepEqual(
-                result.toJSON(),
-                new Builder()
-                    .setCustomId("refresh")
-                    .setLabel("Refresh *literal*")
-                    .toJSON(),
-            );
+            assert.deepEqual(result, {
+                type: ComponentType.Button,
+                style: numeric,
+                custom_id: "refresh",
+                label: "Refresh *literal*",
+            });
         }
     });
 }
 
-test("rows combine interactive/link buttons with literal URLs and native emoji objects", () => {
+test("renderButton allows omitting customId for params templates, while ActionRow requires it", () => {
+    const template = renderButton(<Button style="primary">Close</Button>);
+
+    assert.deepEqual(template, {
+        type: ComponentType.Button,
+        style: ButtonStyle.Primary,
+        label: "Close",
+    });
+    assert.equal(Object.hasOwn(template, "custom_id"), false);
+    assert.throws(
+        () =>
+            renderComponents(
+                <ActionRow>
+                    <Button style="primary">Close</Button>
+                </ActionRow>,
+            ),
+        JSXRenderError,
+    );
+});
+
+test("rows combine interactive, link, and premium buttons with literal URLs and native emoji objects", () => {
     const rows = renderComponents(
         <ActionRow>
             <Button customId="done" style="success" emoji={{ name: "✅" }} />
@@ -61,24 +67,36 @@ test("rows combine interactive/link buttons with literal URLs and native emoji o
             >
                 Open
             </Button>
+            <Button skuId="987654321098765432" disabled />
         </ActionRow>,
     );
-    assert.ok(rows[0] instanceof ActionRowBuilder);
-    assert.deepEqual(
-        rows[0].toJSON(),
-        new ActionRowBuilder()
-            .addComponents(
-                new SuccessButtonBuilder()
-                    .setCustomId("done")
-                    .setEmoji({ name: "✅" }),
-                new LinkButtonBuilder()
-                    .setURL("discord://example")
-                    .setDisabled(false)
-                    .setEmoji({ id: "123456789012345678", animated: true })
-                    .setLabel("Open"),
-            )
-            .toJSON(),
-    );
+    assert.deepEqual(rows, [
+        {
+            type: ComponentType.ActionRow,
+            components: [
+                {
+                    type: ComponentType.Button,
+                    style: ButtonStyle.Success,
+                    custom_id: "done",
+                    emoji: { name: "✅" },
+                },
+                {
+                    type: ComponentType.Button,
+                    style: ButtonStyle.Link,
+                    url: "discord://example",
+                    disabled: false,
+                    emoji: { id: "123456789012345678", animated: true },
+                    label: "Open",
+                },
+                {
+                    type: ComponentType.Button,
+                    style: ButtonStyle.Premium,
+                    sku_id: "987654321098765432",
+                    disabled: true,
+                },
+            ],
+        },
+    ]);
 });
 
 test("reusable components, fragments, arrays, labels and keys evaluate once per render", () => {
@@ -110,20 +128,18 @@ test("reusable components, fragments, arrays, labels and keys evaluate once per 
     const first = renderComponents(tree);
     const second = renderComponents(tree);
     assert.equal(evaluations, 4);
-    const firstData = first[0]?.toJSON().components[0];
+    const firstData = first[0]?.components[0];
     assert.ok(firstData && "label" in firstData);
     assert.equal(firstData.label, "Todo 0");
     assert.notEqual(first[0], second[0]);
     assert.notEqual(first[0]?.components[0], second[0]?.components[0]);
-    const button = first[0]?.components[0];
-    assert.ok(button instanceof CustomIdButtonBuilder);
-    button.setLabel("Changed");
-    const secondData = second[0]?.toJSON().components[0];
+    firstData.label = "Changed";
+    const secondData = second[0]?.components[0];
     assert.ok(secondData && "label" in secondData);
     assert.equal(secondData.label, "Todo 0");
 });
 
-test("empty roots support clearing controls, but empty rows fail native validation", () => {
+test("empty roots support clearing controls, but empty rows fail validation", () => {
     assert.deepEqual(
         renderComponents(
             <>
@@ -150,13 +166,13 @@ test("empty roots support clearing controls, but empty rows fail native validati
     );
 });
 
-test("only undefined disabled values omit the setter; explicit false and true survive", () => {
+test("only undefined disabled values omit the property; explicit false and true survive", () => {
     for (const disabled of [undefined, false, true]) {
         const result = renderButton(
             <Button customId="a" style="primary" disabled={disabled}>
                 A
             </Button>,
-        ).toJSON();
+        );
         assert.equal(result.disabled, disabled);
     }
     assert.throws(
@@ -192,10 +208,7 @@ test("duplicate IDs identify both paths without echoing the ID, and separate ren
             return true;
         },
     );
-    assert.deepEqual(
-        renderComponents(tree)[0]?.toJSON(),
-        renderComponents(tree)[0]?.toJSON(),
-    );
+    assert.deepEqual(renderComponents(tree)[0], renderComponents(tree)[0]);
 });
 
 for (const [name, view] of [
@@ -227,7 +240,7 @@ for (const [name, view] of [
             </Button>
         </ActionRow>,
     ],
-    ["builder", new ActionRowBuilder()],
+    ["raw object", { type: ComponentType.ActionRow, components: [] }],
     ["promise", Promise.resolve(null)],
 ] as const) {
     test(`rejects ${name} without leaking supplied text`, () => {
@@ -246,6 +259,11 @@ for (const [name, view] of [
 for (const props of [
     { url: "https://example.com", customId: "a" },
     { url: "https://example.com", style: "primary" },
+    { url: "https://example.com", skuId: "123456789012345678" },
+    { skuId: "123456789012345678", customId: "a" },
+    { skuId: "123456789012345678", style: "primary" },
+    { skuId: "123456789012345678", emoji: { name: "💎" } },
+    { skuId: 123 },
     { customId: "a" },
     { style: "primary" },
     { customId: "a", style: 6 },
@@ -266,14 +284,55 @@ for (const props of [
     });
 }
 
-test("standalone rendering rejects link buttons", () => {
+test("premium buttons reject labels and non-string or invalid SKU IDs", () => {
+    assert.throws(
+        () =>
+            renderComponents(
+                <ActionRow>
+                    {jsx(Button, {
+                        skuId: "123456789012345678",
+                        children: "Buy",
+                    })}
+                </ActionRow>,
+            ),
+        /cannot have a label/,
+    );
+    assert.throws(
+        () =>
+            renderComponents(
+                <ActionRow>{jsx(Button, { skuId: 123 })}</ActionRow>,
+            ),
+        /string skuId/,
+    );
+    assert.throws(
+        () =>
+            renderComponents(
+                <ActionRow>
+                    <Button skuId="not-a-snowflake" />
+                </ActionRow>,
+            ),
+        error => {
+            assert.ok(error instanceof JSXRenderError);
+            assert.ok(error.cause instanceof Error);
+            assert.match(error.path, /components\[0\]/);
+
+            return true;
+        },
+    );
+});
+
+test("standalone rendering rejects link and premium buttons", () => {
     assert.throws(
         () => renderButton(<Button url="https://example.com">Open</Button>),
         /only interactive/,
     );
+    assert.throws(
+        () => renderButton(<Button skuId="123456789012345678" />),
+        /only interactive/,
+    );
 });
 
-test("native constraints retain causes and structural paths", () => {
+test("validation failures retain causes and structural paths", () => {
     for (const view of [
         <Button customId="" style="primary">
             A
@@ -311,44 +370,6 @@ test("native constraints retain causes and structural paths", () => {
     );
 });
 
-test("native validators can be disabled while JSX structure and duplicate rules remain active", () => {
-    const enabled = isValidationEnabled();
-    disableValidators();
-    try {
-        assert.equal(renderComponents(<ActionRow />).length, 1);
-        assert.equal(
-            renderButton(<Button customId="" style="primary" />).toJSON()
-                .custom_id,
-            "",
-        );
-        assert.throws(
-            () =>
-                renderComponents(
-                    <Button customId="a" style="primary">
-                        A
-                    </Button>,
-                ),
-            JSXRenderError,
-        );
-        const row = (
-            <ActionRow>
-                <Button customId="same" style="primary">
-                    A
-                </Button>
-            </ActionRow>
-        );
-        assert.throws(() => renderComponents([row, row]), /Duplicate/);
-        assert.throws(
-            () => renderButton(jsx(Button, { customId: "a", children: "A" })),
-            JSXRenderError,
-        );
-    } finally {
-        if (enabled) {
-            enableValidators();
-        }
-    }
-});
-
 test("renderComponents leaves aggregate message limits to its caller", () => {
     const rows = renderComponents(
         Array.from({ length: 6 }, (_, i) => (
@@ -368,7 +389,7 @@ test("rendered emoji data is independent of application objects and later render
     const first = renderButton(tree);
     emoji.name = "🔄";
     const second = renderButton(tree);
-    assert.deepEqual(first.toJSON().emoji, { name: "✅" });
-    assert.deepEqual(second.toJSON().emoji, { name: "🔄" });
+    assert.deepEqual(first.emoji, { name: "✅" });
+    assert.deepEqual(second.emoji, { name: "🔄" });
     assert.equal(Object.isFrozen(emoji), false);
 });

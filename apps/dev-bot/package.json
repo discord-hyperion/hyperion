@@ -13,7 +13,6 @@
     "dependencies": {
         "@hyperion-js/core": "workspace:*",
         "discord.js": "15.0.0-dev.1792497873-5050a3b54",
-        "@discordjs/builders": "2.0.0-dev.1792497873-5050a3b54",
         "valibot": "^1.5.0",
         "date-fns": "^4.4.0",
         "@hyperion-js/jsx": "workspace:*",

@@ -1,4 +1,9 @@
-import { type Attachment, ComponentType, type ModalData } from "discord.js";
+import {
+    type Attachment,
+    ComponentType,
+    type ModalData,
+    type ModalSubmitInteraction,
+} from "discord.js";
 import type { ModalContext, ModalHandler } from "../components/modal.ts";
 import { resolveInput } from "./resolve-input.ts";
 
@@ -80,11 +85,14 @@ const controlValue = (control: ModalData): ControlValue | undefined => {
 };
 
 /** Read structured data before SDK hoisting can hide duplicate custom IDs. */
-const extractModalInput = (ctx: ModalContext) => {
+export const extractModalValues = (
+    interaction: ModalSubmitInteraction,
+): Readonly<Record<string, ControlValue>> => {
     const entries: [string, ControlValue][] = [];
     const ids = new Set<string>();
+    const rows = interaction.components?.data ?? [];
 
-    for (const container of ctx.interaction.components.data) {
+    for (const container of rows) {
         const controls: readonly ModalData[] =
             container.type === ComponentType.ActionRow
                 ? container.components
@@ -107,7 +115,7 @@ const extractModalInput = (ctx: ModalContext) => {
         }
     }
 
-    return Object.fromEntries(entries);
+    return Object.freeze(Object.fromEntries(entries));
 };
 
 export const resolveModalInput = async (
@@ -116,5 +124,7 @@ export const resolveModalInput = async (
 ) => {
     if (!modal.input) return undefined;
 
-    return resolveInput(modal.input, ctx, () => extractModalInput(ctx));
+    return resolveInput(modal.input, ctx, () =>
+        extractModalValues(ctx.interaction),
+    );
 };

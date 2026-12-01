@@ -1,4 +1,3 @@
-import { ChatInputCommandBuilder } from "@discordjs/builders";
 import { defineParentCommand } from "@hyperion-js/core";
 import {
     isoTimestamp,
@@ -41,7 +40,8 @@ export const getTodoSchema = pick(todoSchema, ["id"]);
 export const createTodoSchema = omit(todoSchema, ["id"]);
 
 export default defineParentCommand({
-    builder: new ChatInputCommandBuilder()
-        .setName("todo")
-        .setDescription("Create and retrieve todos."),
+    data: {
+        name: "todo",
+        description: "Create and retrieve todos.",
+    },
 });

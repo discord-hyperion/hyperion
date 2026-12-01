@@ -57,16 +57,15 @@ for (const [label, ids, expected] of [
             });
         await dispatcher.dispatch(commandInteraction);
         const payload = reply.mock.calls[0]?.arguments[0] as {
-            components: { toJSON(): unknown }[];
+            components: unknown[];
         };
-        assert.match(
-            JSON.stringify(payload.components[0]?.toJSON()),
-            /channel.choose/,
-        );
+        assert.match(JSON.stringify(payload.components[0]), /channel.choose/);
         const menu = client.selectMenus.get("channel.choose");
         assert.ok(menu);
         assert.equal(menu.componentType, ComponentType.ChannelSelect);
-        assert.deepEqual(menu.builder?.toJSON(false).channel_types, [
+        const built = client.selectMenus.build("channel.choose");
+        assert.equal(built.type, ComponentType.ChannelSelect);
+        assert.deepEqual(built.channel_types, [
             ChannelType.GuildText,
             ChannelType.GuildVoice,
         ]);
@@ -81,9 +80,9 @@ for (const [label, ids, expected] of [
             fixture.interaction.channels.clear();
         }
 
-        const template = client.selectMenus
-            .get("channel.choose")
-            ?.builder?.toJSON(false);
+        const template = structuredClone(
+            client.selectMenus.get("channel.choose")?.data,
+        );
         await dispatcher.dispatch(fixture.interaction);
 
         assert.deepEqual(fixture.update.mock.calls[0]?.arguments[0], {
@@ -92,7 +91,7 @@ for (const [label, ids, expected] of [
         });
         assert.equal(fixture.reply.mock.callCount(), 0);
         assert.deepEqual(
-            client.selectMenus.get("channel.choose")?.builder?.toJSON(false),
+            client.selectMenus.get("channel.choose")?.data,
             template,
         );
     });

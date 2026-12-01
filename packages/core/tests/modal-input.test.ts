@@ -2,17 +2,13 @@ import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { mock, test } from "node:test";
-import {
-    LabelBuilder,
-    ModalBuilder,
-    TextInputBuilder,
-} from "@discordjs/builders";
 import type { StandardSchemaV1 } from "@standard-schema/spec";
 import {
     Collection,
     ComponentType,
     MessageFlags,
     ModalComponentResolver,
+    TextInputStyle,
 } from "discord.js";
 import * as v from "valibot";
 import { createModalInteraction } from "../../../tests/fixtures/interactions.ts";
@@ -33,17 +29,22 @@ const text = (customId: string, value = ""): Submitted => ({
     type: ComponentType.Label,
     component: { id: 2, type: ComponentType.TextInput, customId, value },
 });
-const builder = () =>
-    new ModalBuilder()
-        .setCustomId("todo.create")
-        .setTitle("Create todo")
-        .addLabelComponents(
-            new LabelBuilder()
-                .setLabel("Name")
-                .setTextInputComponent(
-                    new TextInputBuilder().setCustomId("name").setStyle(1),
-                ),
-        );
+const template = () =>
+    ({
+        customId: "todo.create",
+        title: "Create todo",
+        components: [
+            {
+                type: ComponentType.Label,
+                label: "Name",
+                component: {
+                    type: ComponentType.TextInput,
+                    customId: "name",
+                    style: TextInputStyle.Short,
+                },
+            },
+        ],
+    }) as const;
 const schema = (
     validate: StandardSchemaV1["~standard"]["validate"],
 ): StandardSchemaV1 => ({
@@ -56,7 +57,7 @@ const inputModal = (
     defer: boolean | "update" = false,
 ) =>
     defineModal({
-        builder: builder(),
+        data: template(),
         defer,
         // An erased definition stands in for whatever input a case tests.
         input: input as never,
@@ -376,7 +377,7 @@ test("schemas own missing-field defaults, trimming, and successful output withou
         }),
     });
     const Typed = defineModal({
-        builder: builder(),
+        data: template(),
         input,
         run: async ctx => {
             assert.deepEqual(ctx.input, [
@@ -616,16 +617,20 @@ test("modal discovery does not execute schemas or resolvers and failed reload pr
     const directory = path.join(root, "src/modals");
     await mkdir(directory, { recursive: true });
     const core = new URL("../src/index.ts", import.meta.url).href;
-    const builders = import.meta.resolve("@discordjs/builders");
+    const discordModule = import.meta.resolve("discord.js");
 
     await writeFile(
         path.join(directory, "valid.mjs"),
         `
         import { defineModal } from ${JSON.stringify(core)};
-        import { ModalBuilder, TextDisplayBuilder } from ${JSON.stringify(builders)};
+        import { ComponentType } from ${JSON.stringify(discordModule)};
         export default defineModal({
-            builder: new ModalBuilder().setCustomId('registered').setTitle('Form').addTextDisplayComponents(new TextDisplayBuilder().setContent('Info')),
-                input: { schema: { '~standard': { version: 1, validate() { throw new Error('Must not execute'); } } }, resolve() { throw new Error('Must not execute'); } },
+            data: {
+                customId: 'registered',
+                title: 'Form',
+                components: [{ type: ComponentType.TextDisplay, content: 'Info' }],
+            },
+            input: { schema: { '~standard': { version: 1, validate() { throw new Error('Must not execute'); } } }, resolve() { throw new Error('Must not execute'); } },
             async run() {},
         })
     `,
@@ -639,9 +644,8 @@ test("modal discovery does not execute schemas or resolvers and failed reload pr
         path.join(directory, "invalid.mjs"),
         `
         import { defineModal } from ${JSON.stringify(core)};
-        import { ModalBuilder } from ${JSON.stringify(builders)};
         export default defineModal({
-            builder: new ModalBuilder().setCustomId('invalid'),
+            data: { customId: 'invalid', title: 'Form', components: [] },
             input: { schema: {} },
             async run() {},
         });

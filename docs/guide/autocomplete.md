@@ -4,49 +4,50 @@ Autocomplete returns dynamic suggestions while a user types a slash-command opti
 
 ## Adding suggestions
 
-Enable autocomplete on an option in your command builder, then add `autocomplete()` to the command definition:
+Set `autocomplete: true` on an option in `command.options`, then add `autocomplete()` to the command definition:
 
 ```ts
 // src/commands/topic.ts
-import { ChatInputCommandBuilder } from "@discordjs/builders";
 import { defineCommand } from "@hyperion-js/core";
+import { ApplicationCommandOptionType } from "discord.js";
 
 const topics = ["commands", "buttons", "select-menus", "modals"];
 
 export default defineCommand({
-    builder: new ChatInputCommandBuilder()
-        .setName("topic")
-        .setDescription("Explore a topic.")
-        .addStringOptions(option =>
-            option
-                .setName("query")
-                .setDescription("Search for a topic")
-                .setRequired(true)
-                .setAutocomplete(true),
-        ),
+    data: {
+        name: "topic",
+        description: "Explore a topic.",
+        options: [
+            {
+                type: ApplicationCommandOptionType.String,
+                name: "query",
+                description: "Search for a topic",
+                required: true,
+                autocomplete: true,
+            },
+        ],
+    },
     autocomplete: async ctx => {
-        const focused = ctx.interaction.options.getFocused();
+        const query = ctx.focused.value.toLowerCase();
 
         await ctx.interaction.respond(
             topics
-                .filter(topic => topic.includes(focused.value.toLowerCase()))
+                .filter(topic => topic.includes(query))
                 .slice(0, 25)
                 .map(topic => ({ name: topic, value: topic })),
         );
     },
     run: async ctx => {
-        const query = ctx.interaction.options.getString("query", true);
-
-        await ctx.interaction.reply(
-            topics.includes(query)
-                ? `Selected: ${query}.`
+        await ctx.reply(
+            topics.includes(ctx.options.query)
+                ? `Selected: ${ctx.options.query}.`
                 : "Choose an available topic.",
         );
     },
 });
 ```
 
-One `autocomplete()` method handles every autocomplete option on that command. When a command has multiple autocomplete options, inspect `ctx.interaction.options.getFocused().name` to branch on the active option. Responding works the same way as in plain discord.js; see the discord.js guide on [autocomplete](https://discordjs.guide/legacy/slash-commands/autocomplete).
+One `autocomplete()` method handles every autocomplete option on that command. `ctx.focused` is narrowed to a union of the command's `autocomplete: true` options, so switching on `ctx.focused.name` narrows `ctx.focused.type` automatically. `ctx.options` holds every declared option typed as optional (`| undefined`, with entity and attachment options as raw ID strings) because other options may be incomplete while a user is typing. Responding works the same way as in plain discord.js; see the discord.js guide on [autocomplete](https://discordjs.guide/legacy/slash-commands/autocomplete).
 
 `defineSubcommand()` supports `autocomplete()` in the same way, routing directly to the leaf subcommand. Context-menu commands do not support `autocomplete()`. While a user is typing, other command options (even required ones) may be absent or incomplete, and integer or number options expect numeric `value`s in `respond()`.
 

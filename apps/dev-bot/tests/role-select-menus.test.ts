@@ -42,17 +42,14 @@ test("development role command and filesystem menu complete the selection flow",
         });
     await dispatcher.dispatch(commandInteraction);
     const payload = reply.mock.calls[0]?.arguments[0] as {
-        components: { toJSON(): unknown }[];
+        components: unknown[];
     };
-    assert.match(
-        JSON.stringify(payload.components[0]?.toJSON()),
-        /role.choose/,
-    );
+    assert.match(JSON.stringify(payload.components[0]), /role.choose/);
 
     const fixture = interaction();
-    const template = client.selectMenus
-        .get("role.choose")
-        ?.builder?.toJSON(false);
+    const template = structuredClone(
+        client.selectMenus.get("role.choose")?.data,
+    );
     await dispatcher.dispatch(fixture.interaction);
 
     assert.deepEqual(fixture.update.mock.calls[0]?.arguments[0], {
@@ -60,8 +57,5 @@ test("development role command and filesystem menu complete the selection flow",
         allowedMentions: { parse: [] },
     });
     assert.equal(fixture.reply.mock.callCount(), 0);
-    assert.deepEqual(
-        client.selectMenus.get("role.choose")?.builder?.toJSON(false),
-        template,
-    );
+    assert.deepEqual(client.selectMenus.get("role.choose")?.data, template);
 });

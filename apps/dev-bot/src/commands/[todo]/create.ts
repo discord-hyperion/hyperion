@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { ChatInputCommandSubcommandBuilder } from "@discordjs/builders";
 import { defineInput, defineSubcommand } from "@hyperion-js/core";
+import { ApplicationCommandOptionType } from "discord.js";
 import { todos } from "../../database.ts";
 import { createTodoSchema } from "./index.ts";
 
@@ -16,26 +16,30 @@ const input = defineInput({
 });
 
 export default defineSubcommand({
-    builder: new ChatInputCommandSubcommandBuilder()
-        .setName("create")
-        .setDescription("Create a new todo.")
-        .addStringOptions(
-            option =>
-                option
-                    .setName("title")
-                    .setDescription("The title of the todo.")
-                    .setRequired(),
-            option =>
-                option
-                    .setName("deadline")
-                    .setDescription("When this todo will expire.")
-                    .setRequired(),
-            option =>
-                option
-                    .setName("description")
-                    .setDescription("The description of the todo.")
-                    .setRequired(false),
-        ),
+    data: {
+        name: "create",
+        description: "Create a new todo.",
+        options: [
+            {
+                type: ApplicationCommandOptionType.String,
+                name: "title",
+                description: "The title of the todo.",
+                required: true,
+            },
+            {
+                type: ApplicationCommandOptionType.String,
+                name: "deadline",
+                description: "When this todo will expire.",
+                required: true,
+            },
+            {
+                type: ApplicationCommandOptionType.String,
+                name: "description",
+                description: "The description of the todo.",
+                required: false,
+            },
+        ],
+    },
     defer: true,
     input,
     run: async ctx => {

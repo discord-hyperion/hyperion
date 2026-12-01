@@ -76,6 +76,7 @@ for (const type of [
                     : "Message: selected-message. Author: Private target author.",
             flags: MessageFlags.Ephemeral,
             allowedMentions: { parse: [] },
+            withResponse: true,
         });
     });
 }

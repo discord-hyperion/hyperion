@@ -1,5 +1,9 @@
-import type { CustomIdButtonBuilder } from "@discordjs/builders";
-import type { ButtonInteraction } from "discord.js";
+import type {
+    APIButtonComponentWithCustomId,
+    ButtonInteraction,
+    ButtonStyle,
+    InteractionButtonComponentData,
+} from "discord.js";
 import type { InteractionContext } from "../contexts/index.ts";
 import { freezeGuards } from "../guards/guard.ts";
 import type { GuardProvider } from "../guards/index.ts";
@@ -8,7 +12,7 @@ import {
     validateResponseOptions,
 } from "../util/handler-response.ts";
 import { type ParamsDefinition, validateParams } from "./custom-id-params.ts";
-import { handlerCustomId } from "./handler-options.ts";
+import { handlerCustomId, type Template } from "./handler-options.ts";
 import type {
     EmptySpec,
     HandlerResult,
@@ -17,6 +21,37 @@ import type {
     RouteOptions,
     SpecParams,
 } from "./handler-spec.ts";
+
+export type InteractiveButtonStyle =
+    | ButtonStyle.Primary
+    | ButtonStyle.Secondary
+    | ButtonStyle.Success
+    | ButtonStyle.Danger;
+
+/** Interactive button data in discord.js camelCase form. */
+export type InteractiveButtonData = Omit<
+    InteractionButtonComponentData,
+    "style"
+> & {
+    style: InteractiveButtonStyle;
+    custom_id?: never;
+};
+
+/** Template for a literal button handler: discord.js data or raw Discord API data. */
+export type ButtonTemplate =
+    | InteractiveButtonData
+    | (APIButtonComponentWithCustomId & { customId?: never });
+
+/** Template for a params button handler: omits `customId` because the route supplies it. */
+export type ParamsButtonTemplate =
+    | (Omit<InteractiveButtonData, "customId"> & {
+          customId?: never;
+          custom_id?: never;
+      })
+    | (Omit<APIButtonComponentWithCustomId, "custom_id"> & {
+          custom_id?: string;
+          customId?: never;
+      });
 
 /** The keys a button context's type argument may set. */
 export type ButtonSpec = { params?: ParamsDefinition };
@@ -39,16 +74,18 @@ export type ButtonHandlerOptions<Spec extends ButtonSpec = EmptySpec> = {
     /** Default visibility for responses and reply deferrals; defaults to `true`. */
     ephemeral?: boolean;
     guards?: readonly GuardProvider<ButtonContextOf<Spec>>[];
-} & RouteOptions<SpecParams<Spec>, CustomIdButtonBuilder>;
+} & RouteOptions<SpecParams<Spec>, ButtonTemplate, ParamsButtonTemplate>;
 
 export class ButtonHandler<Spec extends ButtonSpec = EmptySpec> {
-    readonly builder: CustomIdButtonBuilder | undefined;
+    readonly data: ButtonTemplate | ParamsButtonTemplate | undefined;
     readonly params: ParamsDefinition | undefined;
     /** The exact custom ID, or the route for a params handler. */
     readonly customId: string;
     readonly defer: HandlerDefer;
     readonly ephemeral: boolean;
-    readonly guards: readonly GuardProvider<ButtonContextOf<Spec>>[];
+    readonly guards: readonly GuardProvider<
+        InteractionContext<ButtonInteraction>
+    >[];
     // Stored loosely so handlers of different specs stay assignable to each
     // other; run() restores the type.
     readonly #run: (ctx: never) => HandlerResult;
@@ -61,9 +98,9 @@ export class ButtonHandler<Spec extends ButtonSpec = EmptySpec> {
             "Button",
             options.customId,
             this.params,
-            options.builder,
+            options.data as Template | undefined,
         );
-        this.builder = options.builder;
+        this.data = options.data;
 
         const response = validateResponseOptions<HandlerDefer>(
             "Button handlers",
@@ -73,7 +110,14 @@ export class ButtonHandler<Spec extends ButtonSpec = EmptySpec> {
         this.defer = response.defer;
         this.ephemeral = response.ephemeral;
 
-        this.guards = freezeGuards("Button", options.guards);
+        this.guards = freezeGuards(
+            "Button",
+            options.guards as
+                | readonly GuardProvider<
+                      InteractionContext<ButtonInteraction>
+                  >[]
+                | undefined,
+        );
 
         this.#run = options.run;
     }
@@ -97,7 +141,7 @@ export const defineButton = <
         ephemeral?: boolean;
         guards?: readonly GuardProvider<ButtonContextOf<ParamsSpec<Params>>>[];
         run: ButtonRun<ParamsSpec<Params>>;
-    } & RouteOptions<NoInfer<Params>, CustomIdButtonBuilder>,
+    } & RouteOptions<NoInfer<Params>, ButtonTemplate, ParamsButtonTemplate>,
 ): ButtonHandler<ParamsSpec<Params>> => {
     if (typeof options?.run !== "function") {
         throw new TypeError("Button handlers must provide a run() function.");

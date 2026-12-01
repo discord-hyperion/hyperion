@@ -13,7 +13,7 @@ const fixture = (t: TestContext) =>
     createHandlerRoot(t, "hyperion-modals-", "modals");
 
 for (const failure of [
-    "invalid builder",
+    "invalid template",
     "changed custom ID",
     "import failure",
 ]) {
@@ -27,10 +27,9 @@ for (const failure of [
             failure === "import failure"
                 ? 'throw new Error("Import failed");'
                 : failure === "changed custom ID"
-                  ? source("changed").replace(
-                        "async run() {}",
-                        'changed = this.builder.setCustomId("different"); async run() {}',
-                    )
+                  ? `${source("changed").replace("export default defineModal", "const handler = defineModal")}
+                    handler.data.customId = "different";
+                    export default handler;`
                   : source("x".repeat(101));
         await writeFile(path.join(directory, "broken.mjs"), broken);
 

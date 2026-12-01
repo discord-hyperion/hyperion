@@ -1,34 +1,27 @@
-import {
-    ChannelSelectMenuBuilder,
-    MentionableSelectMenuBuilder,
-    RoleSelectMenuBuilder,
-    StringSelectMenuBuilder,
-    UserSelectMenuBuilder,
-} from "@discordjs/builders";
 import { ComponentType } from "discord.js";
 import { exactType } from "../../../tests/fixtures/type-assertions.ts";
 import type {
     SelectMenuContext,
     SelectMenuHandlerOptions,
+    SelectMenuTemplate,
     SelectMenuType,
 } from "../src/components/index.ts";
 
-type Builder<Type extends SelectMenuType> = SelectMenuHandlerOptions<{
-    componentType: Type;
-}>["builder"];
 type Expect<Condition extends true> = Condition;
 
-// Every select handler type rejects the builders of the other four select types.
-type CrossKindBuilders = {
+// Every select handler template kind rejects the templates of the other four select types.
+type CrossKindTemplates = {
     [Into in SelectMenuType]: {
         [From in Exclude<
             SelectMenuType,
             Into
-        >]: Builder<From> extends Builder<Into> ? From : never;
+        >]: SelectMenuTemplate<From> extends SelectMenuTemplate<Into>
+            ? From
+            : never;
     }[Exclude<SelectMenuType, Into>];
 };
-export type NoCrossKindBuilders = Expect<
-    CrossKindBuilders[SelectMenuType] extends never ? true : false
+export type NoCrossKindTemplates = Expect<
+    CrossKindTemplates[SelectMenuType] extends never ? true : false
 >;
 
 // Checked by tsc; this function is never invoked at runtime.
@@ -83,8 +76,7 @@ export const selectMenuContracts = (
     const userOptions: SelectMenuHandlerOptions<{
         componentType: ComponentType.UserSelect;
     }> = {
-        componentType: ComponentType.UserSelect,
-        builder: new UserSelectMenuBuilder().setCustomId("user"),
+        data: { type: ComponentType.UserSelect, customId: "user" },
         guards: [
             ctx => {
                 exactType<number>()(ctx.interaction.users.size);
@@ -93,15 +85,17 @@ export const selectMenuContracts = (
         ],
     };
     const stringOptions: SelectMenuHandlerOptions = {
-        componentType: ComponentType.StringSelect,
-        builder: new StringSelectMenuBuilder().setCustomId("string"),
+        data: {
+            type: ComponentType.StringSelect,
+            customId: "string",
+            options: [{ label: "A", value: "a" }],
+        },
     };
 
     const roleOptions: SelectMenuHandlerOptions<{
         componentType: ComponentType.RoleSelect;
     }> = {
-        componentType: ComponentType.RoleSelect,
-        builder: new RoleSelectMenuBuilder().setCustomId("role"),
+        data: { type: ComponentType.RoleSelect, customId: "role" },
         guards: [
             ctx => {
                 exactType<number>()(ctx.interaction.roles.size);
@@ -113,8 +107,10 @@ export const selectMenuContracts = (
     const mentionableOptions: SelectMenuHandlerOptions<{
         componentType: ComponentType.MentionableSelect;
     }> = {
-        componentType: ComponentType.MentionableSelect,
-        builder: new MentionableSelectMenuBuilder().setCustomId("mentionable"),
+        data: {
+            type: ComponentType.MentionableSelect,
+            customId: "mentionable",
+        },
         guards: [
             ctx => {
                 exactType<number>()(ctx.interaction.users.size);
@@ -127,16 +123,14 @@ export const selectMenuContracts = (
     const mismatchedTemplate: SelectMenuHandlerOptions<{
         componentType: ComponentType.UserSelect;
     }> = {
-        componentType: ComponentType.UserSelect,
         // @ts-expect-error The template must match the declared select type.
-        builder: new RoleSelectMenuBuilder().setCustomId("user"),
+        data: { type: ComponentType.RoleSelect, customId: "user" },
     };
 
     const channelOptions: SelectMenuHandlerOptions<{
         componentType: ComponentType.ChannelSelect;
     }> = {
-        componentType: ComponentType.ChannelSelect,
-        builder: new ChannelSelectMenuBuilder().setCustomId("channel"),
+        data: { type: ComponentType.ChannelSelect, customId: "channel" },
         guards: [
             ctx => {
                 exactType<number>()(ctx.interaction.channels.size);

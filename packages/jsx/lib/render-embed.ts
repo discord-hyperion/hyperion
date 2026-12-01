@@ -1,9 +1,10 @@
-import { EmbedBuilder } from "@discordjs/builders";
+import type { APIEmbed, APIEmbedField } from "discord-api-types/v10";
 import { JSXRenderError } from "./error.ts";
 import { type Child, expand } from "./runtime.ts";
 import { renderTextContent } from "./text.ts";
+import { validateEmbed } from "./validate.ts";
 
-const native = <Result>(path: string, operation: () => Result): Result => {
+const checked = <Result>(path: string, operation: () => Result): Result => {
     try {
         return operation();
     } catch (cause) {
@@ -11,15 +12,31 @@ const native = <Result>(path: string, operation: () => Result): Result => {
             throw cause;
         }
 
-        throw new JSXRenderError(
-            path,
-            "Native embed builder validation failed.",
-            { cause },
-        );
+        throw new JSXRenderError(path, "Embed validation failed.", { cause });
     }
 };
 
-export const renderEmbed = (view: Child): EmbedBuilder => {
+const normalizeTimestamp = (value: unknown) => {
+    if (
+        !(value instanceof Date) &&
+        typeof value !== "number" &&
+        typeof value !== "string"
+    ) {
+        throw new TypeError(
+            "Embed timestamp must be a Date, number, or ISO string.",
+        );
+    }
+
+    const date = value instanceof Date ? value : new Date(value);
+
+    if (Number.isNaN(date.getTime())) {
+        throw new RangeError("Embed timestamp is not a valid date.");
+    }
+
+    return date.toISOString();
+};
+
+export const renderEmbed = (view: Child): APIEmbed => {
     const roots = expand(view, "root");
     const root = roots[0];
 
@@ -32,25 +49,22 @@ export const renderEmbed = (view: Child): EmbedBuilder => {
         throw new JSXRenderError("root", "Expected exactly one Embed.");
     }
 
-    const builder = new EmbedBuilder();
+    const embed: APIEmbed = {};
+    const fields: APIEmbedField[] = [];
     const seen = new Set<string>();
     let field = 0;
 
     if (root.props.color !== undefined) {
-        native("Embed.color", () =>
-            builder.setColor(root.props.color as number),
-        );
+        embed.color = root.props.color as number;
     }
 
     if (root.props.url !== undefined) {
-        native("Embed.url", () => builder.setURL(root.props.url as string));
+        embed.url = root.props.url as string;
     }
 
     if (root.props.timestamp !== undefined) {
-        native("Embed.timestamp", () =>
-            builder.setTimestamp(
-                root.props.timestamp as Date | number | string,
-            ),
+        embed.timestamp = checked("Embed.timestamp", () =>
+            normalizeTimestamp(root.props.timestamp),
         );
     }
 
@@ -80,97 +94,98 @@ export const renderEmbed = (view: Child): EmbedBuilder => {
             seen.add(section.name);
         }
 
-        native(path, () => {
-            switch (section.name) {
-                case "Embed.Title":
-                    builder.setTitle(
-                        renderTextContent(props.children, path, section.depth, {
-                            plain: true,
-                        }),
-                    );
-                    break;
-                case "Embed.Description":
-                    builder.setDescription(
-                        renderTextContent(props.children, path, section.depth, {
-                            blocks: true,
-                        }),
-                    );
-                    break;
-                case "Embed.Field": {
-                    if (!("name" in props)) {
-                        throw new JSXRenderError(
-                            `${path}.name`,
-                            "Field name is required.",
-                        );
-                    }
-
-                    builder.addFields({
-                        name: renderTextContent(
-                            props.name,
-                            `${path}.name`,
-                            section.depth,
-                        ),
-                        value: renderTextContent(
-                            props.children,
-                            `${path}.value`,
-                            section.depth,
-                            { blocks: true },
-                        ),
-                        ...(props.inline === undefined
-                            ? {}
-                            : { inline: props.inline as boolean }),
-                    });
-                    break;
-                }
-                case "Embed.Author":
-                    if (typeof props.name !== "string") {
-                        throw new JSXRenderError(
-                            `${path}.name`,
-                            "Author name must be plain text.",
-                        );
-                    }
-
-                    builder.setAuthor({
-                        name: props.name as string,
-                        ...(props.url === undefined
-                            ? {}
-                            : { url: props.url as string }),
-                        ...(props.iconURL === undefined
-                            ? {}
-                            : { icon_url: props.iconURL as string }),
-                    });
-                    break;
-                case "Embed.Footer":
-                    if (typeof props.text !== "string") {
-                        throw new JSXRenderError(
-                            `${path}.text`,
-                            "Footer text must be plain text.",
-                        );
-                    }
-
-                    builder.setFooter({
-                        text: props.text as string,
-                        ...(props.iconURL === undefined
-                            ? {}
-                            : { icon_url: props.iconURL as string }),
-                    });
-                    break;
-                case "Embed.Image":
-                    builder.setImage(props.url as string);
-                    break;
-                case "Embed.Thumbnail":
-                    builder.setThumbnail(props.url as string);
-                    break;
-                default:
+        switch (section.name) {
+            case "Embed.Title":
+                embed.title = renderTextContent(
+                    props.children,
+                    path,
+                    section.depth,
+                    { plain: true },
+                );
+                break;
+            case "Embed.Description":
+                embed.description = renderTextContent(
+                    props.children,
+                    path,
+                    section.depth,
+                    { blocks: true },
+                );
+                break;
+            case "Embed.Field": {
+                if (!("name" in props)) {
                     throw new JSXRenderError(
-                        path,
-                        "Unsupported embed section.",
+                        `${path}.name`,
+                        "Field name is required.",
                     );
+                }
+
+                fields.push({
+                    name: renderTextContent(
+                        props.name,
+                        `${path}.name`,
+                        section.depth,
+                    ),
+                    value: renderTextContent(
+                        props.children,
+                        `${path}.value`,
+                        section.depth,
+                        { blocks: true },
+                    ),
+                    ...(props.inline === undefined
+                        ? {}
+                        : { inline: props.inline as boolean }),
+                });
+                break;
             }
-        });
+            case "Embed.Author":
+                if (typeof props.name !== "string") {
+                    throw new JSXRenderError(
+                        `${path}.name`,
+                        "Author name must be plain text.",
+                    );
+                }
+
+                embed.author = {
+                    name: props.name,
+                    ...(props.url === undefined
+                        ? {}
+                        : { url: props.url as string }),
+                    ...(props.iconURL === undefined
+                        ? {}
+                        : { icon_url: props.iconURL as string }),
+                };
+                break;
+            case "Embed.Footer":
+                if (typeof props.text !== "string") {
+                    throw new JSXRenderError(
+                        `${path}.text`,
+                        "Footer text must be plain text.",
+                    );
+                }
+
+                embed.footer = {
+                    text: props.text,
+                    ...(props.iconURL === undefined
+                        ? {}
+                        : { icon_url: props.iconURL as string }),
+                };
+                break;
+            case "Embed.Image":
+                embed.image = { url: props.url as string };
+                break;
+            case "Embed.Thumbnail":
+                embed.thumbnail = { url: props.url as string };
+                break;
+            default:
+                throw new JSXRenderError(path, "Unsupported embed section.");
+        }
     }
 
-    native("Embed", () => builder.toJSON());
+    if (fields.length > 0) {
+        embed.fields = fields;
+    }
 
-    return builder;
+    checked("Embed", () => validateEmbed(embed));
+
+    return embed;
 };

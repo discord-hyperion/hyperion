@@ -1,22 +1,21 @@
-import {
-    ActionRowBuilder,
-    ChatInputCommandSubcommandBuilder,
-} from "@discordjs/builders";
 import { defineSubcommand } from "@hyperion-js/core";
-import { MessageFlags } from "discord.js";
+import { ComponentType } from "discord.js";
 
 export default defineSubcommand({
-    builder: new ChatInputCommandSubcommandBuilder()
-        .setName("mentionable")
-        .setDescription("Try selecting users and roles together."),
+    data: {
+        name: "mentionable",
+        description: "Try selecting users and roles together.",
+    },
     run: async ctx => {
-        await ctx.interaction.reply({
+        await ctx.reply({
             content: "Choose up to five users or roles.",
-            flags: MessageFlags.Ephemeral,
             components: [
-                new ActionRowBuilder().addComponents(
-                    ctx.client.selectMenus.build("mentionable.choose"),
-                ),
+                {
+                    type: ComponentType.ActionRow,
+                    components: [
+                        ctx.client.selectMenus.build("mentionable.choose"),
+                    ],
+                },
             ],
         });
     },

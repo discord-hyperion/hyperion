@@ -1,16 +1,10 @@
-import {
-    ChannelSelectMenuBuilder,
-    MentionableSelectMenuBuilder,
-    RoleSelectMenuBuilder,
-    StringSelectMenuBuilder,
-    UserSelectMenuBuilder,
-} from "@discordjs/builders";
 import { ChannelType, Collection, ComponentType } from "discord.js";
 import { createSelectInteraction } from "../../../../tests/fixtures/interactions.ts";
 import {
     type AnySelectMenuHandler,
     defineSelectMenu,
     type SelectMenuContext,
+    type SelectMenuTemplate,
     type SelectMenuType,
 } from "../../src/components/index.ts";
 import type { GuardProvider } from "../../src/guards/index.ts";
@@ -35,7 +29,7 @@ export type SelectKind = {
     customId: string;
     /** Display name the fixtures give a resolved (or, for strings, selected) entry. */
     label: (id: string) => string;
-    builder: () => AnySelectMenuHandler["builder"];
+    template: () => SelectMenuTemplate;
     interaction: (options?: FixtureOptions) => SelectFixture;
 };
 
@@ -64,10 +58,11 @@ export const selectKinds: readonly SelectKind[] = [
         type: ComponentType.StringSelect,
         customId: "string.choose",
         label: id => id,
-        builder: () =>
-            new StringSelectMenuBuilder()
-                .setCustomId("string.choose")
-                .addOptions({ label: "Blue", value: "blue" }),
+        template: () => ({
+            type: ComponentType.StringSelect,
+            customId: "string.choose",
+            options: [{ label: "Blue", value: "blue" }],
+        }),
         interaction: ({ customId = "string.choose", ...options } = {}) =>
             createSelectInteraction(ComponentType.StringSelect, {
                 ...common("string", options),
@@ -79,7 +74,10 @@ export const selectKinds: readonly SelectKind[] = [
         type: ComponentType.UserSelect,
         customId: "user.choose",
         label: id => `name-${id}`,
-        builder: () => new UserSelectMenuBuilder().setCustomId("user.choose"),
+        template: () => ({
+            type: ComponentType.UserSelect,
+            customId: "user.choose",
+        }),
         interaction: ({
             customId = "user.choose",
             ids = ["selected"],
@@ -99,7 +97,10 @@ export const selectKinds: readonly SelectKind[] = [
         type: ComponentType.RoleSelect,
         customId: "role.choose",
         label: id => `name-${id}`,
-        builder: () => new RoleSelectMenuBuilder().setCustomId("role.choose"),
+        template: () => ({
+            type: ComponentType.RoleSelect,
+            customId: "role.choose",
+        }),
         interaction: ({
             customId = "role.choose",
             ids = ["selected"],
@@ -116,10 +117,10 @@ export const selectKinds: readonly SelectKind[] = [
         type: ComponentType.MentionableSelect,
         customId: "mentionable.choose",
         label: id => `name-${id}`,
-        builder: () =>
-            new MentionableSelectMenuBuilder().setCustomId(
-                "mentionable.choose",
-            ),
+        template: () => ({
+            type: ComponentType.MentionableSelect,
+            customId: "mentionable.choose",
+        }),
         interaction: ({
             customId = "mentionable.choose",
             ids = ["selected"],
@@ -142,8 +143,10 @@ export const selectKinds: readonly SelectKind[] = [
         type: ComponentType.ChannelSelect,
         customId: "channel.choose",
         label: id => `name-${id}`,
-        builder: () =>
-            new ChannelSelectMenuBuilder().setCustomId("channel.choose"),
+        template: () => ({
+            type: ComponentType.ChannelSelect,
+            customId: "channel.choose",
+        }),
         interaction: ({
             customId = "channel.choose",
             ids = ["selected"],
@@ -196,21 +199,16 @@ export const createMenu = (
     kind: SelectKind,
     execute: Run,
     guards: readonly GuardProvider<AnySelectContext>[] = [],
-): AnySelectMenuHandler => {
-    const builder = kind.builder();
-
-    // The kind table pairs each builder with its matching select type, which a
-    // union-typed table entry cannot express to the compiler.
-    return defineSelectMenu({
-        componentType: kind.type as ComponentType.StringSelect,
-        builder: builder as StringSelectMenuBuilder,
+): AnySelectMenuHandler =>
+    defineSelectMenu({
+        data: kind.template() as Extract<
+            SelectMenuTemplate<ComponentType.StringSelect>,
+            { customId: string }
+        >,
         guards: guards as readonly GuardProvider<
             SelectMenuContext<{
                 componentType: ComponentType.StringSelect;
             }>
         >[],
-        run: ctx => {
-            return execute(ctx as AnySelectContext);
-        },
+        run: ctx => execute(ctx as AnySelectContext),
     });
-};

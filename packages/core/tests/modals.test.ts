@@ -1,12 +1,6 @@
 import assert from "node:assert/strict";
 import { mock, test } from "node:test";
 import {
-    LabelBuilder,
-    ModalBuilder,
-    StringSelectMenuBuilder,
-    TextInputBuilder,
-} from "@discordjs/builders";
-import {
     ComponentType,
     Events,
     MessageFlags,
@@ -34,18 +28,21 @@ const testModal = (
     guards: readonly GuardProvider<ModalContext>[] = [],
 ) =>
     defineModal({
-        builder: new ModalBuilder()
-            .setCustomId("feedback.submit")
-            .setTitle("Feedback")
-            .addLabelComponents(
-                new LabelBuilder()
-                    .setLabel("Message")
-                    .setTextInputComponent(
-                        new TextInputBuilder()
-                            .setCustomId("feedback.message")
-                            .setStyle(TextInputStyle.Paragraph),
-                    ),
-            ),
+        data: {
+            customId: "feedback.submit",
+            title: "Feedback",
+            components: [
+                {
+                    type: ComponentType.Label,
+                    label: "Message",
+                    component: {
+                        type: ComponentType.TextInput,
+                        customId: "feedback.message",
+                        style: TextInputStyle.Paragraph,
+                    },
+                },
+            ],
+        },
         guards,
         run: execute,
     });
@@ -120,26 +117,30 @@ test("unmatched modal IDs leave submissions to collectors without running guards
 
 test("embedded selects are resolved by the modal without invoking message select handlers", async t => {
     const { client, dispatcher } = await createTestClient(t);
-    const builder = new StringSelectMenuBuilder()
-        .setCustomId("colour.choose")
-        .addOptions({ label: "Blue", value: "blue" });
+    const select = {
+        type: ComponentType.StringSelect,
+        customId: "colour.choose",
+        options: [{ label: "Blue", value: "blue" }],
+    } as const;
     const execute = mock.fn(async () => {});
     const MessageMenu = defineSelectMenu({
-        componentType: ComponentType.StringSelect,
-        builder,
+        data: select,
         run: () => {
             return execute();
         },
     });
     const EmbeddedModal = defineModal({
-        builder: new ModalBuilder()
-            .setCustomId("feedback.submit")
-            .setTitle("Choose a colour")
-            .addLabelComponents(
-                new LabelBuilder()
-                    .setLabel("Colour")
-                    .setStringSelectMenuComponent(builder),
-            ),
+        data: {
+            customId: "feedback.submit",
+            title: "Choose a colour",
+            components: [
+                {
+                    type: ComponentType.Label,
+                    label: "Colour",
+                    component: select,
+                },
+            ],
+        },
         run: async ctx => {
             await ctx.interaction.reply(
                 ctx.interaction.components
@@ -150,7 +151,7 @@ test("embedded selects are resolved by the modal without invoking message select
     });
     client.selectMenus.set("colour.choose", MessageMenu);
     const modal = EmbeddedModal;
-    assert.match(JSON.stringify(modal.builder?.toJSON()), /colour.choose/);
+    assert.match(JSON.stringify(modal.data), /colour.choose/);
     client.modals.set(modal.customId, modal);
     const fixture = interaction();
     const getStringSelectValues = mock.fn((_customId: string) => ["blue"]);

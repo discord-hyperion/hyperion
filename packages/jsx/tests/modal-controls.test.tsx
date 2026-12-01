@@ -1,11 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import {
-    ChannelSelectMenuBuilder,
-    MentionableSelectMenuBuilder,
-    RoleSelectMenuBuilder,
-    UserSelectMenuBuilder,
-} from "@discordjs/builders";
+import { ComponentType } from "discord-api-types/v10";
 import {
     ActionRow,
     Button,
@@ -45,7 +40,7 @@ const form = (...controls: unknown[]) => (
     </Modal>
 );
 
-test("entity selects render native builders with their defaults in a row", () => {
+test("entity selects render Discord API data with their defaults in a row", () => {
     const rows = renderComponents([
         <ActionRow>
             <UserSelect
@@ -74,28 +69,23 @@ test("entity selects render native builders with their defaults in a row", () =>
             />
         </ActionRow>,
     ]);
-    const builders = rows.map(row => row.components[0]);
-    const json = rows.map(row => row.toJSON().components[0]);
+    const controls = rows.map(row => row.components[0]);
 
-    assert.ok(builders[0] instanceof UserSelectMenuBuilder);
-    assert.ok(builders[1] instanceof RoleSelectMenuBuilder);
-    assert.ok(builders[2] instanceof MentionableSelectMenuBuilder);
-    assert.ok(builders[3] instanceof ChannelSelectMenuBuilder);
-    assert.deepEqual(json, [
+    assert.deepEqual(controls, [
         {
-            type: 5,
+            type: ComponentType.UserSelect,
             custom_id: "assignee",
             placeholder: "Pick someone",
             max_values: 2,
             default_values: [{ id: "1", type: "user" }],
         },
         {
-            type: 6,
+            type: ComponentType.RoleSelect,
             custom_id: "roles",
             default_values: [{ id: "2", type: "role" }],
         },
         {
-            type: 7,
+            type: ComponentType.MentionableSelect,
             custom_id: "notify",
             default_values: [
                 { id: "3", type: "user" },
@@ -103,7 +93,7 @@ test("entity selects render native builders with their defaults in a row", () =>
             ],
         },
         {
-            type: 8,
+            type: ComponentType.ChannelSelect,
             custom_id: "channel",
             default_values: [{ id: "5", type: "channel" }],
             channel_types: [0],
@@ -171,25 +161,23 @@ test("message renders reject duplicate IDs, uploads, and malformed defaults", ()
 });
 
 test("required passes through in messages, where Discord ignores it", () => {
-    const [json] = renderComponents(
+    const [select] = renderComponents(
         <ActionRow>
             <UserSelect customId="pick" required={false} />
         </ActionRow>,
-    ).map(row => row.toJSON().components[0] as { required?: boolean });
+    ).map(row => row.components[0] as { required?: boolean });
 
-    assert.equal(json?.required, false);
+    assert.equal(select?.required, false);
 });
 
 test("modal labels hold every modal control", () => {
     const controlsOf = (view: ReturnType<typeof form>) =>
-        renderModal(view)
-            .toJSON()
-            .components.map(
-                // Every rendered child here is a label.
-                label =>
-                    (label as unknown as { component: Record<string, unknown> })
-                        .component,
-            );
+        renderModal(view).components.map(
+            // Every rendered child here is a label.
+            label =>
+                (label as unknown as { component: Record<string, unknown> })
+                    .component,
+        );
     // A modal holds at most five components, so the controls use two forms.
     const first = controlsOf(
         form(
@@ -212,29 +200,328 @@ test("modal labels hold every modal control", () => {
                 required={false}
                 fileTypes={["image", ".pdf"]}
             />,
+            <Modal.RadioGroup customId="severity" required={false}>
+                <Modal.RadioGroup.Option
+                    label="Low"
+                    value="low"
+                    description="No rush"
+                    default
+                />
+                <Modal.RadioGroup.Option label="High" value="high" />
+            </Modal.RadioGroup>,
+            <Modal.CheckboxGroup
+                customId="tags"
+                minValues={1}
+                maxValues={2}
+                required
+            >
+                <Modal.CheckboxGroup.Option
+                    label="Bug"
+                    value="bug"
+                    description="Something is broken"
+                    default
+                />
+                <Modal.CheckboxGroup.Option
+                    label="Docs"
+                    value="docs"
+                    default={false}
+                />
+            </Modal.CheckboxGroup>,
+            <Modal.Checkbox customId="notify" default />,
         ),
     );
 
     assert.deepEqual(
         [...first, ...second].map(control => control.type),
-        [4, 3, 5, 6, 7, 8, 19],
+        [
+            ComponentType.TextInput,
+            ComponentType.StringSelect,
+            ComponentType.UserSelect,
+            ComponentType.RoleSelect,
+            ComponentType.MentionableSelect,
+            ComponentType.ChannelSelect,
+            ComponentType.FileUpload,
+            ComponentType.RadioGroup,
+            ComponentType.CheckboxGroup,
+            ComponentType.Checkbox,
+        ],
     );
     assert.equal(first[1]?.required, false);
     assert.deepEqual(second[1], {
-        type: 19,
+        type: ComponentType.FileUpload,
         custom_id: "files",
         min_values: 0,
         max_values: 3,
         required: false,
         file_types: ["image", ".pdf"],
     });
+    assert.deepEqual(second[2], {
+        type: ComponentType.RadioGroup,
+        custom_id: "severity",
+        required: false,
+        options: [
+            {
+                label: "Low",
+                value: "low",
+                description: "No rush",
+                default: true,
+            },
+            { label: "High", value: "high" },
+        ],
+    });
+    assert.deepEqual(second[3], {
+        type: ComponentType.CheckboxGroup,
+        custom_id: "tags",
+        min_values: 1,
+        max_values: 2,
+        required: true,
+        options: [
+            {
+                label: "Bug",
+                value: "bug",
+                description: "Something is broken",
+                default: true,
+            },
+            { label: "Docs", value: "docs", default: false },
+        ],
+    });
+    assert.deepEqual(second[4], {
+        type: ComponentType.Checkbox,
+        custom_id: "notify",
+        default: true,
+    });
 });
 
-test("modal renders reject disabled selects, duplicate IDs, and extra controls", () => {
+test("modal radio groups, checkbox groups, and checkboxes enforce options, limits, and placement", () => {
+    // Radio groups require 2-10 options, at most one default, and unique values without leaking them.
+    fails(
+        () =>
+            renderModal(
+                form(
+                    <Modal.RadioGroup customId="severity">
+                        <Modal.RadioGroup.Option label="Only" value="only" />
+                    </Modal.RadioGroup>,
+                ),
+            ),
+        /^Modal$/,
+        /validation failed/,
+    );
+    fails(
+        () =>
+            renderModal(
+                form(
+                    <Modal.RadioGroup customId="severity">
+                        {Array.from({ length: 11 }, (_, i) => (
+                            <Modal.RadioGroup.Option
+                                key={i}
+                                label={`Opt ${i}`}
+                                value={`v${i}`}
+                            />
+                        ))}
+                    </Modal.RadioGroup>,
+                ),
+            ),
+        /^Modal$/,
+        /validation failed/,
+    );
+    fails(
+        () =>
+            renderModal(
+                form(
+                    <Modal.RadioGroup customId="severity">
+                        <Modal.RadioGroup.Option
+                            label="Low"
+                            value="low"
+                            default
+                        />
+                        <Modal.RadioGroup.Option
+                            label="High"
+                            value="high"
+                            default
+                        />
+                    </Modal.RadioGroup>,
+                ),
+            ),
+        /^Modal$/,
+        /validation failed/,
+    );
+    assert.throws(
+        () =>
+            renderModal(
+                form(
+                    <Modal.RadioGroup customId="severity">
+                        <Modal.RadioGroup.Option
+                            label="A"
+                            value="secret-value"
+                        />
+                        <Modal.RadioGroup.Option
+                            label="B"
+                            value="secret-value"
+                        />
+                    </Modal.RadioGroup>,
+                ),
+            ),
+        error => {
+            assert.ok(error instanceof JSXRenderError);
+            assert.match(error.path, /RadioGroup\.options\[1\]$/);
+            assert.match(error.message, /first declared at .*options\[0\]/);
+            assert.ok(!error.message.includes("secret-value"));
+
+            return true;
+        },
+    );
+    fails(
+        () =>
+            renderModal(
+                form(
+                    <Modal.RadioGroup customId="severity">
+                        <Modal.CheckboxGroup.Option label="Wrong" value="x" />
+                        <Modal.RadioGroup.Option label="Ok" value="y" />
+                    </Modal.RadioGroup>,
+                ),
+            ),
+        /RadioGroup\.options\[0\]$/,
+        /Expected a Modal\.RadioGroup\.Option/,
+    );
+
+    // Checkbox groups require 1-10 options, valid min/max bounds, and unique values.
+    fails(
+        () => renderModal(form(<Modal.CheckboxGroup customId="tags" />)),
+        /^Modal$/,
+        /validation failed/,
+    );
+    fails(
+        () =>
+            renderModal(
+                form(
+                    <Modal.CheckboxGroup
+                        customId="tags"
+                        minValues={3}
+                        maxValues={2}
+                    >
+                        <Modal.CheckboxGroup.Option label="A" value="a" />
+                        <Modal.CheckboxGroup.Option label="B" value="b" />
+                        <Modal.CheckboxGroup.Option label="C" value="c" />
+                    </Modal.CheckboxGroup>,
+                ),
+            ),
+        /^Modal$/,
+        /validation failed/,
+    );
+    fails(
+        () =>
+            renderModal(
+                form(
+                    <Modal.CheckboxGroup customId="tags" minValues={2}>
+                        <Modal.CheckboxGroup.Option label="A" value="a" />
+                    </Modal.CheckboxGroup>,
+                ),
+            ),
+        /^Modal$/,
+        /validation failed/,
+    );
+    fails(
+        () =>
+            renderModal(
+                form(
+                    <Modal.CheckboxGroup customId="tags">
+                        <Modal.RadioGroup.Option label="Wrong" value="x" />
+                    </Modal.CheckboxGroup>,
+                ),
+            ),
+        /CheckboxGroup\.options\[0\]$/,
+        /Expected a Modal\.CheckboxGroup\.Option/,
+    );
+    assert.throws(
+        () =>
+            renderModal(
+                form(
+                    <Modal.CheckboxGroup customId="tags">
+                        <Modal.CheckboxGroup.Option
+                            label="A"
+                            value="secret-tag"
+                        />
+                        <Modal.CheckboxGroup.Option
+                            label="B"
+                            value="secret-tag"
+                        />
+                    </Modal.CheckboxGroup>,
+                ),
+            ),
+        error => {
+            assert.ok(error instanceof JSXRenderError);
+            assert.match(error.path, /CheckboxGroup\.options\[1\]$/);
+            assert.ok(!error.message.includes("secret-tag"));
+
+            return true;
+        },
+    );
+
+    // Checkboxes reject non-boolean defaults and children, and share modal-wide custom ID uniqueness.
+    fails(
+        () =>
+            renderModal(
+                form(jsx(Modal.Checkbox, { customId: "ok", default: "yes" })),
+            ),
+        /^Modal$/,
+        /validation failed/,
+    );
+    fails(
+        () =>
+            renderModal(
+                form(jsx(Modal.Checkbox, { customId: "ok", children: "Text" })),
+            ),
+        /Modal\.children\[0\]\.Label/,
+        /Unknown prop "children"/,
+    );
+    fails(
+        () =>
+            renderModal(
+                form(
+                    <Modal.Checkbox customId="same" />,
+                    <Modal.RadioGroup customId="same">
+                        <Modal.RadioGroup.Option label="A" value="a" />
+                        <Modal.RadioGroup.Option label="B" value="b" />
+                    </Modal.RadioGroup>,
+                ),
+            ),
+        /Modal\.children\[1\]\.Label\.RadioGroup$/,
+        /Duplicate control custom ID; first declared at Modal\.children\[0\]\.Label\.Checkbox/,
+    );
+
+    // Modal-only controls are rejected in message action rows and layouts.
+    for (const control of [
+        <Modal.RadioGroup customId="r">
+            <Modal.RadioGroup.Option label="A" value="a" />
+            <Modal.RadioGroup.Option label="B" value="b" />
+        </Modal.RadioGroup>,
+        <Modal.CheckboxGroup customId="g">
+            <Modal.CheckboxGroup.Option label="A" value="a" />
+        </Modal.CheckboxGroup>,
+        <Modal.Checkbox customId="c" />,
+    ]) {
+        fails(
+            () => renderComponents(<ActionRow>{control}</ActionRow>),
+            /components\[0\]\.children\[0\]/,
+            /only appear in a modal Label/,
+        );
+        fails(
+            () => renderMessage(<Container>{control}</Container>),
+            /Container/,
+            /only appear in a modal Label/,
+        );
+    }
+});
+
+test("modal renders reject disabled selects, missing control customId, duplicate IDs, and extra controls", () => {
     fails(
         () => renderModal(form(<UserSelect customId="pick" disabled />)),
         /Modal\.children\[0\]\.Label\.UserSelect\.disabled$/,
         /Modals can't contain disabled components/,
+    );
+    fails(
+        () => renderModal(form(<UserSelect />)),
+        /Modal\.children\[0\]\.Label\.UserSelect\.customId$/,
     );
     fails(
         () =>

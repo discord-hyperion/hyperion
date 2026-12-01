@@ -15,17 +15,17 @@ import {
 import { createTempRoot } from "./support/temp-root.ts";
 
 const library = new URL("../src/index.ts", import.meta.url).href;
-const builders = import.meta.resolve("@discordjs/builders");
+const discord = import.meta.resolve("discord.js");
 const imports = `import { defineCommand, defineParentCommand, defineSubcommand, defineGuard } from ${JSON.stringify(library)};
-import { ChatInputCommandBuilder, ChatInputCommandSubcommandBuilder } from ${JSON.stringify(builders)};`;
+import { ApplicationCommandOptionType } from ${JSON.stringify(discord)};`;
 
 const parentSource = (extra = "", guards = "", tail = "") => `${imports}
-const parent = defineParentCommand({ builder: new ChatInputCommandBuilder().setDescription("Manage tickets")${extra}, ...{ ${guards} } });
+const parent = defineParentCommand({ data: { description: "Manage tickets"${extra ? `, ${extra}` : ""} }, ...{ ${guards} } });
 ${tail}
 export default parent;`;
 const leafSource = (name = "close", guards = "", methods = "") => `${imports}
 export default defineSubcommand({
-    builder: new ChatInputCommandSubcommandBuilder().setName(${JSON.stringify(name)}).setDescription("Ticket action"),
+    data: { name: ${JSON.stringify(name)}, description: "Ticket action" },
     ...{ ${guards} },
     async run(ctx) { ctx.interaction.events?.push("handler"); await ctx.interaction.reply("done"); },
     ${methods}
@@ -66,7 +66,7 @@ test("one explicit parent is shared across categories and ordinary barrels stay 
 
     assert.equal(registry.parents.size, 1);
     assert.equal(
-        registry.parents.get("ticket")?.builder.toJSON(false).description,
+        registry.parents.get("ticket")?.data.description,
         "Manage tickets",
     );
     assert.equal(registry.resolve("ticket"), undefined);
@@ -104,10 +104,7 @@ for (const scenario of [
                 await add("(staff)/[ticket]/index.mjs", parentSource());
                 break;
             case "name":
-                await add(
-                    "[other]/index.mjs",
-                    parentSource('.setName("wrong")'),
-                );
+                await add("[other]/index.mjs", parentSource('name: "wrong"'));
 
                 await add("[other]/view.mjs", leafSource("view"));
                 break;
@@ -115,7 +112,7 @@ for (const scenario of [
                 await add(
                     "[other]/index.mjs",
                     parentSource(
-                        '.addSubcommands(sub => sub.setName("manual").setDescription("Manual"))',
+                        'options: [{ type: ApplicationCommandOptionType.Subcommand, name: "manual", description: "Manual" }]',
                     ),
                 );
 
@@ -126,7 +123,7 @@ for (const scenario of [
                     parentSource(
                         "",
                         "",
-                        'parent.builder.addStringOptions(option => option.setName("manual").setDescription("Manual"));',
+                        'parent.data.options = [{ type: ApplicationCommandOptionType.String, name: "manual", description: "Manual" }];',
                     ),
                 );
 
@@ -135,7 +132,7 @@ for (const scenario of [
                 await add(
                     "[ticket]/legacy.mjs",
                     `${imports} export default defineCommand({
-                        builder: new ChatInputCommandBuilder().setName("legacy").setDescription("Legacy"),
+                        data: { name: "legacy", description: "Legacy" },
                         async run() {},
                     })`,
                 );
@@ -288,7 +285,7 @@ test("autocomplete and deployment do not invoke inherited guard factories", asyn
     ]);
 });
 
-test("the SDK rejects an oversized composed parent before any REST call", async t => {
+test("discovery rejects an oversized composed parent before any REST call", async t => {
     const { root, add } = await fixture(t);
     for (let index = 0; index < 25; index++) {
         await add(
@@ -297,21 +294,17 @@ test("the SDK rejects an oversized composed parent before any REST call", async 
         );
     }
     const registry = new CommandRegistry();
-    await registry.load(root);
     t.mock.method(REST.prototype, "get", async () => []);
     const put = t.mock.method(REST.prototype, "put", async () => []);
 
-    await assert.rejects(
-        registry.register({ applicationId: "123", token: "fake-token" }),
-        error => {
-            assert.ok(error instanceof Error);
-            assert.ok(error.cause instanceof Error);
-            assert.match(error.message, /index.mjs/);
+    await assert.rejects(registry.load(root), error => {
+        assert.ok(error instanceof Error);
+        assert.ok(error.cause instanceof Error);
+        assert.match(error.message, /index.mjs/);
 
-            return true;
-        },
-    );
+        return true;
+    });
 
     assert.equal(put.mock.callCount(), 0);
-    assert.equal(registry.parents.get("ticket")?.builder.options.length, 0);
+    assert.equal(registry.parents.size, 0);
 });

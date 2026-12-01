@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { test } from "node:test";
-import { PrimaryButtonBuilder } from "@discordjs/builders";
+import { ButtonStyle, ComponentType } from "discord.js";
 import { pino } from "pino";
 import { loadEventHandlers } from "../src/events/load-event-handlers.ts";
 import {
@@ -15,14 +15,17 @@ import {
 import { createHandlerRoot, createTempRoot } from "./support/temp-root.ts";
 
 const library = new URL("../src/index.ts", import.meta.url).href;
-const builders = import.meta.resolve("@discordjs/builders");
+const discordModule = import.meta.resolve("discord.js");
 
 test("define functions check their options and freeze the handler", () => {
     const run = () => {};
     const button = defineButton({
-        builder: new PrimaryButtonBuilder()
-            .setCustomId("profile.refresh")
-            .setLabel("Refresh"),
+        data: {
+            type: ComponentType.Button,
+            style: ButtonStyle.Primary,
+            customId: "profile.refresh",
+            label: "Refresh",
+        },
         run,
     });
 
@@ -78,9 +81,14 @@ test("the loader takes a defined handler and names the define function otherwise
     await writeFile(
         path.join(directory, "refresh.mjs"),
         `import { defineButton } from ${JSON.stringify(library)};
-        import { PrimaryButtonBuilder } from ${JSON.stringify(builders)};
+        import { ButtonStyle, ComponentType } from ${JSON.stringify(discordModule)};
         export default defineButton({
-            builder: new PrimaryButtonBuilder().setCustomId("profile.refresh").setLabel("Refresh"),
+            data: {
+                type: ComponentType.Button,
+                style: ButtonStyle.Primary,
+                customId: "profile.refresh",
+                label: "Refresh",
+            },
             run() {},
         });`,
     );

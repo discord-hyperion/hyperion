@@ -1,7 +1,7 @@
 # @hyperion-js/jsx
 
 Write Discord embeds, buttons, menus, layout messages, and modal forms as JSX,
-and get back the ordinary discord.js builders. It works on its own or with
+and get back plain Discord API objects. It works on its own or with
 `@hyperion-js/core`, and React isn't involved.
 
 ```tsx fragment
@@ -22,14 +22,13 @@ const embed = renderEmbed(
 await interaction.reply({ embeds: [embed] });
 ```
 
-Rendering gives you the same `EmbedBuilder` you'd have made by hand, so sending
-it is plain discord.js.
+Rendering gives you plain Discord API data (`APIEmbed`, `APIActionRowComponent`,
+and so on), so sending it is plain discord.js.
 
 ## Setup
 
 Install it with `npm install @hyperion-js/jsx@beta`; it's in beta alongside
-discord.js v15. You'll need Node.js 24.17 or newer and the `@discordjs/builders`
-version listed in this package's peer dependencies. Then point TypeScript at the
+discord.js v15. You'll need Node.js 24.17 or newer. Then point TypeScript at the
 JSX runtime:
 
 ```json

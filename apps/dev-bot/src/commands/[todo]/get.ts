@@ -1,5 +1,5 @@
-import { ChatInputCommandSubcommandBuilder } from "@discordjs/builders";
 import { defineInput, defineSubcommand } from "@hyperion-js/core";
+import { ApplicationCommandOptionType } from "discord.js";
 import { todos } from "../../database.ts";
 import { getTodoSchema } from "./index.ts";
 
@@ -11,12 +11,17 @@ const input = defineInput({
 export default defineSubcommand({
     defer: true,
     input,
-    builder: new ChatInputCommandSubcommandBuilder()
-        .setName("get")
-        .setDescription("Get a todo by its id.")
-        .addStringOptions(option =>
-            option.setName("id").setDescription("The id of the todo."),
-        ),
+    data: {
+        name: "get",
+        description: "Get a todo by its id.",
+        options: [
+            {
+                type: ApplicationCommandOptionType.String,
+                name: "id",
+                description: "The id of the todo.",
+            },
+        ],
+    },
     run: async ctx => {
         const [issues, input] = ctx.input;
 

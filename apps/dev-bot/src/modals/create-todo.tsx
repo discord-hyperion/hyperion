@@ -15,7 +15,7 @@ const input = defineInput({
 });
 
 export default defineModal({
-    builder: renderModal(<TodoForm />),
+    data: renderModal(<TodoForm />),
     defer: true,
     input,
     run: async ctx => {

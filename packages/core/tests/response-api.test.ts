@@ -1,25 +1,9 @@
 import assert from "node:assert/strict";
 import { mock, type TestContext, test } from "node:test";
-import {
-    ActionRowBuilder,
-    ChatInputCommandBuilder,
-    ChatInputCommandSubcommandBuilder,
-    ChatInputCommandSubcommandGroupBuilder,
-    ContainerBuilder,
-    EmbedBuilder,
-    FileBuilder,
-    MediaGalleryBuilder,
-    MediaGalleryItemBuilder,
-    PrimaryButtonBuilder,
-    SectionBuilder,
-    SeparatorBuilder,
-    TextDisplayBuilder,
-    ThumbnailBuilder,
-    UserContextCommandBuilder,
-} from "@discordjs/builders";
 import type { StandardSchemaV1 } from "@standard-schema/spec";
 import {
     ApplicationCommandType,
+    ButtonStyle,
     ComponentType,
     MessageFlags,
 } from "discord.js";
@@ -76,8 +60,7 @@ const createClientWithHook = async (
     return { client, records, dispatcher: new InteractionDispatcher(client) };
 };
 
-const pingBuilder = () =>
-    new ChatInputCommandBuilder().setName("ping").setDescription("Ping");
+const pingCommand = () => ({ name: "ping", description: "Ping" });
 
 const schema = (
     validate: StandardSchemaV1["~standard"]["validate"],
@@ -92,7 +75,7 @@ test("ctx.reply() sends an ephemeral initial response by default and follows up 
     client.commands.set(
         "ping",
         defineCommand({
-            builder: pingBuilder(),
+            data: pingCommand(),
             run: async ctx => {
                 messages.push(await ctx.reply("First"));
                 messages.push(await ctx.reply("Second"));
@@ -135,7 +118,7 @@ test("ctx.reply() fills a pending reply deferral with editReply and follows up a
     client.commands.set(
         "ping",
         defineCommand({
-            builder: pingBuilder(),
+            data: pingCommand(),
             defer: true,
             run: async ctx => {
                 messages.push(await ctx.reply("Initial"));
@@ -183,7 +166,7 @@ test("ctx.reply() follows up after a direct editReply or reply without replacing
     client.commands.set(
         "ping",
         defineCommand({
-            builder: pingBuilder(),
+            data: pingCommand(),
             defer: true,
             run: async ctx => {
                 await ctx.interaction.editReply("Direct edit");
@@ -205,7 +188,7 @@ test("ctx.reply() follows up after a direct editReply or reply without replacing
     client.commands.set(
         "ping",
         defineCommand({
-            builder: pingBuilder(),
+            data: pingCommand(),
             run: async ctx => {
                 await ctx.interaction.reply("Direct reply");
                 await ctx.reply("After direct reply");
@@ -291,7 +274,7 @@ test("concurrent ctx.reply() calls serialize into one initial response followed 
     client.commands.set(
         "ping",
         defineCommand({
-            builder: pingBuilder(),
+            data: pingCommand(),
             run: async ctx => {
                 const pending = Promise.all([
                     ctx.reply("First"),
@@ -352,7 +335,7 @@ test("a failed queued ctx.reply() does not block later calls", async t => {
     client.commands.set(
         "ping",
         defineCommand({
-            builder: pingBuilder(),
+            data: pingCommand(),
             defer: true,
             run: async ctx => {
                 const first = ctx
@@ -387,7 +370,7 @@ test("ephemeral visibility conflicts throw only when a reply deferral fixed the 
         client.commands.set(
             "ping",
             defineCommand({
-                builder: pingBuilder(),
+                data: pingCommand(),
                 defer: true,
                 ephemeral: deferredEphemeral,
                 run: async ctx => {
@@ -443,7 +426,7 @@ test("handler ephemeral: false defers publicly and defaults responses to public"
     client.commands.set(
         "ping",
         defineCommand({
-            builder: pingBuilder(),
+            data: pingCommand(),
             defer: true,
             ephemeral: false,
             run: async ctx => {
@@ -481,55 +464,86 @@ test("ctx.reply() detects every layout component type, passes through other flag
 
     const layoutCases: [string, unknown[]][] = [
         [
-            "container builder",
+            "container",
             [
-                new ContainerBuilder().addTextDisplayComponents(
-                    new TextDisplayBuilder().setContent("Inside"),
-                ),
+                {
+                    type: ComponentType.Container,
+                    components: [
+                        { type: ComponentType.TextDisplay, content: "Inside" },
+                    ],
+                },
             ],
         ],
-        ["text display builder", [new TextDisplayBuilder().setContent("Hi")]],
+        ["text display", [{ type: ComponentType.TextDisplay, content: "Hi" }]],
         [
-            "section builder",
+            "section",
             [
-                new SectionBuilder()
-                    .addTextDisplayComponents(
-                        new TextDisplayBuilder().setContent("Hi"),
-                    )
-                    .setThumbnailAccessory(
-                        new ThumbnailBuilder().setURL(
-                            "https://example.com/a.png",
-                        ),
-                    ),
+                {
+                    type: ComponentType.Section,
+                    components: [
+                        { type: ComponentType.TextDisplay, content: "Hi" },
+                    ],
+                    accessory: {
+                        type: ComponentType.Thumbnail,
+                        media: { url: "https://example.com/a.png" },
+                    },
+                },
             ],
         ],
         [
-            "media gallery builder",
+            "media gallery",
             [
-                new MediaGalleryBuilder().addItems(
-                    new MediaGalleryItemBuilder().setURL(
-                        "https://example.com/a.png",
-                    ),
-                ),
+                {
+                    type: ComponentType.MediaGallery,
+                    items: [{ media: { url: "https://example.com/a.png" } }],
+                },
             ],
         ],
-        ["separator builder", [new SeparatorBuilder()]],
-        ["file builder", [new FileBuilder().setURL("attachment://report.txt")]],
+        ["separator", [{ type: ComponentType.Separator }]],
         [
-            "thumbnail builder",
-            [new ThumbnailBuilder().setURL("https://example.com/a.png")],
-        ],
-        [
-            "plain layout data",
-            [{ type: ComponentType.TextDisplay, content: "Raw" }],
-        ],
-        [
-            "mixed action row and layout builder",
+            "file",
             [
-                new ActionRowBuilder().addComponents(
-                    new PrimaryButtonBuilder().setCustomId("ok").setLabel("OK"),
-                ),
-                new TextDisplayBuilder().setContent("Below"),
+                {
+                    type: ComponentType.File,
+                    file: { url: "attachment://report.txt" },
+                },
+            ],
+        ],
+        [
+            "thumbnail",
+            [
+                {
+                    type: ComponentType.Thumbnail,
+                    media: { url: "https://example.com/a.png" },
+                },
+            ],
+        ],
+        [
+            "JSONEncodable layout",
+            [
+                {
+                    toJSON: () => ({
+                        type: ComponentType.TextDisplay,
+                        content: "Encoded",
+                    }),
+                },
+            ],
+        ],
+        [
+            "mixed action row and layout",
+            [
+                {
+                    type: ComponentType.ActionRow,
+                    components: [
+                        {
+                            type: ComponentType.Button,
+                            style: ButtonStyle.Primary,
+                            custom_id: "ok",
+                            label: "OK",
+                        },
+                    ],
+                },
+                { type: ComponentType.TextDisplay, content: "Below" },
             ],
         ],
     ];
@@ -538,7 +552,7 @@ test("ctx.reply() detects every layout component type, passes through other flag
         client.commands.set(
             "ping",
             defineCommand({
-                builder: pingBuilder(),
+                data: pingCommand(),
                 ephemeral: false,
                 run: async ctx => {
                     await ctx.reply({
@@ -567,17 +581,25 @@ test("ctx.reply() detects every layout component type, passes through other flag
     }
 
     // ActionRow-only messages are not layout messages.
-    const actionRow = new ActionRowBuilder().addComponents(
-        new PrimaryButtonBuilder().setCustomId("ok").setLabel("OK"),
-    );
+    const actionRow = {
+        type: ComponentType.ActionRow,
+        components: [
+            {
+                type: ComponentType.Button,
+                style: ButtonStyle.Primary,
+                custom_id: "ok",
+                label: "OK",
+            },
+        ],
+    } as const;
     client.commands.set(
         "ping",
         defineCommand({
-            builder: pingBuilder(),
+            data: pingCommand(),
             run: async ctx => {
                 await ctx.reply({
                     content: "Normal",
-                    embeds: [new EmbedBuilder().setDescription("Embed")],
+                    embeds: [{ description: "Embed" }],
                     components: [actionRow],
                     flags: MessageFlags.SuppressEmbeds,
                 });
@@ -599,7 +621,7 @@ test("ctx.reply() detects every layout component type, passes through other flag
     client.commands.set(
         "ping",
         defineCommand({
-            builder: pingBuilder(),
+            data: pingCommand(),
             run: async ctx => {
                 await ctx.reply({
                     components: [actionRow],
@@ -620,12 +642,15 @@ test("ctx.reply() detects every layout component type, passes through other flag
 
 test("ctx.reply() sets IsComponentsV2 on editReply for deferred layout messages", async t => {
     const { client, dispatcher } = await createTestClient(t);
-    const display = new TextDisplayBuilder().setContent("Deferred layout");
+    const display = {
+        type: ComponentType.TextDisplay,
+        content: "Deferred layout",
+    } as const;
 
     client.commands.set(
         "ping",
         defineCommand({
-            builder: pingBuilder(),
+            data: pingCommand(),
             defer: true,
             run: async ctx => {
                 await ctx.reply({ components: [display] });
@@ -648,7 +673,7 @@ test("ctx.reply() rejects Ephemeral in flags at runtime", async t => {
     client.commands.set(
         "ping",
         defineCommand({
-            builder: pingBuilder(),
+            data: pingCommand(),
             run: async ctx => {
                 await ctx.reply({
                     content: "Nope",
@@ -674,7 +699,7 @@ test("handler-level defer and ephemeral validate on all executable handlers and 
     const { client, dispatcher } = await createTestClient(t);
 
     const userCmd = defineCommand({
-        builder: new UserContextCommandBuilder().setName("Inspect"),
+        data: { type: ApplicationCommandType.User, name: "Inspect" },
         defer: true,
         ephemeral: false,
         run: async ctx => {
@@ -702,7 +727,7 @@ test("handler-level defer and ephemeral validate on all executable handlers and 
     assert.throws(
         () =>
             defineCommand({
-                builder: pingBuilder(),
+                data: pingCommand(),
                 // @ts-expect-error Commands cannot defer with "update".
                 defer: "update",
                 run: () => {},
@@ -712,9 +737,7 @@ test("handler-level defer and ephemeral validate on all executable handlers and 
     assert.throws(
         () =>
             defineSubcommand({
-                builder: new ChatInputCommandSubcommandBuilder()
-                    .setName("sub")
-                    .setDescription("Sub"),
+                data: { name: "sub", description: "Sub" },
                 // @ts-expect-error Subcommands cannot defer with "update".
                 defer: "update",
                 run: () => {},
@@ -744,14 +767,10 @@ test("handler-level defer and ephemeral validate on all executable handlers and 
     );
 
     const parent = defineParentCommand({
-        builder: new ChatInputCommandBuilder()
-            .setName("parent")
-            .setDescription("Parent"),
+        data: { name: "parent", description: "Parent" },
     });
     const group = defineSubcommandGroup({
-        builder: new ChatInputCommandSubcommandGroupBuilder()
-            .setName("group")
-            .setDescription("Group"),
+        data: { name: "group", description: "Group" },
     });
     assert.equal("defer" in parent, false);
     assert.equal("ephemeral" in parent, false);
@@ -773,7 +792,7 @@ test("ctx.reply() works inside guard run() and onFail() and defers only after gu
     client.commands.set(
         "ping",
         defineCommand({
-            builder: pingBuilder(),
+            data: pingCommand(),
             defer: true,
             guards: [guard],
             run: () => assert.fail("Handler must not run"),
@@ -828,9 +847,7 @@ test("errorResponse hook handles unavailable, rejected, and failed invocations w
     client.commands.set(
         "public-guarded",
         defineCommand({
-            builder: new ChatInputCommandBuilder()
-                .setName("public-guarded")
-                .setDescription("Guarded"),
+            data: { name: "public-guarded", description: "Guarded" },
             ephemeral: false,
             guards: [deny],
             run: () => {},
@@ -851,9 +868,7 @@ test("errorResponse hook handles unavailable, rejected, and failed invocations w
     client.commands.set(
         "public-fails",
         defineCommand({
-            builder: new ChatInputCommandBuilder()
-                .setName("public-fails")
-                .setDescription("Fails"),
+            data: { name: "public-fails", description: "Fails" },
             ephemeral: false,
             run: () => {
                 throw boom;
@@ -916,9 +931,10 @@ test("errorResponse hook handles unavailable, rejected, and failed invocations w
     client.commands.set(
         "public-deferred-fail",
         defineCommand({
-            builder: new ChatInputCommandBuilder()
-                .setName("public-deferred-fail")
-                .setDescription("Deferred fail"),
+            data: {
+                name: "public-deferred-fail",
+                description: "Deferred fail",
+            },
             defer: true,
             ephemeral: false,
             run: () => {
@@ -999,7 +1015,7 @@ test("guard onFail wins over errorResponse hook", async t => {
     client.commands.set(
         "ping",
         defineCommand({
-            builder: pingBuilder(),
+            data: pingCommand(),
             guards: [guard],
             run: () => {},
         }),
@@ -1027,7 +1043,7 @@ test("if errorResponse throws, Hyperion logs and sends the built-in response; if
     client.commands.set(
         "ping",
         defineCommand({
-            builder: pingBuilder(),
+            data: pingCommand(),
             run: () => {
                 throw new Error("Handler crashed");
             },

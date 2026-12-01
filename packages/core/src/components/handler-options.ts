@@ -1,22 +1,41 @@
+import {
+    assertPlainDeclaration,
+    normalizeComponentTemplate,
+} from "../util/declaration.ts";
 import type { ParamsDefinition } from "./custom-id-params.ts";
 
 const maxCustomIdLength = 100;
 
-/** A native builder a handler offers its callers as a default control or form. */
-export type Template = {
-    toJSON: (validate?: boolean) => { custom_id?: string; type?: number };
-    setCustomId: (customId: string) => unknown;
-};
+/** A plain discord.js or Discord API data object a handler offers as its template. */
+export type Template = object;
 
-const templateCustomId = (template: Template | undefined) => {
-    const id = template?.toJSON(false).custom_id;
+const readCustomId = (template: Template | undefined) => {
+    if (!template) return undefined;
+
+    const record = template as Record<string, unknown>;
+    const camel = record.customId;
+    const snake = record.custom_id;
+
+    if (camel !== undefined && snake !== undefined) {
+        throw new TypeError(
+            "Templates cannot set both customId and custom_id.",
+        );
+    }
+
+    const id = camel ?? snake;
 
     return id === "" ? undefined : id;
 };
 
+export const hasTemplateCustomId = (template: Template) => {
+    const record = template as Record<string, unknown>;
+
+    return record.customId !== undefined || record.custom_id !== undefined;
+};
+
 /**
  * The exact custom ID, the route for a params handler, or the template's custom
- * ID when the handler gives neither.
+ * ID when the handler gives neither. Params templates must omit their custom ID.
  */
 export const handlerCustomId = (
     kind: string,
@@ -36,19 +55,19 @@ export const handlerCustomId = (
         );
     }
 
-    if (params !== undefined && template !== undefined) {
-        const route = templateCustomId(template);
+    if (template !== undefined) {
+        assertPlainDeclaration(template, `${kind} template`);
+    }
 
-        if (route !== params.id) {
+    if (params !== undefined && template !== undefined) {
+        if (hasTemplateCustomId(template)) {
             throw new TypeError(
-                route === undefined
-                    ? `${kind} templates need the params route "${params.id}" as their custom ID.`
-                    : `${kind} template custom ID "${route}" doesn't match the params route "${params.id}".`,
+                `${kind} params templates must omit customId; the params route supplies it.`,
             );
         }
     }
 
-    const id = params?.id ?? customId ?? templateCustomId(template);
+    const id = params?.id ?? customId ?? readCustomId(template);
 
     if (typeof id !== "string" || id === "") {
         throw new TypeError(
@@ -65,17 +84,12 @@ export const handlerCustomId = (
     return id;
 };
 
-/** A fresh copy of a template with the custom ID set; the template never changes. */
-export const copyTemplate = <Builder extends Template>(
-    template: Builder,
+/** A fresh normalized Discord API copy of a template with its custom ID set. */
+export const copyTemplate = <Result>(
+    template: Template,
     customId: string,
-) => {
-    const TemplateBuilder = template.constructor as new (
-        data: unknown,
-    ) => Builder;
-    const copy = new TemplateBuilder(template.toJSON(false));
-
-    copy.setCustomId(customId);
-
-    return copy;
-};
+): Result =>
+    normalizeComponentTemplate<Result>(
+        template as Record<string, unknown>,
+        customId,
+    );

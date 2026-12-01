@@ -43,28 +43,22 @@ test("development colour command and filesystem menu complete the selection flow
         });
     await dispatcher.dispatch(commandInteraction);
     const payload = reply.mock.calls[0]?.arguments[0] as {
-        components: { toJSON(): unknown }[];
+        components: unknown[];
     };
-    assert.match(
-        JSON.stringify(payload.components[0]?.toJSON()),
-        /colour.choose/,
-    );
+    assert.match(JSON.stringify(payload.components[0]), /colour.choose/);
 
     const fixture = interaction();
     const { update } = fixture;
-    const template = client.selectMenus
-        .get("colour.choose")
-        ?.builder?.toJSON(false);
+    const template = structuredClone(
+        client.selectMenus.get("colour.choose")?.data,
+    );
     await dispatcher.dispatch(fixture.interaction);
 
     assert.deepEqual(update.mock.calls[0]?.arguments[0], {
         content: "You chose blue.",
         allowedMentions: { parse: [] },
     });
-    assert.deepEqual(
-        client.selectMenus.get("colour.choose")?.builder?.toJSON(false),
-        template,
-    );
+    assert.deepEqual(client.selectMenus.get("colour.choose")?.data, template);
     assert.equal(fixture.reply.mock.callCount(), 0);
 });
 
