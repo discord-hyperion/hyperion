@@ -140,6 +140,25 @@ try {
             home,
         );
         tsx(source, runs[item.name][0], home);
+
+        if (item.name === "core") {
+            const output = execFileSync(
+                process.execPath,
+                [
+                    path.join(item.directory, item.manifest.bin.hyperion),
+                    "add",
+                    "command",
+                    "ping",
+                    "--dry-run",
+                    "--force",
+                ],
+                { cwd: home, encoding: "utf8", timeout: 30_000 },
+            );
+
+            assert.match(output, /src\/commands\/ping\.ts/);
+            assert.match(output, /defineCommand/);
+        }
+
         console.log(
             `PASS ${item.manifest.name} source consumption without dist or path aliases`,
         );
@@ -180,6 +199,20 @@ try {
             packedManifest.exports,
             item.manifest.publishConfig.exports,
         );
+
+        if (item.manifest.publishConfig.bin) {
+            assert.deepEqual(
+                packedManifest.bin,
+                item.manifest.publishConfig.bin,
+            );
+
+            for (const target of Object.values(packedManifest.bin)) {
+                assert.ok(
+                    entries.includes(`package/${target.replace(/^\.\//, "")}`),
+                    target,
+                );
+            }
+        }
 
         for (const target of Object.values(packedManifest.exports)) {
             for (const required of [target.types, target.import]) {
@@ -259,6 +292,11 @@ try {
 
         if (item.name === "core") {
             tsx(consumer, "jsx-integration.tsx");
+            run(
+                process.execPath,
+                [path.join(consumer, "cli-smoke.mjs")],
+                consumer,
+            );
         }
 
         if (destination) {

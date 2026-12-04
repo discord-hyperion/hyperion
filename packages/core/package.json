@@ -9,6 +9,9 @@
     "exports": {
         ".": "./src/index.ts"
     },
+    "bin": {
+        "hyperion": "./src/cli/bin.ts"
+    },
     "scripts": {
         "typecheck": "tsc --noEmit",
         "test": "node --import tsx --test tests/*.test.ts",
@@ -35,6 +38,9 @@
     ],
     "publishConfig": {
         "access": "public",
+        "bin": {
+            "hyperion": "./dist/cli/bin.js"
+        },
         "exports": {
             ".": {
                 "types": "./dist/index.d.ts",
