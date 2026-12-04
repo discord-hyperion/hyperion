@@ -64,3 +64,5 @@ implemented item links a guide page.
 - `@hyperion-js/sqlite`: validated table helpers, `sql` queries, transactions,
   key-value namespaces, and migrations over `better-sqlite3`. See
   [SQLite storage](guide/sqlite.md).
+- `hyperion add` CLI handler generator for commands, buttons, select menus,
+  modals, and events. See [CLI generator](guide/cli.md).
