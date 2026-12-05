@@ -11,6 +11,7 @@ Start with [Getting started](getting-started.md), then read the pages for the fe
 - [Getting started](getting-started.md). Create a client and write your first command.
 - [How Hyperion works](how-hyperion-works.md). Understand startup discovery and deployment, the interaction pipeline, responding, and error handling.
 - [Commands](commands.md). Define slash commands, subcommands, and context menus.
+- [CLI generator](cli.md). Scaffold commands, buttons, select menus, modals, and event handlers with `hyperion add`.
 
 ## Interactions
 

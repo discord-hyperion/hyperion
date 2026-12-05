@@ -106,6 +106,7 @@ meta("", {
         "getting-started",
         "how-hyperion-works",
         "commands",
+        "cli",
         "---Interactions---",
         "buttons",
         "select-menus",

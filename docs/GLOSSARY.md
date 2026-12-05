@@ -81,6 +81,12 @@ The relative filesystem path under the commands directory whose `(category)`,
 `[parent]`, and `{group}` folder delimiters classify a command module.
 _Avoid_: Route, command tree
 
+**Invocation name**:
+The full name a user enters to invoke a chat-input command, such as
+`tools runtime version`: the parent command, any subcommand group, and the
+subcommand.
+_Avoid_: Command path, qualified name, full name
+
 **Parent definition**:
 The metadata and shared execution checks associated with a parent command. It
 provides configuration rather than an independently executable action.

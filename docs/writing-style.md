@@ -225,6 +225,7 @@ the guide; it doesn't repeat the guide.
 | ----------------------------------------------------------------- | -------------------------------------------------------- |
 | Startup flow, interaction pipeline, responding, and error replies | [how-hyperion-works.md](guide/how-hyperion-works.md)     |
 | Command folder routing and subcommand guard inheritance           | [commands.md](guide/commands.md)                         |
+| CLI handler generator (`hyperion add`)                            | [cli.md](guide/cli.md)                                   |
 | Shared handler templates vs. `build()` copies                     | [buttons.md](guide/buttons.md)                           |
 | Guards and their state                                            | [guards.md](guide/guards.md)                             |
 | Data in custom IDs and stateless `params` round-trip              | [custom-ids.md](guide/custom-ids.md)                     |

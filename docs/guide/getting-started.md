@@ -98,6 +98,7 @@ Wait for the `Discord client ready` log entry, then run `/ping` in your test ser
 
 ## Next steps
 
+- Scaffold new commands, components, and event handlers from the terminal with the [CLI generator](cli.md).
 - Read [How Hyperion works](how-hyperion-works.md) to see the startup flow, interaction pipeline, and error handling.
 - Add subcommands and context menus in [Commands](commands.md).
 - Handle interactive controls in [Buttons](buttons.md) and [Select menus](select-menus.md).
