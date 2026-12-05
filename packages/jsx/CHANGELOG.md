@@ -1,5 +1,16 @@
 # @hyperion-js/jsx
 
+## 1.0.0-beta.1
+
+### Major Changes
+
+- b22afff: Declare commands and component templates as discord.js data instead of `@discordjs/builders` instances, in a `data` field that replaces `command` and `template`. Hyperion now infers `ctx.options`, autocomplete's `ctx.focused`, string-select `ctx.values`, and modal `ctx.values` from the declaration. Params templates omit their custom ID, and a select-menu handler with a template takes its kind from `data.type`. `client.*.build()` and the JSX renderers return Discord API data.
+- 3504c37: Add `ctx.reply()` on every repliable context, including guards and resolvers. It sends the initial response, fills a pending deferral, or sends a follow-up, detects layout messages automatically, and returns the sent message. Move `defer` and `ephemeral` from input onto executable handlers and remove `input.defer`. Responses are now ephemeral by default; set `ephemeral: false` on a handler or reply to make it public. Add the client `errorResponse` hook for unavailable, guard-rejected, and failed invocations. `renderMessage()` drops its `ephemeral` option and `EphemeralLayoutMessage` type; set visibility on the handler or reply instead.
+
+### Minor Changes
+
+- b22afff: Add premium buttons, and radio groups, checkbox groups, and checkboxes for modals.
+
 ## 1.0.0-beta.0
 
 ### Major Changes
