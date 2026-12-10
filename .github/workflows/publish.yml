@@ -13,6 +13,7 @@ on:
                         "@hyperion-js/core",
                         "@hyperion-js/jsx",
                         "@hyperion-js/sqlite",
+                        "create-hyperion",
                     ]
             version:
                 description: Exact reviewed version of the selected package
@@ -83,9 +84,10 @@ jobs:
                   RELEASE_CHANNEL: ${{ inputs.channel }}
               run: |
                   case "$RELEASE_PACKAGE" in
-                      @hyperion-js/core) PACKAGE_KEY=core ;;
-                      @hyperion-js/jsx) PACKAGE_KEY=jsx ;;
-                      @hyperion-js/sqlite) PACKAGE_KEY=sqlite ;;
+                      @hyperion-js/core) TARBALL_NAME="hyperion-js-core-$EXPECTED_VERSION.tgz" ;;
+                      @hyperion-js/jsx) TARBALL_NAME="hyperion-js-jsx-$EXPECTED_VERSION.tgz" ;;
+                      @hyperion-js/sqlite) TARBALL_NAME="hyperion-js-sqlite-$EXPECTED_VERSION.tgz" ;;
+                      create-hyperion) TARBALL_NAME="create-hyperion-$EXPECTED_VERSION.tgz" ;;
                       *) exit 1 ;;
                   esac
-                  pnpm --package=npm@11.21.0 dlx npm publish "$RUNNER_TEMP/hyperion-release/hyperion-js-$PACKAGE_KEY-$EXPECTED_VERSION.tgz" --access public --tag "$RELEASE_CHANNEL" --provenance --ignore-scripts
+                  pnpm --package=npm@11.21.0 dlx npm publish "$RUNNER_TEMP/hyperion-release/$TARBALL_NAME" --access public --tag "$RELEASE_CHANNEL" --provenance --ignore-scripts

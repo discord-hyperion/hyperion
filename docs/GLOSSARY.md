@@ -1,9 +1,9 @@
 # Hyperion
 
 Canonical domain terminology across Hyperion's packages (`@hyperion-js/core`,
-`@hyperion-js/jsx`, and `@hyperion-js/sqlite`). Behavior and contracts live in
-the implementation; this glossary defines what each term means and which
-synonyms to avoid.
+`@hyperion-js/jsx`, `@hyperion-js/sqlite`, and `create-hyperion`). Behavior and
+contracts live in the implementation; this glossary defines what each term means
+and which synonyms to avoid.
 
 ## Language
 
@@ -348,3 +348,15 @@ _Avoid_: Table helper, cache
 A versioned, ordered schema change applied once to a SQLite database via
 SQLite's `user_version`.
 _Avoid_: Seed, sync
+
+### Tooling
+
+**Project scaffolder**:
+The standalone CLI (`create-hyperion`) that creates a new Hyperion bot project
+with starter files, dependencies, and configuration.
+_Avoid_: CLI generator, template
+
+**Handler generator**:
+The CLI (`hyperion add`) shipped in `@hyperion-js/core` that creates individual
+command, component, and event handler files inside an existing Hyperion project.
+_Avoid_: Project scaffolder, template

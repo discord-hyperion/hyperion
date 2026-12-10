@@ -31,6 +31,8 @@ const beta = {
 };
 assert.equal(releasePackage("@hyperion-js/core"), "core");
 assert.equal(releasePackage("@hyperion-js/jsx"), "jsx");
+assert.equal(releasePackage("@hyperion-js/sqlite"), "sqlite");
+assert.equal(releasePackage("create-hyperion"), "create-hyperion");
 assert.throws(() => releasePackage("@hyperion-js/dev-bot"));
 assert.throws(() => releasePackage("../../private"));
 assert.throws(() => releasePackage("toString"));

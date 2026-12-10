@@ -2,6 +2,32 @@
 
 Create a Hyperion bot that responds to `/ping`. You need Node.js 24.17 or newer, a Discord application with a bot token, and a test server.
 
+## Quick start
+
+Scaffold a new bot project with `create-hyperion`. The generator pins the matching discord.js v15 prerelease, writes the starter entrypoint and `/ping` command, and installs dependencies:
+
+```sh
+npm create hyperion@beta my-bot
+```
+
+Pass flags to configure the project without prompts:
+
+```sh
+pnpm create hyperion@beta my-bot --js --jsx --sqlite --yes
+```
+
+| Flag                        | Default       | Effect                                             |
+| --------------------------- | ------------- | -------------------------------------------------- |
+| `--ts`, `--js`              | `--ts`        | Choose TypeScript or JavaScript                    |
+| `--jsx`, `--no-jsx`         | `--no-jsx`    | Include `@hyperion-js/jsx`                         |
+| `--sqlite`, `--no-sqlite`   | `--no-sqlite` | Include `@hyperion-js/sqlite` and `better-sqlite3` |
+| `--pm <manager>`            | Detected      | Use `npm`, `pnpm`, `yarn`, or `bun`                |
+| `--install`, `--no-install` | `--install`   | Install dependencies after scaffolding             |
+| `--git`, `--no-git`         | `--git`       | Initialize a git repository                        |
+| `-y`, `--yes`               | Off           | Skip prompts and accept defaults                   |
+
+Copy `.env.example` to `.env`, then fill in your Discord bot token, application ID, and development server ID. Start the bot with your package manager's `start` or `dev` script.
+
 ## Installing
 
 Hyperion targets a prerelease build of `discord.js` v15 (see the [FAQ](faq.md) for why the prerelease version is pinned). Install the exact version it was built against, along with `tsx` to run TypeScript directly:

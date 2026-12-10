@@ -32,7 +32,7 @@ const files = [
     ...markdown("docs").filter(
         file => !/[/\\]docs[/\\](adr|research)[/\\]/.test(file),
     ),
-    ...["core", "jsx", "sqlite"].map(name =>
+    ...["core", "jsx", "sqlite", "create-hyperion"].map(name =>
         path.join(root, "packages", name, "README.md"),
     ),
 ].filter(file => existsSync(file));

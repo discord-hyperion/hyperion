@@ -66,3 +66,6 @@ implemented item links a guide page.
   [SQLite storage](guide/sqlite.md).
 - `hyperion add` CLI handler generator for commands, buttons, select menus,
   modals, and events. See [CLI generator](guide/cli.md).
+- `create-hyperion` project scaffolder for TypeScript, JavaScript, JSX, and
+  SQLite bots with pinned `discord.js` versions. See
+  [getting started](guide/getting-started.md).
