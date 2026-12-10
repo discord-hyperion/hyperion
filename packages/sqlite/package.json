@@ -1,6 +1,16 @@
 {
     "name": "@hyperion-js/sqlite",
     "version": "1.0.0-beta.0",
+    "description": "Schema-validated SQLite storage over better-sqlite3 for Discord bots.",
+    "homepage": "https://hyperion.favteo.com/sqlite/",
+    "keywords": [
+        "discord",
+        "sqlite",
+        "better-sqlite3",
+        "standard-schema",
+        "typescript",
+        "hyperion"
+    ],
     "type": "module",
     "license": "ISC",
     "engines": {

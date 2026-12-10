@@ -1,6 +1,16 @@
 {
     "name": "@hyperion-js/core",
     "version": "1.0.0-beta.1",
+    "description": "TypeScript framework for Discord bots built on discord.js v15.",
+    "homepage": "https://hyperion.favteo.com/",
+    "keywords": [
+        "discord",
+        "discord.js",
+        "bot",
+        "framework",
+        "typescript",
+        "hyperion"
+    ],
     "type": "module",
     "license": "ISC",
     "engines": {

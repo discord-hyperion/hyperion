@@ -1,6 +1,17 @@
 {
     "name": "@hyperion-js/jsx",
     "version": "1.0.0-beta.1",
+    "description": "Write Discord embeds, components, layout messages, and modals with JSX.",
+    "homepage": "https://hyperion.favteo.com/jsx/",
+    "keywords": [
+        "discord",
+        "discord.js",
+        "jsx",
+        "tsx",
+        "embeds",
+        "components",
+        "hyperion"
+    ],
     "type": "module",
     "license": "ISC",
     "engines": {
