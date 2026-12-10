@@ -2,6 +2,16 @@
     "name": "create-hyperion",
     "version": "1.0.0-beta.0",
     "description": "Scaffold a new Hyperion Discord bot project.",
+    "homepage": "https://hyperion.favteo.com/getting-started/",
+    "keywords": [
+        "discord",
+        "discord.js",
+        "bot",
+        "scaffold",
+        "cli",
+        "create",
+        "hyperion"
+    ],
     "type": "module",
     "license": "ISC",
     "engines": {
