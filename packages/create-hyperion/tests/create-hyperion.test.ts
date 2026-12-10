@@ -304,7 +304,9 @@ describe("create-hyperion TTY and non-TTY modes", () => {
 
                 if (!sent && out.includes("Project directory (my-bot): ")) {
                     sent = true;
-                    stdin.write("my-bo\x7ft\r");
+                    queueMicrotask(() => {
+                        stdin.write("my-bo\x7ft\r");
+                    });
                 }
             });
             stderr.on("data", chunk => {
@@ -346,7 +348,9 @@ describe("create-hyperion TTY and non-TTY modes", () => {
 
                 if (!sent && out.includes("Project directory (my-bot): ")) {
                     sent = true;
-                    stdin.write("\x03");
+                    queueMicrotask(() => {
+                        stdin.write("\x03");
+                    });
                 }
             });
             stderr.on("data", chunk => {
