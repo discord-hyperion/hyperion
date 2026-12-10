@@ -1,7 +1,10 @@
 # Release operations
 
-Public packages use independent Changesets versions and publish under the
-`@hyperion-js` npm scope. The workspace root is private. Until discord.js v15 is
+Public packages use independent Changesets versions: the library packages
+publish under the `@hyperion-js` npm scope, and the project scaffolder publishes
+unscoped as `create-hyperion`
+([ADR 0011](adr/0011-unscoped-create-hyperion-package.md)). The workspace root
+is private. Until discord.js v15 is
 stable, `main` stays in [beta prerelease mode](#beta-prerelease), and every
 release is a `1.0.0-beta.N` version on the `beta` channel. Breaking changes
 between betas are expected; bump types are review decisions.
@@ -77,8 +80,9 @@ remains the workspace package manager.
 ## Manual publication
 
 After a reviewed version PR is merged, dispatch **Publish package** on main with
-the selected package (`@hyperion-js/core`, `@hyperion-js/jsx`, or
-`@hyperion-js/sqlite`), its exact reviewed version, and the channel: `beta` while
+the selected package (`@hyperion-js/core`, `@hyperion-js/jsx`,
+`@hyperion-js/sqlite`, or `create-hyperion`), its exact reviewed version, and the
+channel: `beta` while
 prerelease mode is active, `latest` after it exits. The release guard requires
 main, a version matching the manifest and the channel, and no pending unversioned
 notes. The job also requires the enable variable and `npm` environment approval.
