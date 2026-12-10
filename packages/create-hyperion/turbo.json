@@ -1,0 +1,51 @@
+{
+    "$schema": "https://turbo.build/schema.json",
+    "extends": ["//"],
+    "tasks": {
+        "build": {
+            "inputs": [
+                "$TURBO_DEFAULT$",
+                "!.env",
+                "!.env.*",
+                "!**/.env",
+                "!**/.env.*",
+                "!dist/**",
+                "!.turbo/**",
+                "!.consumer-*/**",
+                "$TURBO_ROOT$/package.json",
+                "$TURBO_ROOT$/packages/core/package.json",
+                "$TURBO_ROOT$/packages/jsx/package.json",
+                "$TURBO_ROOT$/packages/sqlite/package.json"
+            ]
+        },
+        "test": {
+            "inputs": [
+                "$TURBO_DEFAULT$",
+                "!.env",
+                "!.env.*",
+                "!**/.env",
+                "!**/.env.*",
+                "!dist/**",
+                "!.turbo/**",
+                "!.consumer-*/**",
+                "$TURBO_ROOT$/tests/fixtures/**/*.ts",
+                "!$TURBO_ROOT$/tests/fixtures/**/.env",
+                "!$TURBO_ROOT$/tests/fixtures/**/.env.*",
+                "$TURBO_ROOT$/package.json",
+                "$TURBO_ROOT$/packages/core/package.json",
+                "$TURBO_ROOT$/packages/core/src/**",
+                "!$TURBO_ROOT$/packages/core/src/**/.env",
+                "!$TURBO_ROOT$/packages/core/src/**/.env.*",
+                "!$TURBO_ROOT$/packages/core/dist/**",
+                "!$TURBO_ROOT$/packages/core/.turbo/**",
+                "$TURBO_ROOT$/packages/jsx/package.json",
+                "$TURBO_ROOT$/packages/jsx/lib/**",
+                "!$TURBO_ROOT$/packages/jsx/lib/**/.env",
+                "!$TURBO_ROOT$/packages/jsx/lib/**/.env.*",
+                "!$TURBO_ROOT$/packages/jsx/dist/**",
+                "!$TURBO_ROOT$/packages/jsx/.turbo/**",
+                "$TURBO_ROOT$/packages/sqlite/package.json"
+            ]
+        }
+    }
+}

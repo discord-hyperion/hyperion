@@ -25,7 +25,7 @@ const markdown = (directory, recursive = true) =>
 const files = [
     ...markdown("docs"),
     ...["AGENTS.md", "CODING_STANDARDS.md"].map(file => path.join(root, file)),
-    ...["core", "jsx", "sqlite"].map(name =>
+    ...["core", "jsx", "sqlite", "create-hyperion"].map(name =>
         path.join(root, "packages", name, "README.md"),
     ),
 ].filter(file => existsSync(file));

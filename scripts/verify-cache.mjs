@@ -17,11 +17,15 @@ const checks = [
     "@hyperion-js/jsx#test",
     "@hyperion-js/sqlite#typecheck",
     "@hyperion-js/sqlite#test",
+    "create-hyperion#typecheck",
+    "create-hyperion#test",
 ];
 const coreChecks = checks.slice(0, 2);
 const botChecks = checks.slice(2, 4);
 const jsxChecks = checks.slice(4, 6);
-const sqliteChecks = checks.slice(6);
+const sqliteChecks = checks.slice(6, 8);
+const createChecks = checks.slice(8, 10);
+const createTestOnly = [checks[9]];
 const coreAndBotChecks = [...coreChecks, ...botChecks];
 const jsxAndBotChecks = [...jsxChecks, ...botChecks];
 const sqliteAndBotChecks = [...sqliteChecks, ...botChecks];
@@ -106,6 +110,13 @@ try {
         "packages/sqlite/tsconfig.build.json",
         "packages/sqlite/lib",
         "packages/sqlite/tests",
+        "packages/create-hyperion/package.json",
+        "packages/create-hyperion/tsconfig.json",
+        "packages/create-hyperion/tsconfig.build.json",
+        "packages/create-hyperion/turbo.json",
+        "packages/create-hyperion/scripts",
+        "packages/create-hyperion/src",
+        "packages/create-hyperion/tests",
         "apps/dev-bot/package.json",
         "apps/dev-bot/tsconfig.json",
         "apps/dev-bot/index.ts",
@@ -149,7 +160,7 @@ try {
     });
     cached(dry(), checks, "HIT");
     const replay = execute(sourceTasks);
-    assert.match(replay, /8 cached, 8 total/);
+    assert.match(replay, /10 cached, 10 total/);
     console.log(
         "PASS cold source checks without dist, parallel graph, unchanged-run cache replay",
     );
@@ -158,7 +169,7 @@ try {
         "framework edit",
         "packages/core/src/index.ts",
         text => `${text}\n// Cache verification.\n`,
-        coreAndBotChecks,
+        [...coreAndBotChecks, ...createTestOnly],
         baseline,
     );
 
@@ -195,7 +206,7 @@ try {
 
             return JSON.stringify(manifest);
         },
-        coreAndBotChecks,
+        [...coreAndBotChecks, ...createTestOnly],
         baseline,
     );
 
@@ -216,7 +227,7 @@ try {
         "JSX edit",
         "packages/jsx/lib/index.ts",
         text => `${text}\n// Cache verification.\n`,
-        jsxAndBotChecks,
+        [...jsxAndBotChecks, ...createTestOnly],
         baseline,
     );
 
@@ -229,7 +240,7 @@ try {
 
             return JSON.stringify(manifest);
         },
-        jsxAndBotChecks,
+        [...jsxAndBotChecks, ...createTestOnly],
         baseline,
     );
 
@@ -241,12 +252,20 @@ try {
         baseline,
     );
 
+    await mutate(
+        "create-hyperion edit",
+        "packages/create-hyperion/src/index.ts",
+        text => `${text}\n// Cache verification.\n`,
+        createChecks,
+        baseline,
+    );
+
     cached(dry(), coreChecks, "HIT");
 
     execute(["build"]);
     const emitted = [];
 
-    for (const name of ["core", "jsx", "sqlite"]) {
+    for (const name of ["core", "jsx", "sqlite", "create-hyperion"]) {
         const directoryName = path.join(directory, "packages", name, "dist");
         emitted.push(
             await readFile(path.join(directoryName, "index.js"), "utf8"),
@@ -255,16 +274,29 @@ try {
     }
 
     const restored = execute(["build"]);
-    assert.match(restored, /3 cached, 3 total/);
+    assert.match(restored, /4 cached, 4 total/);
 
-    for (const [index, name] of ["core", "jsx", "sqlite"].entries()) {
+    for (const [index, name] of [
+        "core",
+        "jsx",
+        "sqlite",
+        "create-hyperion",
+    ].entries()) {
         const directoryName = path.join(directory, "packages", name, "dist");
         assert.equal(
             await readFile(path.join(directoryName, "index.js"), "utf8"),
             emitted[index],
         );
-        await access(path.join(directoryName, "index.d.ts"));
+
+        if (name !== "create-hyperion") {
+            await access(path.join(directoryName, "index.d.ts"));
+        }
     }
+
+    await access(
+        path.join(directory, "packages/create-hyperion/dist/versions.json"),
+    );
+    await access(path.join(directory, "packages/create-hyperion/dist/bin.js"));
 
     await access(path.join(directory, "packages/jsx/dist/jsx-runtime.d.ts"));
     await access(path.join(directory, "packages/jsx/dist/jsx-dev-runtime.js"));

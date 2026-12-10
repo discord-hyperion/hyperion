@@ -9,6 +9,7 @@ export const releasePackage = name => {
         "@hyperion-js/core": "core",
         "@hyperion-js/jsx": "jsx",
         "@hyperion-js/sqlite": "sqlite",
+        "create-hyperion": "create-hyperion",
     };
     assert.ok(
         Object.hasOwn(packages, name),

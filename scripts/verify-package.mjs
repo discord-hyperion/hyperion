@@ -31,7 +31,7 @@ const temporary = await realpath(
 );
 
 const packages = await Promise.all(
-    ["jsx", "core", "sqlite"].map(async name => ({
+    ["jsx", "core", "sqlite", "create-hyperion"].map(async name => ({
         name,
         directory: path.join(root, "packages", name),
         manifest: JSON.parse(
@@ -42,6 +42,77 @@ const packages = await Promise.all(
         ),
     })),
 );
+
+const assertScaffoldedProject = async (botDir, expectedPackages) => {
+    const coreManifest = expectedPackages.find(
+        pkg => pkg.name === "core",
+    ).manifest;
+    const jsxManifest = expectedPackages.find(
+        pkg => pkg.name === "jsx",
+    ).manifest;
+    const sqliteManifest = expectedPackages.find(
+        pkg => pkg.name === "sqlite",
+    ).manifest;
+    const generated = JSON.parse(
+        await readFile(path.join(botDir, "package.json"), "utf8"),
+    );
+
+    assert.equal(generated.name, "my-bot");
+    assert.equal(generated.private, true);
+    assert.equal(generated.type, "module");
+    assert.equal(generated.engines.node, coreManifest.engines.node);
+    assert.deepEqual(generated.dependencies, {
+        "@hyperion-js/core": coreManifest.version,
+        "@hyperion-js/jsx": jsxManifest.version,
+        "@hyperion-js/sqlite": sqliteManifest.version,
+        "better-sqlite3": sqliteManifest.peerDependencies["better-sqlite3"],
+        "discord.js": coreManifest.peerDependencies["discord.js"],
+        tsx: workspace.devDependencies.tsx,
+    });
+    assert.deepEqual(generated.devDependencies, {
+        "@types/node": workspace.devDependencies["@types/node"],
+        typescript: workspace.devDependencies.typescript,
+    });
+
+    for (const file of [
+        "pnpm-workspace.yaml",
+        "tsconfig.json",
+        "index.ts",
+        "src/commands/ping.tsx",
+        ".env.example",
+        ".gitignore",
+        "README.md",
+    ]) {
+        await readFile(path.join(botDir, file), "utf8");
+    }
+
+    assert.equal(
+        await readFile(path.join(botDir, "pnpm-workspace.yaml"), "utf8"),
+        "allowBuilds:\n  esbuild: true\n",
+    );
+};
+
+const scaffoldArgs = [
+    "my-bot",
+    "--yes",
+    "--jsx",
+    "--sqlite",
+    "--pm",
+    "pnpm",
+    "--no-install",
+    "--no-git",
+];
+
+const verifyCreateHyperion = async (label, command, baseArgs = []) => {
+    const scaffoldRoot = path.join(temporary, label);
+    await mkdir(scaffoldRoot);
+    run(command, [...baseArgs, ...scaffoldArgs], scaffoldRoot);
+
+    const botDir = path.join(scaffoldRoot, "my-bot");
+    await assertScaffoldedProject(botDir, packages);
+
+    return botDir;
+};
 
 const fixtures = {
     jsx: "jsx-consumer",
@@ -125,6 +196,24 @@ try {
     }
 
     for (const item of packages) {
+        if (item.name === "create-hyperion") {
+            await verifyCreateHyperion(
+                "create-hyperion-source",
+                process.execPath,
+                [
+                    path.join(
+                        item.directory,
+                        item.manifest.bin["create-hyperion"],
+                    ),
+                ],
+            );
+
+            console.log(
+                `PASS ${item.manifest.name} source consumption without dist or path aliases`,
+            );
+            continue;
+        }
+
         // Core's integration consumer uses the bot's explicit dependencies; JSX and SQLite use only themselves.
         const home =
             item.name === "core"
@@ -179,13 +268,14 @@ try {
             .trim()
             .split("\n");
 
+        const allowedEntry =
+            item.name === "create-hyperion"
+                ? /^package\/(?:package\.json|README\.md|LICENSE|dist\/(?:.*\.js|versions\.json)?)$/
+                : /^package\/(?:package\.json|README\.md|LICENSE|dist\/(?:.*\.(?:js|d\.ts))?)$/;
+
         for (const entry of entries) {
             assert.ok(!entry.split("/").includes(".."), entry);
-            assert.match(
-                entry,
-                /^package\/(?:package\.json|README\.md|LICENSE|dist\/(?:.*\.(?:js|d\.ts))?)$/,
-                entry,
-            );
+            assert.match(entry, allowedEntry, entry);
         }
 
         const packedManifest = JSON.parse(
@@ -214,15 +304,21 @@ try {
             }
         }
 
-        for (const target of Object.values(packedManifest.exports)) {
-            for (const required of [target.types, target.import]) {
-                assert.ok(
-                    entries.includes(
-                        `package/${required.replace(/^\.\//, "")}`,
-                    ),
-                    required,
-                );
+        if (packedManifest.exports) {
+            for (const target of Object.values(packedManifest.exports)) {
+                for (const required of [target.types, target.import]) {
+                    assert.ok(
+                        entries.includes(
+                            `package/${required.replace(/^\.\//, "")}`,
+                        ),
+                        required,
+                    );
+                }
             }
+        }
+
+        if (item.name === "create-hyperion") {
+            assert.ok(entries.includes("package/dist/versions.json"));
         }
 
         assert.ok(entries.includes("package/README.md"));
@@ -230,12 +326,110 @@ try {
     }
 
     for (const item of packages) {
+        if (item.name === "create-hyperion") {
+            const consumer = path.join(temporary, "create-hyperion-consumer");
+            await mkdir(consumer);
+
+            await writeFile(
+                path.join(consumer, "package.json"),
+                JSON.stringify({
+                    name: "hyperion-create-consumer",
+                    private: true,
+                    type: "module",
+                    packageManager: workspace.packageManager,
+                    dependencies: {
+                        "create-hyperion": `file:${item.archive}`,
+                    },
+                }),
+            );
+
+            const pnpm = args =>
+                execFileSync("pnpm", args, {
+                    cwd: consumer,
+                    stdio: "inherit",
+                    timeout: 120_000,
+                    env: {
+                        ...process.env,
+                        XDG_CACHE_HOME: path.join(temporary, "cache"),
+                    },
+                });
+            pnpm(["install", "--ignore-scripts"]);
+
+            await rm(path.join(consumer, "node_modules"), {
+                recursive: true,
+                force: true,
+            });
+
+            pnpm([
+                "install",
+                "--offline",
+                "--frozen-lockfile",
+                "--ignore-scripts",
+            ]);
+
+            const binName =
+                process.platform === "win32"
+                    ? "create-hyperion.cmd"
+                    : "create-hyperion";
+
+            const botDir = await verifyCreateHyperion(
+                "create-hyperion-packed",
+                path.join(consumer, "node_modules/.bin", binName),
+            );
+
+            // Prove pnpm install succeeds on pnpm v12 with build scripts enabled (esbuild)
+            // using the freshly packed workspace tarballs in place of unpublished registry versions.
+            const botManifestPath = path.join(botDir, "package.json");
+            const botManifest = JSON.parse(
+                await readFile(botManifestPath, "utf8"),
+            );
+
+            for (const pkg of packages) {
+                if (pkg.name === "create-hyperion") continue;
+
+                botManifest.dependencies[pkg.manifest.name] =
+                    `file:${pkg.archive}`;
+            }
+
+            await writeFile(
+                botManifestPath,
+                `${JSON.stringify(botManifest, null, 4)}\n`,
+            );
+
+            execFileSync("pnpm", ["install", "--prefer-offline"], {
+                cwd: botDir,
+                stdio: "inherit",
+                timeout: 120_000,
+                env: {
+                    ...process.env,
+                    XDG_CACHE_HOME: path.join(temporary, "cache"),
+                },
+            });
+            run("pnpm", ["typecheck"], botDir);
+
+            if (destination) {
+                await mkdir(destination, { recursive: true });
+
+                await cp(
+                    item.archive,
+                    path.join(destination, path.basename(item.archive)),
+                );
+            }
+
+            console.log(
+                `PASS ${item.manifest.name} artifacts, packed bin, and pinned versions`,
+            );
+            continue;
+        }
+
         const consumer = path.join(temporary, `${item.name}-consumer`);
         await configure(consumer, item.name);
         // Core's consumer also integrates JSX; the others stand alone.
         const selected =
             item.name === "core"
-                ? packages.filter(pkg => pkg.name !== "sqlite")
+                ? packages.filter(
+                      pkg => pkg.name === "core" || pkg.name === "jsx",
+                  )
                 : [item];
         const dependencies = Object.assign(
             {},
