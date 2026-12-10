@@ -14,6 +14,7 @@ import { fileURLToPath } from "node:url";
 // Everything else, including changesets and workflow files, runs the code checks.
 const docsPaths = [
     /^docs\//,
+    /^README\.md$/,
     /^AGENTS\.md$/,
     /^CODING_STANDARDS\.md$/,
     /^packages\/[^/]+\/README\.md$/,

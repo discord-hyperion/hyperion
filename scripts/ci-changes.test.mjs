@@ -26,6 +26,7 @@ describe("path classification", () => {
             "docs/guide/buttons.md",
             "docs/research/documentation-site-generators.md",
             "docs/adr/0003-guards-are-definitions-not-classes.md",
+            "README.md",
             "AGENTS.md",
             "CODING_STANDARDS.md",
             "packages/jsx/README.md",
@@ -47,7 +48,6 @@ describe("path classification", () => {
             ".changeset/define-guard.md",
             "pnpm-lock.yaml",
             "package.json",
-            "README.md",
             "docsy/notes.md",
             "docs.md",
         ]) {
@@ -118,6 +118,7 @@ describe("site classification", () => {
         for (const file of [
             "docs/buttons.md",
             "docs/research/documentation-site-generators.md",
+            "README.md",
             "AGENTS.md",
             "packages/core/src/index.ts",
             "apps/dev-bot/src/commands/ping.ts",

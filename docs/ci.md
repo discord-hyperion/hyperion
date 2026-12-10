@@ -24,8 +24,8 @@ pnpm check
 ## Documentation-only changes
 
 `scripts/ci-changes.mjs` skips `Code` only when every changed file is under
-`docs/`, is `AGENTS.md` or `CODING_STANDARDS.md`, or is a package `README.md`
-(`packages/*/README.md`). Anything else runs the full checks, including changesets,
+`docs/`, is `README.md`, `AGENTS.md`, or `CODING_STANDARDS.md`, or is a package
+`README.md` (`packages/*/README.md`). Anything else runs the full checks, including changesets,
 workflow files, scripts, lockfile, and anything under `apps/`. An unknown
 comparison (a manual run, a first push, an unreachable base commit, or no changed
 files) also runs everything, so a mistake can only run too much, never too little.

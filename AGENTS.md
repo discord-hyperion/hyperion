@@ -23,7 +23,10 @@ Infer subsystem behavior directly from the code rather than from prose docs.
 When you state how the code behaves today, in a design discussion or anywhere
 else, cite the `file:line` that shows it.
 
-Supporting docs that remain in `docs/`:
+Supporting docs and workspace layout:
+- Repository overview and package map: [README.md](README.md) (`packages/core`,
+  `packages/jsx`, `packages/sqlite`, `packages/create-hyperion`, `apps/dev-bot`,
+  `apps/docs-site-fumadocs`).
 - Canonical domain terminology: [Glossary](docs/GLOSSARY.md).
 - Open backlog: [Feature list](docs/features.md).
 - Historical design decisions: `docs/adr/`.

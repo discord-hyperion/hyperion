@@ -29,6 +29,7 @@ const markdown = directory =>
 
 // ADRs and research notes record history, not runnable examples.
 const files = [
+    path.join(root, "README.md"),
     ...markdown("docs").filter(
         file => !/[/\\]docs[/\\](adr|research)[/\\]/.test(file),
     ),
