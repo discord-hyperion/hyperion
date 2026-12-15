@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+    - name: Ask a question
+      url: https://github.com/discord-hyperion/hyperion/discussions/categories/q-a
+      about: Usage questions and help with your bot go to Discussions.
+    - name: Read the guide
+      url: https://hyperion.favteo.com/
+      about: Guides for commands, components, guards, JSX, and more.

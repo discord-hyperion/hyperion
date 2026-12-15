@@ -1,0 +1,17 @@
+name: Documentation
+description: A guide page is wrong, unclear, or missing.
+labels: ["documentation", "triage"]
+body:
+    - type: input
+      id: page
+      attributes:
+          label: Page
+          description: URL or file path of the guide page.
+          placeholder: https://hyperion.favteo.com/commands/
+    - type: textarea
+      id: problem
+      attributes:
+          label: What's wrong or missing
+          description: Quote the text if it contradicts how Hyperion behaves.
+      validations:
+          required: true

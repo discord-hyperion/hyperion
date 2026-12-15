@@ -30,8 +30,9 @@ Supporting docs and workspace layout:
 - Canonical domain terminology: [Glossary](docs/GLOSSARY.md).
 - Open backlog: [Feature list](docs/features.md).
 - Historical design decisions: `docs/adr/`.
-- Operational contracts: [CI](docs/ci.md), [Releases](docs/releases.md), and
-  [Package development](docs/package-development.md).
+- Operational contracts: [CI](docs/ci.md), [Releases](docs/releases.md),
+  [Package development](docs/package-development.md), and
+  [Issue tracking](docs/issues.md).
 
 ## Documentation
 
