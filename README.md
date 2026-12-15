@@ -48,7 +48,7 @@ Read the full guide at [hyperion.favteo.com](https://hyperion.favteo.com) or bro
 
 - **User guide:** [Guide index](docs/guide/README.md) and [Getting started](docs/guide/getting-started.md)
 - **Domain and roadmap:** [Glossary](docs/GLOSSARY.md), [Feature list](docs/features.md), and architecture decision records in [docs/adr/](docs/adr/)
-- **Contributing and operations:** [Contributor guidance](AGENTS.md), [Coding standards](CODING_STANDARDS.md), [Package development](docs/package-development.md), [CI](docs/ci.md), and [Release operations](docs/releases.md)
+- **Contributing and operations:** [Contributor guidance](AGENTS.md), [Coding standards](CODING_STANDARDS.md), [Package development](docs/package-development.md), [CI](docs/ci.md), [Release operations](docs/releases.md), and [Issue tracking](docs/issues.md)
 
 ## Development
 

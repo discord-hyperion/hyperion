@@ -1,0 +1,40 @@
+name: Feature request
+description: Propose new Hyperion behavior or API.
+labels: ["enhancement", "triage"]
+body:
+    - type: markdown
+      attributes:
+          value: |
+              Check the [feature list](https://github.com/discord-hyperion/hyperion/blob/main/docs/features.md) first; planned work is tracked there.
+              Accepted requests move to that list and the issue is closed with a link to the change.
+    - type: dropdown
+      id: package
+      attributes:
+          label: Package
+          options:
+              - "@hyperion-js/core"
+              - "@hyperion-js/jsx"
+              - "@hyperion-js/sqlite"
+              - create-hyperion
+              - New package
+              - Not sure
+      validations:
+          required: true
+    - type: textarea
+      id: problem
+      attributes:
+          label: Problem
+          description: What you're trying to build and what makes it hard with Hyperion today.
+      validations:
+          required: true
+    - type: textarea
+      id: proposal
+      attributes:
+          label: Proposed API
+          description: How you'd like to write it. A handler sketch helps most.
+          render: tsx
+    - type: textarea
+      id: alternatives
+      attributes:
+          label: Workarounds and alternatives
+          description: What you do today, and other designs you considered.

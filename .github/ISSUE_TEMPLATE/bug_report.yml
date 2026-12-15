@@ -1,0 +1,54 @@
+name: Bug report
+description: Hyperion behaves differently from its guide or crashes.
+labels: ["bug", "triage"]
+body:
+    - type: markdown
+      attributes:
+          value: |
+              Never paste a bot token, `.env` contents, or other secrets. Redact them from logs.
+              For usage questions, use [Discussions](https://github.com/discord-hyperion/hyperion/discussions/categories/q-a).
+    - type: dropdown
+      id: package
+      attributes:
+          label: Package
+          options:
+              - "@hyperion-js/core"
+              - "@hyperion-js/jsx"
+              - "@hyperion-js/sqlite"
+              - create-hyperion
+              - Not sure
+      validations:
+          required: true
+    - type: textarea
+      id: what-happened
+      attributes:
+          label: What happened
+          description: What you did, what you expected, and what happened instead.
+      validations:
+          required: true
+    - type: textarea
+      id: reproduction
+      attributes:
+          label: Reproduction
+          description: The smallest handler or setup that shows the bug, or a link to a repository.
+          render: tsx
+      validations:
+          required: true
+    - type: textarea
+      id: logs
+      attributes:
+          label: Error output
+          description: Stack trace or log lines, with secrets removed.
+          render: text
+    - type: textarea
+      id: versions
+      attributes:
+          label: Versions
+          description: Run `pnpm why @hyperion-js/core discord.js` (or your package manager's equivalent) and `node --version`.
+          placeholder: |
+              @hyperion-js/core: 1.0.0-beta.3
+              discord.js: 15.x
+              Node.js: 24.x
+              OS: macOS, Linux, or Windows
+      validations:
+          required: true
