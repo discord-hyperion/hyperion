@@ -12,21 +12,78 @@ Scaffold a new project with `create-hyperion`. It pins the matching discord.js v
 npm create hyperion@beta my-bot
 ```
 
-Define handlers by default-exporting a `define*()` call from `src/`:
+Define handlers by default-exporting a `define*()` call from `src/`. Hyperion infers `ctx.options` directly from `data`, so required options are non-optional, choices narrow to literal types, and entity options resolve to discord.js objects. `ctx.reply()` defaults to ephemeral and handles initial replies, deferred edits, and follow-ups:
 
 ```ts
-// src/commands/ping.ts
+// src/commands/ticket.ts
 import { defineCommand } from "@hyperion-js/core";
+import { ApplicationCommandOptionType } from "discord.js";
 
 export default defineCommand({
     data: {
-        name: "ping",
-        description: "Check whether the bot is responding.",
+        name: "ticket",
+        description: "Open a support ticket.",
+        options: [
+            {
+                type: ApplicationCommandOptionType.String,
+                name: "subject",
+                description: "What you need help with",
+                required: true,
+            },
+            {
+                type: ApplicationCommandOptionType.String,
+                name: "priority",
+                description: "Ticket priority",
+                choices: [
+                    { name: "Normal", value: "normal" },
+                    { name: "Urgent", value: "urgent" },
+                ],
+            },
+        ],
     },
     run: async ctx => {
-        await ctx.reply("Pong!");
+        // Inferred from `data`: string and "normal" | "urgent" | undefined
+        const { subject, priority = "normal" } = ctx.options;
+
+        // Ephemeral by default; pass { content, ephemeral: false } for a public reply.
+        await ctx.reply(`Opened ${priority} ticket: ${subject}`);
     },
 });
+```
+
+### Layout messages
+
+Build layout messages (Discord's Components V2), embeds, buttons, select menus, and modals with `@hyperion-js/jsx`. Calling `renderMessage()` returns plain Discord API data with the layout flag set, ready to pass straight to `ctx.reply()` in Hyperion or `interaction.reply()` in plain discord.js. It works standalone without React or the core framework:
+
+```tsx
+import {
+    Button,
+    Container,
+    H2,
+    renderMessage,
+    Section,
+    Subtext,
+    TextDisplay,
+} from "@hyperion-js/jsx";
+
+export const ticketCard = (subject: string, priority: "normal" | "urgent") =>
+    renderMessage(
+        <Container accent={0x5865f2}>
+            <Section
+                accessory={
+                    <Button customId="ticket.claim" style="primary">
+                        Claim
+                    </Button>
+                }
+            >
+                <TextDisplay>
+                    <H2>{subject}</H2>
+                    Priority: {priority}
+                    <Subtext>Click Claim to assign this ticket.</Subtext>
+                </TextDisplay>
+            </Section>
+        </Container>,
+    );
 ```
 
 Read the full guide at [hyperion.favteo.com](https://hyperion.favteo.com) or browse its source in [docs/guide/](docs/guide/README.md).

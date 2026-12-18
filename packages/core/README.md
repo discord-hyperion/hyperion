@@ -6,15 +6,80 @@ functions, and Hyperion discovers them, deploys your commands, and types every
 interaction context.
 
 ```ts
+// src/commands/ticket.ts
 import { defineCommand } from "@hyperion-js/core";
+import { ApplicationCommandOptionType } from "discord.js";
 
 export default defineCommand({
     data: {
-        name: "ping",
-        description: "Check whether the bot is responding.",
+        name: "ticket",
+        description: "Open a support ticket.",
+        options: [
+            {
+                type: ApplicationCommandOptionType.String,
+                name: "subject",
+                description: "What you need help with",
+                required: true,
+            },
+            {
+                type: ApplicationCommandOptionType.String,
+                name: "priority",
+                description: "Ticket priority",
+                choices: [
+                    { name: "Normal", value: "normal" },
+                    { name: "Urgent", value: "urgent" },
+                ],
+            },
+        ],
     },
     run: async ctx => {
-        await ctx.reply("Pong!");
+        // Inferred from `data`: string and "normal" | "urgent" | undefined
+        const { subject, priority = "normal" } = ctx.options;
+
+        // Ephemeral by default; pass { content, ephemeral: false } for a public reply.
+        await ctx.reply(`Opened ${priority} ticket: ${subject}`);
+    },
+});
+```
+
+Hyperion infers `ctx.options` directly from `data` without `.getString()` calls or casts: required options are non-optional, choices narrow to literal unions, and entity options resolve to discord.js objects. `ctx.reply()` defaults to ephemeral and calls `reply()`, `editReply()`, or `followUp()` based on the interaction state.
+
+## Typed custom IDs
+
+Pass small identifiers through buttons, select menus, and modals with `defineParams()`. Hyperion encodes values into the custom ID (checking Discord's 100-character limit) and decodes and validates them with any [Standard Schema](https://standardschema.dev) library (such as Valibot or Zod) before guards and `run()` execute:
+
+```ts
+// src/buttons/close-ticket.ts
+import { defineButton, defineParams, paramOwner } from "@hyperion-js/core";
+import { ButtonStyle, ComponentType } from "discord.js";
+import * as v from "valibot";
+
+export const closeTicketId = defineParams({
+    id: "ticket.close",
+    keys: ["ticketId", "owner"],
+    schema: v.object({ ticketId: v.string(), owner: v.string() }),
+});
+
+export default defineButton({
+    params: closeTicketId,
+    data: {
+        type: ComponentType.Button,
+        style: ButtonStyle.Danger,
+        label: "Close",
+    },
+    guards: [paramOwner("owner")],
+    run: async ctx => {
+        const [issues, params] = ctx.params;
+
+        if (issues) {
+            await ctx.reply("This button is out of date.");
+            return;
+        }
+
+        await ctx.interaction.update({
+            content: `Closed ticket #${params.ticketId}.`,
+            components: [],
+        });
     },
 });
 ```
@@ -41,5 +106,6 @@ dynamic `import()`.
 - [Getting started](https://hyperion.favteo.com/getting-started/)
 - [Commands](https://hyperion.favteo.com/commands/)
 - [Buttons](https://hyperion.favteo.com/buttons/), [Select menus](https://hyperion.favteo.com/select-menus/), and [Modals](https://hyperion.favteo.com/modals/)
+- [Data in custom IDs](https://hyperion.favteo.com/custom-ids/)
 - [Guards](https://hyperion.favteo.com/guards/) and [Typed input](https://hyperion.favteo.com/input/)
-- [CLI generator (`hyperion add`)](https://hyperion.favteo.com/cli/)
+- [JSX views (`@hyperion-js/jsx`)](https://hyperion.favteo.com/jsx/) and [CLI generator (`hyperion add`)](https://hyperion.favteo.com/cli/)
